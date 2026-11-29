@@ -1,0 +1,101 @@
+import Foundation
+import Testing
+@testable import RuckusCore
+
+@MainActor
+@Suite("Host and controller sessions over loopback")
+struct SessionTests {
+    let hub = LoopbackHub()
+
+    func makeHost() async -> HostSession {
+        let host = HostSession(transport: hub.makeHost(), roomName: "Test Room")
+        await host.start()
+        return host
+    }
+
+    func makePhone(_ name: String, color: PlayerColor = .blue) -> ControllerSession {
+        let hub = self.hub
+        return ControllerSession(name: name, color: color, appVersion: "test") { hub.makeClient() }
+    }
+
+    @Test func firstPlayerJoinsAsVIP() async throws {
+        let host = await makeHost()
+        let phone = makePhone("Ada")
+        await phone.connect()
+        try await waitUntil { phone.status == .joined && phone.lobby?.players.count == 1 && phone.layout != nil }
+
+        #expect(host.players.map(\.name) == ["Ada"])
+        #expect(host.players.first?.isVIP == true)
+        #expect(phone.roomName == "Test Room")
+        #expect(phone.playerID == host.players.first?.id)
+        if case .waiting = phone.layout?.content {} else {
+            Issue.record("Expected the waiting layout after joining")
+        }
+    }
+
+    @Test func secondPlayerIsNotVIP() async throws {
+        let host = await makeHost()
+        let ada = makePhone("Ada")
+        let bo = makePhone("Bo", color: .red)
+        await ada.connect()
+        await bo.connect()
+        try await waitUntil { host.players.count == 2 && ada.lobby?.players.count == 2 }
+        #expect(host.players.map(\.isVIP) == [true, false])
+    }
+
+    @Test func leavingPromotesNextVIP() async throws {
+        let host = await makeHost()
+        let ada = makePhone("Ada")
+        let bo = makePhone("Bo")
+        await ada.connect()
+        await bo.connect()
+        try await waitUntil { host.players.count == 2 }
+
+        ada.leave()
+        try await waitUntil { host.players.count == 1 }
+        #expect(host.players.first?.name == "Bo")
+        #expect(host.players.first?.isVIP == true)
+    }
+
+    @Test func reconnectsAfterDropAsSamePlayer() async throws {
+        let host = await makeHost()
+        let hub = self.hub
+        let latest = TransportBox()
+        let phone = ControllerSession(name: "Ada", color: .blue, appVersion: "test") {
+            let transport = hub.makeClient()
+            latest.transport = transport
+            return transport
+        }
+        await phone.connect()
+        try await waitUntil { phone.status == .joined }
+        let originalID = try #require(phone.playerID)
+
+        // Simulate the screen locking: the connection drops without a `bye`.
+        latest.transport?.stop()
+        try await waitUntil { host.players.first?.isConnected == false }
+        #expect(host.players.count == 1, "Slot is held during the grace period")
+
+        // The phone retries after ~1 s and resumes with its rejoin token.
+        try await waitUntil(timeout: .seconds(4)) { phone.status == .joined && host.players.first?.isConnected == true }
+        #expect(phone.playerID == originalID)
+        #expect(host.players.count == 1)
+    }
+}
+
+final class TransportBox: @unchecked Sendable {
+    var transport: LoopbackClientTransport?
+}
+
+struct TimedOut: Error {}
+
+@MainActor
+func waitUntil(
+    timeout: Duration = .seconds(2),
+    _ condition: @MainActor () -> Bool
+) async throws {
+    let deadline = ContinuousClock.now + timeout
+    while !condition() {
+        guard ContinuousClock.now < deadline else { throw TimedOut() }
+        try await Task.sleep(for: .milliseconds(5))
+    }
+}

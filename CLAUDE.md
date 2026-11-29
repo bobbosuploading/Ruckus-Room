@@ -1,0 +1,52 @@
+# CLAUDE.md
+
+Guidance for Claude (and humans) working in this repo. Read `SPEC.md` for what we're building
+and `docs/PLAN.md` for milestones and decisions.
+
+## Project
+Ruckus Room: party games on Apple TV (tvOS host) with iPhones as controllers (iOS app).
+Shared logic lives in the `RuckusCore` Swift package. Swift 6 language mode, iOS/tvOS 18+.
+
+## Hard rules
+- **Never use "Pictionary", "Mario Party", or any Nintendo/Hasbro names or art** in code,
+  comments, assets, content, or store metadata. Describe genres generically ("drawing game",
+  "party-board minigames").
+- **The TV is the authority.** Scores, timers, turn order, randomness, who-was-first: all decided
+  in the host. Phones only send input and render what they're told.
+- **Game code talks to `GameTransport` / `HostSession`, never to sockets.**
+- **Phones render `ControllerLayout`s generically.** Prefer adding a layout kind over adding
+  game-specific screens to the controller app. Any new kind needs: model + Codable in
+  `ControllerLayout.swift`, a round-trip test, and a renderer in `ControllerLayoutView.swift`.
+- **Protocol changes:** add fields as optionals to stay compatible. Bump
+  `Envelope.protocolVersion` only for breaking changes. `hello`, `welcome`, and `kick` must never
+  change shape. Every message type needs a case in `EnvelopeTests.sampleMessages`.
+- **Content** (questions, words, scenarios) goes in `Content/` as JSON, never hard-coded.
+- **Judge timing with `HostSession.hostTime(of:from:)`** (offset-corrected), not arrival order.
+
+## Project file
+- `project.yml` (XcodeGen) is the source of truth. Don't hand-edit `RuckusRoom.xcodeproj`.
+- After adding/removing files or changing settings: `make project`, then commit `project.yml`
+  **and** `RuckusRoom.xcodeproj` (Xcode Cloud builds the committed project).
+- Bundle ID prefix and team ID live in `Config/Shared.xcconfig`.
+
+## Commands
+- `make test-core`: fastest check, runs RuckusCore tests on macOS.
+- `make test-ios` / `make test-tvos`: simulator tests through the app schemes.
+- `make content-check`: validates `Content/**/*.json`.
+
+## Environment notes
+- Claude cloud sessions run Linux with no Swift/Xcode toolchain: code can't be compiled or
+  tested there. Say so when handing off, and rely on Xcode Cloud PR checks or the Mac to verify.
+- Peer-to-peer networking can only be tested on real devices, not simulators.
+
+## Code style
+- Swift 6 strict concurrency. UI-facing state: `@MainActor @Observable` classes.
+  Network/IO: classes confined to a private serial `DispatchQueue`, marked `@unchecked Sendable`,
+  with `@preconcurrency import Network`.
+- Tests use Swift Testing (`import Testing`, `@Test`, `#expect`), not XCTest.
+- Keep transports dumb (bytes ↔ envelopes); put game/session logic in `Session/` or the TV app.
+- Wrap Network.framework code in `#if canImport(Network)` so the rest of the package stays portable.
+
+## CI
+Xcode Cloud (see `docs/XCODE_CLOUD.md`): PR Checks run tests on every PR to `main`;
+merges to `main` archive both apps to TestFlight. Scripts in `ci_scripts/` must stay executable.

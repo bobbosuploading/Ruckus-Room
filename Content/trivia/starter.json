@@ -1,0 +1,14 @@
+{
+  "id": "starter",
+  "title": "Starter Pack",
+  "questions": [
+    { "id": "q1", "prompt": "Which planet is known as the Red Planet?", "answers": ["Venus", "Mars", "Jupiter", "Mercury"], "correct": 1, "category": "Science" },
+    { "id": "q2", "prompt": "How many legs does a spider have?", "answers": ["Six", "Eight", "Ten", "Twelve"], "correct": 1, "category": "Nature" },
+    { "id": "q3", "prompt": "What is the largest ocean on Earth?", "answers": ["Atlantic", "Indian", "Arctic", "Pacific"], "correct": 3, "category": "Geography" },
+    { "id": "q4", "prompt": "Which gas do plants absorb from the air for photosynthesis?", "answers": ["Oxygen", "Nitrogen", "Carbon dioxide", "Helium"], "correct": 2, "category": "Science" },
+    { "id": "q5", "prompt": "How many minutes are in a full day?", "answers": ["1,140", "1,440", "2,400", "1,240"], "correct": 1, "category": "Math" },
+    { "id": "q6", "prompt": "Which instrument has 88 keys on a standard model?", "answers": ["Organ", "Accordion", "Piano", "Harpsichord"], "correct": 2, "category": "Music" },
+    { "id": "q7", "prompt": "What is the freezing point of water in degrees Fahrenheit?", "answers": ["0", "32", "100", "212"], "correct": 1, "category": "Science" },
+    { "id": "q8", "prompt": "Which continent is the Sahara Desert on?", "answers": ["Asia", "Australia", "Africa", "South America"], "correct": 2, "category": "Geography" }
+  ]
+}

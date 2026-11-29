@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+
+# Xcode user state (the .xcodeproj itself IS committed; Xcode Cloud builds it)
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+DerivedData/
+build/
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved.orig
+
+# Generated per-build by ci_post_xcodebuild.sh
+TestFlight/
+
+# Local secrets/overrides (never commit)
+*.local.xcconfig
+.env

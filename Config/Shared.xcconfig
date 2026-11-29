@@ -1,0 +1,9 @@
+// Shared build settings for both apps. Edit these two lines once, then run `make project`.
+
+// Your reverse-DNS prefix, e.g. com.robertspring. Bundle IDs become
+// $(BUNDLE_ID_PREFIX).ruckusroom and $(BUNDLE_ID_PREFIX).ruckusroom.controller
+BUNDLE_ID_PREFIX = com.yourname
+
+// Your 10-character Apple Developer Team ID (developer.apple.com > Membership).
+// Xcode Cloud signs with this team. Not a secret; safe to commit.
+DEVELOPMENT_TEAM =

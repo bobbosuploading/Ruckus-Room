@@ -1,0 +1,14 @@
+{
+  "id": "starter",
+  "title": "Starter Words",
+  "words": [
+    { "word": "lighthouse", "difficulty": 1 },
+    { "word": "bicycle", "difficulty": 1 },
+    { "word": "volcano", "difficulty": 1 },
+    { "word": "snowman", "difficulty": 1 },
+    { "word": "telescope", "difficulty": 2 },
+    { "word": "jellyfish", "difficulty": 2 },
+    { "word": "traffic jam", "difficulty": 2 },
+    { "word": "homesick", "difficulty": 3 }
+  ]
+}

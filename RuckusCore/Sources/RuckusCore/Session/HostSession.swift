@@ -1,0 +1,265 @@
+import Foundation
+import Observation
+
+/// The TV's authority over the room: joins, rejoins, lobby, VIP, ping/clock sync.
+/// Game modules sit on top of this and receive player input through `onInput`.
+@MainActor
+@Observable
+public final class HostSession {
+    public enum Status: Equatable, Sendable {
+        case idle, starting, listening
+        case failed(String)
+    }
+
+    public static let maxPlayers = 8
+    /// How long a disconnected player's slot (and score) is kept.
+    public var disconnectGrace: Duration = .seconds(60)
+    public var pingInterval: Duration = .seconds(2)
+    /// Round trips above this get logged.
+    public static let slowRTT: TimeInterval = 0.080
+
+    public let roomName: String
+    public private(set) var status: Status = .idle
+    /// In join order.
+    public private(set) var players: [Player] = []
+    /// Latest round-trip time per player, in seconds.
+    public private(set) var rtt: [PlayerID: TimeInterval] = [:]
+
+    /// Input and motion from joined players, for the active game.
+    @ObservationIgnored public var onInput: (@MainActor (Envelope, PlayerID) -> Void)?
+
+    @ObservationIgnored private let transport: any GameTransport
+    @ObservationIgnored private var peerToPlayer: [PeerID: PlayerID] = [:]
+    @ObservationIgnored private var playerToPeer: [PlayerID: PeerID] = [:]
+    @ObservationIgnored private var rejoinTokens: [String: PlayerID] = [:]
+    @ObservationIgnored private var clocks: [PlayerID: ClockSync] = [:]
+    @ObservationIgnored private var removalTasks: [PlayerID: Task<Void, Never>] = [:]
+    @ObservationIgnored private var eventTask: Task<Void, Never>?
+    @ObservationIgnored private var pingTask: Task<Void, Never>?
+    @ObservationIgnored private var seq: UInt64 = 0
+    @ObservationIgnored private var nextPingID: UInt64 = 0
+
+    public init(transport: any GameTransport, roomName: String) {
+        self.transport = transport
+        self.roomName = roomName
+    }
+
+    public func start() async {
+        guard status == .idle else { return }
+        status = .starting
+        let transport = self.transport
+        eventTask = Task { [weak self] in
+            for await event in transport.events {
+                guard let self else { return }
+                self.handle(event)
+            }
+        }
+        do {
+            try await transport.start()
+            status = .listening
+            startPinging()
+        } catch {
+            status = .failed(error.localizedDescription)
+        }
+    }
+
+    public func stop() {
+        pingTask?.cancel()
+        eventTask?.cancel()
+        removalTasks.values.forEach { $0.cancel() }
+        removalTasks = [:]
+        transport.stop()
+        status = .idle
+    }
+
+    // MARK: Sending
+
+    public func send(_ message: Message, to player: PlayerID) {
+        guard let peer = playerToPeer[player] else { return }
+        seq += 1
+        transport.send(Envelope(message: message, seq: seq), to: peer)
+    }
+
+    public func sendToAll(_ message: Message) {
+        for player in players where player.isConnected {
+            send(message, to: player.id)
+        }
+    }
+
+    public func showLayout(_ layout: ControllerLayout, to player: PlayerID? = nil) {
+        if let player {
+            send(.layout(layout), to: player)
+        } else {
+            sendToAll(.layout(layout))
+        }
+    }
+
+    public func playHaptic(_ style: HapticStyle, for player: PlayerID) {
+        send(.haptic(Haptic(style: style)), to: player)
+    }
+
+    public func kick(_ player: PlayerID, reason: KickReason = .removedByHost, message: String = "You were removed from the game.") {
+        send(.kick(Kick(reason: reason, message: message)), to: player)
+        if let peer = playerToPeer[player] {
+            transport.disconnect(peer)
+        }
+        removePlayer(player)
+    }
+
+    /// Converts a phone timestamp to host time using that phone's clock offset.
+    /// Use this, not arrival order, to judge buzz-ins and reaction games.
+    public func hostTime(of envelope: Envelope, from player: PlayerID) -> TimeInterval? {
+        clocks[player]?.hostTime(forPeerTime: envelope.t)
+    }
+
+    // MARK: Events
+
+    private func handle(_ event: TransportEvent) {
+        switch event {
+        case .connected:
+            break // Wait for `hello`.
+        case .message(let envelope, let peer):
+            handle(envelope, from: peer)
+        case .disconnected(let peer, _):
+            handleDisconnect(peer)
+        case .protocolError(let peer, let error):
+            if case .incompatibleVersion = error {
+                // Kick's shape never changes, so even a mismatched phone can show this.
+                seq += 1
+                let kick = Kick(reason: .updateRequired, message: "Update Ruckus Room on your phone to join this TV.")
+                transport.send(Envelope(message: .kick(kick), seq: seq), to: peer)
+                transport.disconnect(peer)
+            } else {
+                print("[HostSession] Protocol error from \(peer): \(error)")
+            }
+        case .failed(let reason):
+            status = .failed(reason)
+        }
+    }
+
+    private func handle(_ envelope: Envelope, from peer: PeerID) {
+        if case .hello(let hello) = envelope.message {
+            handleHello(hello, from: peer)
+            return
+        }
+        guard let player = peerToPlayer[peer] else { return } // Must say hello first.
+        switch envelope.message {
+        case .pong(let pong):
+            var clock = clocks[player] ?? ClockSync()
+            clock.record(hostSend: pong.hostTime, peerTime: pong.peerTime, hostReceive: MonotonicClock.now())
+            clocks[player] = clock
+            if let latest = clock.latestRTT {
+                rtt[player] = latest
+                if latest > Self.slowRTT {
+                    print("[HostSession] Slow round trip for \(player): \(Int(latest * 1000)) ms")
+                }
+            }
+        case .bye:
+            transport.disconnect(peer)
+            removePlayer(player)
+        case .input, .motion:
+            onInput?(envelope, player)
+        default:
+            break
+        }
+    }
+
+    private func handleHello(_ hello: Hello, from peer: PeerID) {
+        let playerID: PlayerID
+        let token: String
+
+        if let existingToken = hello.rejoinToken,
+           let existing = rejoinTokens[existingToken],
+           let index = players.firstIndex(where: { $0.id == existing }) {
+            // Rejoin: same player, same score.
+            playerID = existing
+            token = existingToken
+            removalTasks.removeValue(forKey: playerID)?.cancel()
+            if let oldPeer = playerToPeer[playerID], oldPeer != peer {
+                peerToPlayer[oldPeer] = nil
+                transport.disconnect(oldPeer)
+            }
+            players[index].isConnected = true
+            players[index].name = hello.name
+            players[index].color = hello.color
+        } else {
+            guard players.count < Self.maxPlayers else {
+                seq += 1
+                let kick = Kick(reason: .roomFull, message: "This game is full.")
+                transport.send(Envelope(message: .kick(kick), seq: seq), to: peer)
+                transport.disconnect(peer)
+                return
+            }
+            playerID = .random()
+            token = UUID().uuidString
+            rejoinTokens[token] = playerID
+            let isFirst = !players.contains(where: \.isVIP)
+            players.append(Player(id: playerID, name: hello.name, color: hello.color, isVIP: isFirst))
+        }
+
+        peerToPlayer[peer] = playerID
+        playerToPeer[playerID] = peer
+        send(.welcome(Welcome(playerID: playerID, rejoinToken: token, roomName: roomName)), to: playerID)
+        broadcastLobby()
+        // Until a game is running, phones just point at the TV.
+        showLayout(ControllerLayout(content: .waiting(.init(message: "You're in! Look at the TV."))), to: playerID)
+    }
+
+    private func handleDisconnect(_ peer: PeerID) {
+        guard let playerID = peerToPlayer.removeValue(forKey: peer) else { return }
+        if playerToPeer[playerID] == peer {
+            playerToPeer[playerID] = nil
+        }
+        guard let index = players.firstIndex(where: { $0.id == playerID }) else { return }
+        players[index].isConnected = false
+        rtt[playerID] = nil
+        broadcastLobby()
+
+        let grace = disconnectGrace
+        removalTasks[playerID] = Task { [weak self] in
+            try? await Task.sleep(for: grace)
+            guard !Task.isCancelled, let self else { return }
+            self.removePlayer(playerID)
+        }
+    }
+
+    private func removePlayer(_ playerID: PlayerID) {
+        removalTasks.removeValue(forKey: playerID)?.cancel()
+        let wasVIP = players.first(where: { $0.id == playerID })?.isVIP ?? false
+        players.removeAll { $0.id == playerID }
+        rejoinTokens = rejoinTokens.filter { $0.value != playerID }
+        clocks[playerID] = nil
+        rtt[playerID] = nil
+        if let peer = playerToPeer.removeValue(forKey: playerID) {
+            peerToPlayer[peer] = nil
+        }
+        if wasVIP, let next = players.firstIndex(where: \.isConnected) ?? players.indices.first {
+            players[next].isVIP = true
+        }
+        broadcastLobby()
+    }
+
+    private func broadcastLobby() {
+        sendToAll(.lobbyState(LobbyState(players: players)))
+    }
+
+    // MARK: Ping
+
+    private func startPinging() {
+        let interval = pingInterval
+        pingTask = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.sendPings()
+                try? await Task.sleep(for: interval)
+            }
+        }
+    }
+
+    private func sendPings() {
+        for player in players where player.isConnected {
+            nextPingID += 1
+            let ping = Ping(id: nextPingID, hostTime: MonotonicClock.now(), lastRTT: clocks[player.id]?.latestRTT)
+            send(.ping(ping), to: player.id)
+        }
+    }
+}

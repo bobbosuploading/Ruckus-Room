@@ -1,0 +1,175 @@
+# Ruckus Room: Implementation Plan
+
+Built from `SPEC.md` (Nov 29, 2026). The spec says *what*; this says *how and in what order*,
+plus the decisions made while scaffolding and the risks to watch.
+
+## 1. Summary
+
+- **What exists now:** a generated-from-YAML Xcode project with two apps (tvOS host, iOS
+  controller) and a shared Swift package, `RuckusCore`, that already contains the M0 essentials:
+  message envelope and codec, length-prefixed framing, clock-offset math, the `ControllerLayout`
+  model, a Network.framework transport with Bonjour and peer-to-peer enabled, an in-memory
+  loopback transport, and host/controller sessions with join, VIP, rejoin tokens, auto-reconnect,
+  and ping. The TV shows a lobby with a ping overlay; the phone finds TVs, joins, and shows its ping.
+- **What comes next:** run M0 on real hardware (the biggest unknown is peer-to-peer on Apple TV),
+  then build M1 (lobby polish + Trivia).
+- **CI:** Xcode Cloud. One workflow tests every pull request; one archives both apps to
+  TestFlight on `main` so friends' phones can install the controller. See `docs/XCODE_CLOUD.md`.
+
+> The code was written without a compiler (the cloud session that made it runs Linux). Expect
+> a few small compile fixes the first time you open it in Xcode; `make test-core` is the fastest check.
+
+## 2. Tech choices
+
+| Area | Choice | Why |
+|---|---|---|
+| Project generation | **XcodeGen** (`project.yml`), generated `.xcodeproj` committed | One readable YAML instead of a merge-conflict-prone `.pbxproj`. Simpler than Tuist (no account, no Swift DSL to learn). Committing the generated project keeps Xcode Cloud happy without extra CI steps; `ci_post_clone.sh` regenerates it only if it's missing. |
+| Language | Swift 6 language mode, strict concurrency | Per spec. Network code is confined to serial queues (`@unchecked Sendable` classes); UI-facing sessions are `@MainActor @Observable`. |
+| Min OS | iOS 18 / tvOS 18 | Per spec. Gives `@Observable`, `Task.sleep(for:)`, `ContentUnavailableView`, Swift Testing. No reason to go higher yet. |
+| UI | SwiftUI for menus, lobby, controller | Per spec. tvOS focus engine handles Siri Remote navigation for free. |
+| TV game scenes | SpriteKit (`SKScene` inside SwiftUI via `SpriteView`) | Per spec. Starts in M1 for the Trivia question/results screens; essential from M3. |
+| Networking | Network.framework: `NWListener` + `NWBrowser`, Bonjour `_ruckusroom._tcp`, `includePeerToPeer = true`, TCP `noDelay` | Per spec. Peer-to-peer (AWDL) is what lets phones join without the TV's Wi-Fi. |
+| Framing | Own `FrameCodec` (4-byte big-endian length + JSON) on raw TCP | Same wire format the spec describes, but pure Swift so it's unit-tested on any platform. `NWProtocolFramer` can be swapped in later without changing the wire. |
+| Game controllers | **GameController.framework not needed for players.** Siri Remote input comes through SwiftUI focus and `onPlayPauseCommand` / `onMoveCommand`. | Phones are the controllers. Revisit only if you want MFi/Xbox/PlayStation pads as an extra input later. |
+| Phone motion (M3) | Core Motion `CMMotionManager.deviceMotion` gravity vector | Lowest-latency tilt source; sent over the UDP fast channel. |
+| Tests | **Swift Testing** (`@Test`, `#expect`) in `RuckusCore` | Modern, parameterized, runs in Xcode Cloud. Covers encoding, framing, clock math, and full join/rejoin flows over the loopback transport. |
+| CI/CD | **Xcode Cloud** + `ci_scripts/` | Your preference. 25 free compute hours/month with the Developer Program. TestFlight is how 2+ test phones get the controller. |
+| Online relay (M6) | Cloudflare Workers + Durable Objects (TypeScript) | Per spec. Separate `relay/` folder, its own CI later (GitHub Actions or Wrangler). |
+
+## 3. Architecture (as built)
+
+```
+ iPhone (RuckusRoomController)                 Apple TV (RuckusRoomTV)
+ ┌──────────────────────────────┐              ┌───────────────────────────────────┐
+ │ SwiftUI views                │              │ SwiftUI lobby / menus             │
+ │  └ ControllerLayoutView      │              │ SpriteKit scenes (M1+)            │
+ │ ControllerSession (@MainActor)│             │ PartyGame modules (M1+)           │
+ │  · hello / rejoin token      │              │ HostSession (@MainActor)          │
+ │  · pong, haptics, layout     │              │  · players, VIP, 60 s grace slots │
+ │  · auto-reconnect (1–8 s)    │              │  · ping every 2 s, ClockSync      │
+ │ GameTransport ───────────────┼── TCP/JSON ──┼─ GameTransport                    │
+ │  LocalControllerTransport    │  (Bonjour,   │   LocalHostTransport (NWListener) │
+ │  HostBrowser (NWBrowser)     │  P2P Wi-Fi)  │   LoopbackTransport (tests, bots) │
+ └──────────────────────────────┘              └───────────────────────────────────┘
+                     RuckusCore (Swift package, shared by both apps)
+```
+
+Code map (`RuckusCore/Sources/RuckusCore/`):
+
+| Folder | Contents |
+|---|---|
+| `Protocol/` | `Envelope`, `Message`, payload structs, `MessageCodec` (version check first), `FrameCodec`/`FrameDecoder`, `ClockSync` |
+| `Models/` | `Player`, `PlayerID`, `PlayerColor`, `ControllerLayout` (all 8 kinds), `HapticStyle` |
+| `Transport/` | `GameTransport` protocol, `PeerID`, `TransportEvent`, Local host/controller transports, `HostBrowser`, Loopback |
+| `Session/` | `HostSession`, `ControllerSession` |
+
+### Decisions that refine the spec
+
+1. **`send` is synchronous** (`func send(_:to:)`, not `async`). It enqueues on the transport's
+   serial queue, which guarantees messages leave in the order the session sent them. With an
+   `async` send, `welcome` → `lobbyState` → `layout` could be reordered.
+2. **Transport-level `PeerID` vs game-level `PlayerID`.** A connection gets a fresh `PeerID`;
+   `HostSession` maps it to a `PlayerID` after `hello`. Rejoins get a new `PeerID` but keep the
+   `PlayerID` and score.
+3. **`GameTransport.disconnect(_:)`** added so the host can kick or replace a stale connection.
+4. **`TransportEvent.protocolError`** lets the host answer a too-new/too-old phone with
+   `kick(updateRequired)`. Compatibility rule: `hello`, `welcome`, `kick` never change shape.
+5. **Ping is host-initiated** and carries `lastRTT`, so the phone can show its own ping without a
+   second ping loop. Clock offset uses the lowest-RTT sample of the last 10 (NTP-style).
+6. **`ControllerLayout` wire format is flat**, discriminated by `kind`
+   (`{"id":"q1","kind":"buttons","options":[…]}`), so the future web controller can render it with a
+   plain `switch`. Inputs echo the `layoutID` so the host can ignore taps on stale screens.
+7. **Bundle ID prefix and Team ID** live in `Config/Shared.xcconfig`, not scattered in the project.
+
+## 4. Milestones
+
+Each milestone ends with the spec's rule: tested on real devices with at least 2 phones.
+
+### M0: Connection spike (mostly built; needs hardware testing)
+Built: everything in section 3, lobby screen, ping overlay, join flow with remembered name/color.
+
+To do:
+- [ ] On the Mac: `make bootstrap`, set `BUNDLE_ID_PREFIX` + `DEVELOPMENT_TEAM`, fix any compile errors, `make test-core`.
+- [ ] Simulators: run TV scheme on Apple TV sim and controller on iPhone sim; confirm join + ping.
+- [ ] Real devices: run the 8 scenarios in `docs/M0_RESULTS.md` (same Wi-Fi, no shared Wi-Fi, Apple TV on Ethernet, lock/unlock rejoin, 2+ phones).
+- [ ] Add ping percentile logging (p50/p95/max over 60 s) to the overlay to make recording easy.
+- [ ] **Decide:** peer-to-peer primary, or move the relay up.
+
+Exit: phone discovers TV, connects, shows live ping; results recorded.
+
+### M1: Lobby + Trivia
+- [ ] `PartyGame` protocol + `GameContext` (send layouts/haptics, timers, scores, seeded RNG) in the TV app.
+- [ ] Game picker on TV (Siri Remote navigable) and "Start" button for the VIP on their phone (`buttons` layout).
+- [ ] Ready states, score display, results screen.
+- [ ] Trivia: load `Content/trivia/*.json`, shuffle answers, timer, faster correct answers score more (use `HostSession.hostTime(of:from:)`), reveal + leaderboard in a SpriteKit scene.
+- [ ] **Bot players:** `CompositeHostTransport` that merges `LocalHostTransport` with a `LoopbackHub`; debug menu "Add bot" spawns bots that answer randomly. Lets you test 6–8 players alone.
+- [ ] Persist rejoin token in `UserDefaults` (so a full app relaunch also rejoins), keyed by host name.
+- [ ] Haptic on correct/wrong.
+
+Exit: 3+ people play a full Trivia round on real devices; a phone locked mid-question rejoins with its score.
+
+### M2: Drawing game
+- [ ] `drawCanvas` layout (SwiftUI `Canvas` + drag gesture), normalized points, batched every ~30 ms as `strokes` input.
+- [ ] TV renders strokes live (SpriteKit `SKShapeNode` paths, or a SwiftUI `Canvas` overlay if smoother).
+- [ ] `textInput` layout for guesses.
+- [ ] Rotating drawer, word list from `Content/words/`, guess matching that ignores case/diacritics/whitespace and allows small typos (Levenshtein ≤ 1 for words ≥ 5 letters).
+
+Exit: drawing appears on TV with no visible lag on peer-to-peer.
+
+### M3: Fast minigames
+- [ ] UDP fast channel: host opens a UDP `NWListener` and sends its port in `welcome` (simpler than a second Bonjour service); phone sends `motion` at 30–60 Hz, latest-value-wins by `seq`. Binary encoding only if JSON shows up in profiling.
+- [ ] `bigButton` + `tilt` layouts, Core Motion on the phone, haptics.
+- [ ] 3–4 minigames: tap race, tilt marble maze, stop-the-timer, memory sequence.
+- [ ] Judge reaction games with offset-corrected timestamps (already unit-tested in `ClockSyncTests`).
+
+Exit: minigames feel instant on the target devices; reaction winner is correct with a deliberately slow phone.
+
+### M4: Board mode
+- [ ] Board scene (SpriteKit), dice roll from phone, spaces with events, coins/stars, random minigame after each round, winner screen.
+- [ ] Board layouts as JSON in `Content/boards/`.
+
+### M5: Murder mystery
+- [ ] `secretCard` + `vote` layouts, scenario JSON schema (roles, clues per round, solution), discussion timer, final accusation and reveal.
+
+### M6: Online mode + browser controller
+- [ ] `relay/`: Cloudflare Worker + one Durable Object per room, 4-letter codes, forwards envelopes only.
+- [ ] `RelayTransport` (URLSessionWebSocketTask) conforming to `GameTransport`.
+- [ ] `web/`: static controller rendering the same `ControllerLayout` JSON; QR join on TV; touch fallback for tilt.
+- [ ] "Join with code" in the iOS app.
+
+## 5. Risks and mitigations
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| **Peer-to-peer Wi-Fi (AWDL) on Apple TV is unreliable or unsupported for third-party Bonjour.** This is the spec's priority #2 and is unverified. | High | M0 tests it first on real hardware. Fallback per spec: same-Wi-Fi local mode, and pull the relay earlier. |
+| AWDL latency spikes (radio channel hopping can add tens of ms periodically). | Medium for M3 | Record p95/max, not just average, in M0. Timestamp-based judging keeps results fair even when feel suffers. |
+| Apple TV on **Ethernet** may have Wi-Fi radio idle, affecting peer-to-peer. | Medium | Scenario 5 in `M0_RESULTS.md`. |
+| Simulators can't test peer-to-peer. | Medium | Real-device test is a required step of every milestone. |
+| Local Network permission denied on the phone (or tvOS). | Medium | `HostBrowser.problem` shows how to fix it; `NSLocalNetworkUsageDescription` and `NSBonjourServices` are in both Info.plists. |
+| 6–8 phones on one peer-to-peer host. | Medium | Test in M1 with real phones; bots cover logic but not radio load. |
+| Code was scaffolded without compiling. | Low | Small, conventional APIs; unit tests cover the logic. First Mac session: fix and `make test-core`. |
+| Swift 6 strict concurrency friction with Network.framework callbacks. | Low | Queue-confined classes and `@preconcurrency import Network` already in place. |
+| Xcode Cloud: tvOS archive needs a layered **App Icon & Top Shelf Image** brand asset. | Blocks TestFlight for TV | Placeholder iOS icon is included; add the tvOS brand asset in Xcode before the first TV archive (steps in `XCODE_CLOUD.md`). |
+| Xcode Cloud can't run tests on real devices. | Low | It runs simulator tests; device testing stays manual. |
+| Trademarks (spec forbids certain names/art). | Medium | Rule in `CLAUDE.md` and `Content/README.md`; all starter content is original. |
+
+## 6. Testing strategy
+- **Unit (every PR, Xcode Cloud):** envelope round-trips for every message type, wire shape, version rejection, framing edge cases (byte-by-byte, merged, oversized), clock offset and fairness, layout round-trips for all 8 kinds, join/VIP/leave/reconnect over loopback.
+- **Local, fast:** `make test-core` runs the package tests on macOS in seconds.
+- **Simulators:** TV + iPhone sims on one Mac test the full local connection except peer-to-peer.
+- **Bots (M1):** fake players to test 6–8 player games alone.
+- **Real devices:** required before calling any milestone done; TestFlight makes multiple phones easy.
+
+## 7. Your first hour on the Mac
+1. Put this folder in a new GitHub repo (or let Claude push it once the repo exists).
+2. `brew install xcodegen` then `make bootstrap` (or `make open`).
+3. Edit `Config/Shared.xcconfig`: `BUNDLE_ID_PREFIX` and `DEVELOPMENT_TEAM`. Run `make project` again.
+4. `make test-core` and fix anything the compiler flags.
+5. Run **RuckusRoomTV** on the Apple TV simulator and **RuckusRoomController** on an iPhone simulator. Join; watch the ping.
+6. Commit `RuckusRoom.xcodeproj` and push; then follow `docs/XCODE_CLOUD.md`.
+7. Run on your real Apple TV and iPhone and fill in `docs/M0_RESULTS.md`.
+
+## 8. Open questions
+- Developer prefix for bundle IDs (`com.yourname` → ?), and Team ID.
+- How many test phones you can gather for M0/M1, and whether friends should get TestFlight builds (internal testers need to be on your App Store Connect team; external testers need a quick beta review).
+- Which Apple TV model and whether it's on Ethernet.

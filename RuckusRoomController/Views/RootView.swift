@@ -1,0 +1,113 @@
+import RuckusCore
+import SwiftUI
+
+struct RootView: View {
+    @State private var browser = HostBrowser()
+    @State private var session: ControllerSession?
+    @State private var pendingHost: HostBrowser.DiscoveredHost?
+
+    @AppStorage("playerName") private var playerName = ""
+    @AppStorage("playerColor") private var playerColor: PlayerColor = .blue
+
+    var body: some View {
+        NavigationStack {
+            if let session {
+                GameView(session: session) {
+                    session.leave()
+                    self.session = nil
+                }
+            } else {
+                HostListView(browser: browser) { host in
+                    pendingHost = host
+                }
+            }
+        }
+        .onAppear { browser.start() }
+        .sheet(item: $pendingHost) { host in
+            JoinSheet(hostName: host.name, name: $playerName, color: $playerColor) {
+                pendingHost = nil
+                join(host)
+            }
+            .presentationDetents([.medium])
+        }
+    }
+
+    private func join(_ host: HostBrowser.DiscoveredHost) {
+        let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+        let session = ControllerSession(name: playerName, color: playerColor, appVersion: appVersion) {
+            host.makeTransport()
+        }
+        session.onHaptic = Haptics.play
+        self.session = session
+        Task { await session.connect() }
+    }
+}
+
+private struct HostListView: View {
+    let browser: HostBrowser
+    let onSelect: (HostBrowser.DiscoveredHost) -> Void
+
+    var body: some View {
+        List {
+            Section {
+                if browser.hosts.isEmpty {
+                    HStack(spacing: 12) {
+                        ProgressView()
+                        Text("Looking for Apple TVs running Ruckus Room…")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                ForEach(browser.hosts) { host in
+                    Button {
+                        onSelect(host)
+                    } label: {
+                        Label(host.name, systemImage: "appletv")
+                    }
+                }
+            } footer: {
+                if let problem = browser.problem {
+                    Text(problem).foregroundStyle(.red)
+                } else {
+                    Text("Your iPhone doesn't need to be on the TV's Wi-Fi.")
+                }
+            }
+        }
+        .navigationTitle("Join a game")
+    }
+}
+
+private struct JoinSheet: View {
+    let hostName: String
+    @Binding var name: String
+    @Binding var color: PlayerColor
+    let onJoin: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("Your name", text: $name)
+                    .textInputAutocapitalization(.words)
+                    .submitLabel(.join)
+                    .onSubmit { if canJoin { onJoin() } }
+                Picker("Color", selection: $color) {
+                    ForEach(PlayerColor.allCases, id: \.self) { color in
+                        Label(color.rawValue.capitalized, systemImage: "circle.fill")
+                            .foregroundStyle(color.color)
+                            .tag(color)
+                    }
+                }
+            }
+            .navigationTitle(hostName)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Join", action: onJoin).disabled(!canJoin)
+                }
+            }
+        }
+    }
+
+    private var canJoin: Bool {
+        !name.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+}

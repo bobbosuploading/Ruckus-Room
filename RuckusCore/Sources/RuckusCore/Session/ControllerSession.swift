@@ -1,0 +1,192 @@
+import Foundation
+import Observation
+
+/// The phone's side of a game: joins, answers pings, auto-reconnects, and exposes the
+/// layout the host wants shown. The controller UI just renders `layout`.
+@MainActor
+@Observable
+public final class ControllerSession {
+    public enum Status: Equatable, Sendable {
+        case idle
+        case connecting
+        case joined
+        case reconnecting(attempt: Int)
+        case disconnected(String?)
+        case kicked(String)
+        case updateRequired
+    }
+
+    public static let maxReconnectAttempts = 6
+
+    public private(set) var status: Status = .idle
+    public private(set) var playerID: PlayerID?
+    public private(set) var roomName: String?
+    public private(set) var lobby: LobbyState?
+    public private(set) var layout: ControllerLayout?
+    /// Last round trip the host measured for this phone, in seconds.
+    public private(set) var latestRTT: TimeInterval?
+    /// Kept so the phone resumes as the same player after a drop.
+    public private(set) var rejoinToken: String?
+
+    public var name: String
+    public var color: PlayerColor
+    public let appVersion: String
+
+    @ObservationIgnored public var onHaptic: (@MainActor (HapticStyle) -> Void)?
+
+    @ObservationIgnored private let makeTransport: @MainActor () -> any GameTransport
+    @ObservationIgnored private var transport: (any GameTransport)?
+    @ObservationIgnored private var eventTask: Task<Void, Never>?
+    @ObservationIgnored private var reconnectTask: Task<Void, Never>?
+    @ObservationIgnored private var reconnectAttempts = 0
+    @ObservationIgnored private var leftOnPurpose = false
+    @ObservationIgnored private var seq: UInt64 = 0
+
+    public init(
+        name: String,
+        color: PlayerColor,
+        appVersion: String,
+        rejoinToken: String? = nil,
+        makeTransport: @escaping @MainActor () -> any GameTransport
+    ) {
+        self.name = name
+        self.color = color
+        self.appVersion = appVersion
+        self.rejoinToken = rejoinToken
+        self.makeTransport = makeTransport
+    }
+
+    public var isInRoom: Bool {
+        switch status {
+        case .connecting, .joined, .reconnecting: true
+        default: false
+        }
+    }
+
+    public func connect() async {
+        leftOnPurpose = false
+        if case .reconnecting = status {} else { status = .connecting }
+
+        eventTask?.cancel()
+        let transport = makeTransport()
+        self.transport = transport
+        eventTask = Task { [weak self] in
+            for await event in transport.events {
+                guard let self else { return }
+                self.handle(event, from: transport)
+            }
+        }
+
+        do {
+            try await transport.start()
+            guard self.transport === transport else { return }
+            send(.hello(Hello(name: name, color: color, appVersion: appVersion, rejoinToken: rejoinToken)))
+        } catch {
+            guard self.transport === transport else { return }
+            connectionLost(error.localizedDescription)
+        }
+    }
+
+    public func leave() {
+        leftOnPurpose = true
+        reconnectTask?.cancel()
+        send(.bye(Bye()))
+        transport?.stop()
+        transport = nil
+        eventTask?.cancel()
+        status = .idle
+        layout = nil
+        lobby = nil
+        rejoinToken = nil
+    }
+
+    public func sendInput(_ value: InputValue) {
+        guard let layout else { return }
+        send(.input(Input(layoutID: layout.id, value: value)))
+    }
+
+    public func sendMotion(_ motion: Motion) {
+        send(.motion(motion))
+    }
+
+    // MARK: Private
+
+    private func send(_ message: Message) {
+        seq += 1
+        transport?.send(Envelope(message: message, seq: seq, from: playerID), to: nil)
+    }
+
+    private func handle(_ event: TransportEvent, from source: any GameTransport) {
+        guard source === transport else { return } // Stale event from a previous connection.
+        switch event {
+        case .connected:
+            break
+        case .message(let envelope, _):
+            handle(envelope.message)
+        case .disconnected(_, let reason):
+            connectionLost(reason)
+        case .protocolError(_, let error):
+            if case .incompatibleVersion = error {
+                status = .updateRequired
+                stopForGood()
+            }
+        case .failed(let reason):
+            connectionLost(reason)
+        }
+    }
+
+    private func handle(_ message: Message) {
+        switch message {
+        case .welcome(let welcome):
+            playerID = welcome.playerID
+            rejoinToken = welcome.rejoinToken
+            roomName = welcome.roomName
+            reconnectAttempts = 0
+            status = .joined
+        case .lobbyState(let state):
+            lobby = state
+        case .layout(let newLayout):
+            layout = newLayout
+            if let haptic = newLayout.hapticOnShow {
+                onHaptic?(haptic)
+            }
+        case .haptic(let haptic):
+            onHaptic?(haptic.style)
+        case .ping(let ping):
+            latestRTT = ping.lastRTT
+            send(.pong(Pong(id: ping.id, hostTime: ping.hostTime, peerTime: MonotonicClock.now())))
+        case .kick(let kick):
+            status = kick.reason == .updateRequired ? .updateRequired : .kicked(kick.message)
+            stopForGood()
+        default:
+            break
+        }
+    }
+
+    private func stopForGood() {
+        leftOnPurpose = true
+        rejoinToken = nil
+        transport?.stop()
+        transport = nil
+        eventTask?.cancel()
+        reconnectTask?.cancel()
+    }
+
+    private func connectionLost(_ reason: String?) {
+        transport = nil
+        eventTask?.cancel()
+        latestRTT = nil
+        guard !leftOnPurpose, rejoinToken != nil, reconnectAttempts < Self.maxReconnectAttempts else {
+            status = .disconnected(reason)
+            return
+        }
+        reconnectAttempts += 1
+        status = .reconnecting(attempt: reconnectAttempts)
+        let delay = Duration.seconds(min(8, 1 << (reconnectAttempts - 1))) // 1, 2, 4, 8, 8, 8 s
+        reconnectTask = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            await self?.connect()
+        }
+    }
+}

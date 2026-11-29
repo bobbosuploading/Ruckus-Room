@@ -1,0 +1,191 @@
+import Foundation
+
+/// What a phone should show right now. The host sends one of these in a `layout` message
+/// and the controller renders it generically, so new games rarely need a controller update.
+///
+/// Wire format is flat, discriminated by `kind`, so the future browser controller can
+/// render it with a simple switch:
+/// `{ "id": "q3", "kind": "buttons", "prompt": "Pick one", "options": [...] }`
+public struct ControllerLayout: Codable, Sendable, Equatable, Identifiable {
+    /// Unique per layout instance. Inputs echo it back so the host can ignore stale taps.
+    public var id: String
+    public var content: Content
+    /// Optional haptic to play the moment this layout appears.
+    public var hapticOnShow: HapticStyle?
+
+    public init(id: String = UUID().uuidString, content: Content, hapticOnShow: HapticStyle? = nil) {
+        self.id = id
+        self.content = content
+        self.hapticOnShow = hapticOnShow
+    }
+
+    public enum Kind: String, Codable, Sendable, CaseIterable {
+        case buttons, bigButton, textInput, drawCanvas, tilt, vote, secretCard, waiting
+    }
+
+    public enum Content: Sendable, Equatable {
+        case buttons(Buttons)
+        case bigButton(BigButton)
+        case textInput(TextInput)
+        case drawCanvas(DrawCanvas)
+        case tilt(Tilt)
+        case vote(Vote)
+        case secretCard(SecretCard)
+        case waiting(Waiting)
+
+        public var kind: Kind {
+            switch self {
+            case .buttons: .buttons
+            case .bigButton: .bigButton
+            case .textInput: .textInput
+            case .drawCanvas: .drawCanvas
+            case .tilt: .tilt
+            case .vote: .vote
+            case .secretCard: .secretCard
+            case .waiting: .waiting
+            }
+        }
+    }
+
+    // MARK: Layout payloads
+
+    public struct Option: Codable, Sendable, Equatable, Identifiable {
+        public var id: String
+        public var label: String
+        public var color: PlayerColor?
+
+        public init(id: String, label: String, color: PlayerColor? = nil) {
+            self.id = id
+            self.label = label
+            self.color = color
+        }
+    }
+
+    /// 1–6 labeled buttons (answers, actions).
+    public struct Buttons: Codable, Sendable, Equatable {
+        public var prompt: String?
+        public var options: [Option]
+
+        public init(prompt: String? = nil, options: [Option]) {
+            self.prompt = prompt
+            self.options = options
+        }
+    }
+
+    /// One large tap target (tap races, buzz-in).
+    public struct BigButton: Codable, Sendable, Equatable {
+        public var label: String
+        public var color: PlayerColor?
+
+        public init(label: String, color: PlayerColor? = nil) {
+            self.label = label
+            self.color = color
+        }
+    }
+
+    public struct TextInput: Codable, Sendable, Equatable {
+        public var prompt: String
+        public var placeholder: String?
+        public var maxLength: Int
+
+        public init(prompt: String, placeholder: String? = nil, maxLength: Int = 40) {
+            self.prompt = prompt
+            self.placeholder = placeholder
+            self.maxLength = maxLength
+        }
+    }
+
+    public struct DrawCanvas: Codable, Sendable, Equatable {
+        public var prompt: String?
+        /// Hex colors, e.g. "#FF3B30".
+        public var palette: [String]
+
+        public init(prompt: String? = nil, palette: [String] = ["#000000"]) {
+            self.prompt = prompt
+            self.palette = palette
+        }
+    }
+
+    public struct Tilt: Codable, Sendable, Equatable {
+        public var prompt: String?
+        /// Requested motion sample rate.
+        public var hz: Int
+
+        public init(prompt: String? = nil, hz: Int = 30) {
+            self.prompt = prompt
+            self.hz = hz
+        }
+    }
+
+    public struct Vote: Codable, Sendable, Equatable {
+        public var prompt: String
+        public var options: [Option]
+
+        public init(prompt: String, options: [Option]) {
+            self.prompt = prompt
+            self.options = options
+        }
+    }
+
+    /// Private text (role, clue). Tap to hide.
+    public struct SecretCard: Codable, Sendable, Equatable {
+        public var title: String
+        public var body: String
+        public var imageName: String?
+
+        public init(title: String, body: String, imageName: String? = nil) {
+            self.title = title
+            self.body = body
+            self.imageName = imageName
+        }
+    }
+
+    /// "Look at the TV" plus an optional message.
+    public struct Waiting: Codable, Sendable, Equatable {
+        public var message: String?
+
+        public init(message: String? = nil) {
+            self.message = message
+        }
+    }
+
+    // MARK: Codable (flat, `kind`-discriminated)
+
+    private enum CodingKeys: String, CodingKey {
+        case id, kind, hapticOnShow
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        hapticOnShow = try container.decodeIfPresent(HapticStyle.self, forKey: .hapticOnShow)
+        switch try container.decode(Kind.self, forKey: .kind) {
+        case .buttons: content = .buttons(try Buttons(from: decoder))
+        case .bigButton: content = .bigButton(try BigButton(from: decoder))
+        case .textInput: content = .textInput(try TextInput(from: decoder))
+        case .drawCanvas: content = .drawCanvas(try DrawCanvas(from: decoder))
+        case .tilt: content = .tilt(try Tilt(from: decoder))
+        case .vote: content = .vote(try Vote(from: decoder))
+        case .secretCard: content = .secretCard(try SecretCard(from: decoder))
+        case .waiting: content = .waiting(try Waiting(from: decoder))
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(content.kind, forKey: .kind)
+        try container.encodeIfPresent(hapticOnShow, forKey: .hapticOnShow)
+        // Payload fields are written into the same JSON object.
+        switch content {
+        case .buttons(let value): try value.encode(to: encoder)
+        case .bigButton(let value): try value.encode(to: encoder)
+        case .textInput(let value): try value.encode(to: encoder)
+        case .drawCanvas(let value): try value.encode(to: encoder)
+        case .tilt(let value): try value.encode(to: encoder)
+        case .vote(let value): try value.encode(to: encoder)
+        case .secretCard(let value): try value.encode(to: encoder)
+        case .waiting(let value): try value.encode(to: encoder)
+        }
+    }
+}
