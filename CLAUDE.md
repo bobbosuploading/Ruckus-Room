@@ -49,8 +49,9 @@ Shared logic lives in the `RuckusCore` Swift package. Swift 6 language mode, iOS
 - Wrap Network.framework code in `#if canImport(Network)` so the rest of the package stays portable.
 
 ## Build, test, CI
-The user's Mac is for editing, `make build`, and `make test-core` only: no simulators, and its Xcode
-can't install on their iOS/tvOS 27.2.1 devices. Every run of the apps goes through **Xcode Cloud
-manual TestFlight workflows** (`docs/XCODE_CLOUD.md`). Those share the free 25 compute hours/month
+The user's Mac runs macOS Sequoia 15.8 (Xcode 26.x at most): editing, `make build`, and `make test-core` only.
+No simulators, and it can't install on their iOS/tvOS 27.2.1 devices. Every run of the apps goes through
+**TestFlight**: local archive + upload (free, preferred while App Store Connect accepts Xcode 26 builds) or
+Xcode Cloud manual workflows (`docs/XCODE_CLOUD.md`). Don't use APIs newer than iOS/tvOS 26. Xcode Cloud hours share the free 25 compute hours/month
 with another app: never add workflows, start conditions, or simulator destinations that increase
 usage without asking, and get local checks green before suggesting a TestFlight round. Scripts in `ci_scripts/` must stay executable.

@@ -11,7 +11,7 @@ Phones can join without being on the TV's Wi-Fi (peer-to-peer), with an online m
 
 ## Getting started (Mac)
 
-Requirements: Xcode 16 or newer (Swift 6) as the project stands, [Homebrew](https://brew.sh).
+Requirements: Xcode 16 or 26 (Swift 6; the newest 26.x is the best fit for macOS Sequoia), [Homebrew](https://brew.sh).
 On an older Xcode, see [`docs/PLAN.md` section 2a](docs/PLAN.md) for what to change.
 
 ```sh
@@ -23,9 +23,11 @@ make test-core        # fast unit tests for the shared package (macOS, no simula
 ```
 
 **How this project is run:** the Mac is for editing, `make build`, and `make test-core`.
-Simulators aren't used. To try the apps, start the manual TestFlight workflows in Xcode Cloud
-([`docs/XCODE_CLOUD.md`](docs/XCODE_CLOUD.md)) and install the builds on your iPhone and
-Apple TV. Each round uses roughly 20–30 minutes of the free 25 Xcode Cloud hours, so batch changes.
+Simulators aren't used, and Xcode on macOS Sequoia can't install directly onto iOS/tvOS 27
+devices. To try the apps, archive them in Xcode and upload to TestFlight (free; steps in
+[`docs/PLAN.md` section 2a](docs/PLAN.md)), or start the manual Xcode Cloud workflows
+([`docs/XCODE_CLOUD.md`](docs/XCODE_CLOUD.md), ~20–30 free-tier minutes per round), then install
+from TestFlight on your iPhone and Apple TV. Batch changes into rounds.
 
 Once installed: open Ruckus Room on the Apple TV, then on the phone tap the TV, enter a name,
 and join. The TV lobby shows you with your ping (Play/Pause on the remote toggles the overlay).

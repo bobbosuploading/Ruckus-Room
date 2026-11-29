@@ -1,9 +1,11 @@
 # Xcode Cloud setup
 
-> **This is how the apps get onto your iPhone and Apple TV.** Your Mac handles editing,
-> `make build`, and `make test-core`, but it has no simulators and can't install on iOS/tvOS 27.2.1.
-> Set up the two **manual TestFlight** workflows (sections 2 and 3, plus the tvOS icon). PR Checks
-> is optional: only turn it on if `make test-core` can't run on your Mac.
+> **One of two ways to get the apps onto your iPhone and Apple TV.** Your Mac (Sequoia 15.8,
+> Xcode 26.x) handles editing, `make build`, and `make test-core`, but has no simulators and can't
+> install directly on iOS/tvOS 27.2.1. The free way is archiving in Xcode and uploading to
+> TestFlight yourself (`docs/PLAN.md` section 2a). Use these **manual TestFlight** workflows
+> (sections 2 and 3, plus the tvOS icon) when that's too slow, or once App Store Connect stops
+> accepting Xcode 26 uploads. PR Checks is optional.
 
 Goal: pull requests to `main` run the tests, and you put builds on TestFlight **when you ask
 for one**, all while staying inside the free 25 compute hours a month. Those hours are shared with
