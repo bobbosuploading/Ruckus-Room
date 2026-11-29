@@ -48,5 +48,7 @@ Shared logic lives in the `RuckusCore` Swift package. Swift 6 language mode, iOS
 - Wrap Network.framework code in `#if canImport(Network)` so the rest of the package stays portable.
 
 ## CI
-Xcode Cloud (see `docs/XCODE_CLOUD.md`): PR Checks run tests on every PR to `main`;
-merges to `main` archive both apps to TestFlight. Scripts in `ci_scripts/` must stay executable.
+Xcode Cloud (see `docs/XCODE_CLOUD.md`): PR Checks run tests on PRs to `main` (one simulator);
+TestFlight archives are started manually. The user stays within the free 25 compute hours/month,
+shared with another app: never add workflows, start conditions, or simulator destinations that
+increase usage without asking. Scripts in `ci_scripts/` must stay executable.

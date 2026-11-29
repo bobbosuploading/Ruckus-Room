@@ -1,7 +1,8 @@
 # Xcode Cloud setup
 
-Goal: every pull request runs the tests, and every merge to `main` puts fresh builds of both
-apps on TestFlight so you (and friends) can install the controller on several phones.
+Goal: pull requests to `main` run the tests, and you put builds on TestFlight **when you ask
+for one**, all while staying inside the free 25 compute hours a month. Those hours are shared with
+every app on your developer account, so this setup is deliberately frugal (see section 1a).
 
 Menu names below are from recent Xcode versions; if one has moved, the Report navigator's
 **Cloud** tab and App Store Connect's **Xcode Cloud** tab have the same settings.
@@ -25,6 +26,34 @@ Xcode Cloud ties workflows to an App Store Connect app ("product"). Ruckus Room 
 App Store Connect needs a unique name per app record, so give the controller its own record name
 (e.g. "Ruckus Room Controller"); the home-screen name stays "Ruckus Room" (`CFBundleDisplayName`).
 
+## 1a. Staying inside the free 25 hours
+
+Rough costs per run for a project this size (check your real numbers after the first few runs
+on the **Usage** page of the Xcode Cloud section in App Store Connect):
+
+| Run | Approx. compute time |
+|---|---|
+| PR Checks (one simulator test) | 5–10 min |
+| TestFlight archive, one app | 10–15 min |
+
+A busy month for this project, say 15 PRs with 2–3 pushes each plus 6 TestFlight builds of each
+app, comes to roughly 5–8 hours. That leaves most of the 25 hours for your other app. A quiet month
+is well under that.
+
+What keeps it low:
+- Builds start only for **pull requests to `main`**, never for plain pushes.
+- **Auto-cancel** stops a run as soon as you push a newer commit to the same PR.
+- **One simulator**, one Test action, no duplicate tvOS test run.
+- **TestFlight is manual**: nothing archives unless you press Start.
+- Docs, markdown, and content-only changes don't trigger builds.
+- Habit: run `make test-core` on your Mac (seconds, free) before opening or updating a PR, and
+  push several commits at once rather than one at a time.
+
+If you get close to the limit, Xcode Cloud stops starting builds until the next month (it doesn't
+bill you unless you buy a bigger plan). You can always build and test on your Mac in the meantime.
+Check usage monthly, and pause the PR Checks workflow (Disable in its settings) during heavy
+iteration weeks if needed.
+
 ## 2. Create the first workflow (controller)
 1. Open `RuckusRoom.xcodeproj`, select the **RuckusRoomController** scheme.
 2. **Integrate › Create Workflow…** (or Report navigator › Cloud › Get Started).
@@ -35,31 +64,36 @@ App Store Connect needs a unique name per app record, so give the controller its
 5. Edit the default workflow into **"PR Checks"** (below), then save. It runs once immediately.
 
 ### Workflow: PR Checks (product: Controller)
-- **General › Environment:** Xcode "Latest Release", macOS "Latest Release". Clean build: off.
+- **General › Environment:** Xcode "Latest Release", macOS "Latest Release". Clean build: **off**
+  (cached builds are faster, so they use fewer minutes).
 - **Start condition:** *Pull Request Changes*, source branch: any, target branch: `main`.
-  Turn on **Auto-cancel builds** so new pushes cancel stale runs.
-  Under **Files and Folders**, choose "Don't start a build if only these change": `docs/`, `*.md`
-  (saves compute hours).
-- **Actions:**
-  - *Test*: scheme `RuckusRoomController`, platform iOS, destination one recent iPhone simulator.
-    This runs all `RuckusCore` tests (wired into the scheme's test action by `project.yml`).
-  - *Build*: scheme `RuckusRoomTV`, platform tvOS. Catches TV compile errors on every PR.
-    (If the action editor only lets you choose the controller scheme here, put this Build action
-    in a PR workflow on the TV product instead.)
+  Do **not** add a Branch Changes condition, so ordinary pushes to feature branches don't build.
+  Turn on **Auto-cancel builds** so a new push cancels the run it replaces.
+  Under **Files and Folders**, choose "Don't start a build if only these change": `docs/`,
+  `*.md`, `Content/`.
+- **Actions:** one *Test* action: scheme `RuckusRoomController`, platform iOS, destination
+  **one** iPhone simulator (not "Recommended iPhones", which runs on several and multiplies minutes).
+  This runs all `RuckusCore` tests, which is where the logic lives.
+- **No tvOS action here.** The TV app is built when you run the TV TestFlight workflow, or on
+  your Mac. Add a tvOS *Build* action only if TV compile breaks start slipping through.
 - **Post-actions:** none (results show on the GitHub PR as a check).
 
 ### Workflow: TestFlight (product: Controller)
-- **Start condition:** *Branch Changes*, branch `main`. Same Files and Folders filter.
+- **Start condition:** **Manual only** (remove every automatic start condition). Start it from
+  Xcode (Report navigator › Cloud › the workflow › Start Build) or App Store Connect when you want
+  a build on phones, e.g. before a playtest.
 - **Actions:** *Archive*: scheme `RuckusRoomController`, platform iOS,
-  Deployment Preparation **TestFlight (Internal Testing Only)**.
+  Deployment Preparation **TestFlight (Internal Testing Only)**. No Test action (PR Checks
+  already ran the tests).
 - **Post-actions:** *TestFlight Internal Testing* → a group, e.g. "Playtesters".
   `ci_post_xcodebuild.sh` writes the "What to Test" notes from the last 10 commits.
 
 ## 3. TV product workflows
 1. Switch to the **RuckusRoomTV** scheme, **Integrate › Create Workflow…**, product
    **RuckusRoomTV**, let it create the "Ruckus Room" app record (platform tvOS).
-2. Workflow **"TestFlight TV"**: start on Branch Changes to `main`; Archive scheme `RuckusRoomTV`,
+2. Workflow **"TestFlight TV"**: **Manual only** start; Archive scheme `RuckusRoomTV`,
    platform tvOS, TestFlight (Internal Testing Only); post-action TestFlight Internal Testing.
+   You only need a new TV build when the TV app changed, which is less often than the controller.
 
 **Before the first TV archive**, add tvOS icons or the upload fails validation:
 1. In Xcode open `RuckusRoomTV/Assets.xcassets`, **+ › tvOS › tvOS App Icon & Top Shelf Image**.
@@ -107,4 +141,4 @@ Secrets (needed later for the relay, e.g. an API token) go in the workflow's
 | Package resolution fails | `RuckusCore` is a local package; make sure the folder is committed. Delete any stale `Package.resolved` and rebuild locally. |
 | Signing errors on archive | Check `DEVELOPMENT_TEAM` and that the bundle IDs match the App Store Connect records. Xcode Cloud manages certificates and profiles itself. |
 | tvOS archive rejected for missing icons | See section 3. |
-| Running out of compute hours | Keep the Files and Folders filters, enable Auto-cancel, and skip the tvOS Build in PR Checks if needed. |
+| Running out of compute hours | See section 1a: check that only PR Checks starts automatically, Auto-cancel is on, and the Test action uses one simulator. |

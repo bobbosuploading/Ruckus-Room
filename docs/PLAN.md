@@ -13,8 +13,9 @@ plus the decisions made while scaffolding and the risks to watch.
   and ping. The TV shows a lobby with a ping overlay; the phone finds TVs, joins, and shows its ping.
 - **What comes next:** run M0 on real hardware (the biggest unknown is peer-to-peer on Apple TV),
   then build M1 (lobby polish + Trivia).
-- **CI:** Xcode Cloud. One workflow tests every pull request; one archives both apps to
-  TestFlight on `main` so friends' phones can install the controller. See `docs/XCODE_CLOUD.md`.
+- **CI:** Xcode Cloud, tuned to stay inside the free 25 hours/month (shared with your other app).
+  Pull requests to `main` run the tests on one simulator; TestFlight builds of either app run only
+  when you start them. Estimated 5–8 hours in a busy month. See `docs/XCODE_CLOUD.md`.
 
 > The code was written without a compiler (the cloud session that made it runs Linux). Expect
 > a few small compile fixes the first time you open it in Xcode; `make test-core` is the fastest check.
@@ -33,7 +34,7 @@ plus the decisions made while scaffolding and the risks to watch.
 | Game controllers | **GameController.framework not needed for players.** Siri Remote input comes through SwiftUI focus and `onPlayPauseCommand` / `onMoveCommand`. | Phones are the controllers. Revisit only if you want MFi/Xbox/PlayStation pads as an extra input later. |
 | Phone motion (M3) | Core Motion `CMMotionManager.deviceMotion` gravity vector | Lowest-latency tilt source; sent over the UDP fast channel. |
 | Tests | **Swift Testing** (`@Test`, `#expect`) in `RuckusCore` | Modern, parameterized, runs in Xcode Cloud. Covers encoding, framing, clock math, and full join/rejoin flows over the loopback transport. |
-| CI/CD | **Xcode Cloud** + `ci_scripts/` | Your preference. 25 free compute hours/month with the Developer Program. TestFlight is how 2+ test phones get the controller. |
+| CI/CD | **Xcode Cloud** + `ci_scripts/` | Your preference. Kept within the free 25 compute hours/month: PR-only tests on one simulator, manual TestFlight archives, auto-cancel. TestFlight is how 2+ test phones get the controller. |
 | Online relay (M6) | Cloudflare Workers + Durable Objects (TypeScript) | Per spec. Separate `relay/` folder, its own CI later (GitHub Actions or Wrangler). |
 
 ## 3. Architecture (as built)
