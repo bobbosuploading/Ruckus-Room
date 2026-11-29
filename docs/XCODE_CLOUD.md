@@ -103,7 +103,7 @@ iteration weeks if needed.
    platform tvOS, TestFlight (Internal Testing Only); post-action TestFlight Internal Testing.
    You only need a new TV build when the TV app changed, which is less often than the controller.
 
-**Before the first TV archive**, add tvOS icons or the upload fails validation:
+**tvOS icons:** placeholder art is already in the project (layered icon plus Top Shelf). To replace it with real artwork:
 1. In Xcode open `RuckusRoomTV/Assets.xcassets`, **+ › tvOS › tvOS App Icon & Top Shelf Image**.
 2. Fill the App Icon (small 400×240, large 1280×768, each at least 2 layers) and Top Shelf images
    (1920×720 and 2320×720). Placeholders are fine for internal TestFlight.
