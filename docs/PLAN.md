@@ -166,7 +166,7 @@ Built: everything in section 3, lobby screen, ping overlay, join flow with remem
 To do:
 - [x] On the Mac: `make bootstrap`, `make build` (both apps) and `make test-core` (24 tests) pass on Xcode 26.0.1 with no code changes (Nov 29, 2026).
 - [x] Bundle IDs `com.bobby.ruckusroom` (TV) and `com.bobby.ruckusroom.controller` (iPhone), team R86HM48T2Z, set in `Config/Shared.xcconfig`.
-- [ ] Xcode Cloud: create the two manual TestFlight workflows, add the tvOS icon asset, and do the first TestFlight round onto your iPhone and Apple TV; confirm join + ping.
+- [ ] First TestFlight round onto your iPhone and Apple TV (archive + upload from the Mac, or Xcode Cloud); confirm join + ping.
 - [ ] Real devices: run the 8 scenarios in `docs/M0_RESULTS.md` (same Wi-Fi, no shared Wi-Fi, Apple TV on Ethernet, lock/unlock rejoin, 2+ phones).
 - [ ] Add ping percentile logging (p50/p95/max over 60 s) to the overlay to make recording easy.
 - [ ] **Decide:** peer-to-peer primary, or move the relay up.
@@ -245,7 +245,7 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 4. Edit `Config/Shared.xcconfig`: `BUNDLE_ID_PREFIX` and `DEVELOPMENT_TEAM`. Run `make project` again.
 5. `make build`, then `make test-core`; fix anything the compiler flags (or send Claude the errors).
 6. Commit `RuckusRoom.xcodeproj` with everything else and push.
-7. Add the tvOS icon asset, then archive both apps and upload to TestFlight (section 2a, option 1), or use the manual Xcode Cloud workflows in `docs/XCODE_CLOUD.md`.
+7. Archive both apps and upload to TestFlight (section 2a, option 1; placeholder TV icons are already in). App Store Connect needs an app record for each bundle ID; create them there first, or let Xcode create them during Distribute if it offers. Xcode Cloud is the alternative (`docs/XCODE_CLOUD.md`).
 8. Install both TestFlight builds on your iPhone and Apple TV, then fill in `docs/M0_RESULTS.md`.
 
 ## 8. Open questions
