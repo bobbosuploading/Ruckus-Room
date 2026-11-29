@@ -13,10 +13,10 @@ plus the decisions made while scaffolding and the risks to watch.
   and ping. The TV shows a lobby with a ping overlay; the phone finds TVs, joins, and shows its ping.
 - **What comes next:** run M0 on real hardware (the biggest unknown is peer-to-peer on Apple TV),
   then build M1 (lobby polish + Trivia).
-- **Building and testing:** on your Mac. `make test-core` before each commit, simulators for
-  quick end-to-end checks, and Xcode's Run button straight onto your Apple TV and phones.
-  Xcode Cloud is set up but **optional**, for later (for example when friends need TestFlight
-  builds). Its guide, `docs/XCODE_CLOUD.md`, keeps usage within the free 25 hours if you turn it on.
+- **How you'll work:** your Mac is for editing, free compile checks (`make build`) and the
+  shared-package unit tests (`make test-core`). Simulators aren't available on it, so **every
+  run of the actual apps happens on your real iPhone and Apple TV, via Xcode Cloud → TestFlight**,
+  started by hand to protect your free 25 hours (shared with your other app). See section 2a.
 
 > The code was written without a compiler (the cloud session that made it runs Linux). Expect
 > a few small compile fixes the first time you open it in Xcode; `make test-core` is the fastest check.
@@ -35,8 +35,8 @@ plus the decisions made while scaffolding and the risks to watch.
 | Game controllers | **GameController.framework not needed for players.** Siri Remote input comes through SwiftUI focus and `onPlayPauseCommand` / `onMoveCommand`. | Phones are the controllers. Revisit only if you want MFi/Xbox/PlayStation pads as an extra input later. |
 | Phone motion (M3) | Core Motion `CMMotionManager.deviceMotion` gravity vector | Lowest-latency tilt source; sent over the UDP fast channel. |
 | Tests | **Swift Testing** (`@Test`, `#expect`) in `RuckusCore` | Modern, parameterized, runs in Xcode and with `swift test`. Covers encoding, framing, clock math, and full join/rejoin flows over the loopback transport. |
-| Build & test | **Your Mac** (Xcode + `make` targets) | Free and fast, no compute-hour budget. Install on test phones directly from Xcode (each device plugged in or paired once). |
-| CI/CD (optional, later) | Xcode Cloud + `ci_scripts/` | Ready to switch on when you want PR checks or TestFlight for friends. The guide keeps it inside the free 25 hours/month, which your other app shares. |
+| Edit & unit test | **Your Mac**: `make build` (compile only) and `make test-core` | Free, no compute hours. No simulators on this Mac, so these are the only local checks. |
+| Device builds | Xcode Cloud + `ci_scripts/`, manual TestFlight workflows | The only way to get the apps onto your iOS/tvOS 27.2.1 devices from this Mac. Kept inside the free 25 hours/month (shared with your other app); PR Checks stays off. |
 | Online relay (M6) | Cloudflare Workers + Durable Objects (TypeScript) | Per spec. Separate `relay/` folder, its own CI later (GitHub Actions or Wrangler). |
 
 ## 2a. Toolchain requirements (and how to lower them)
@@ -49,7 +49,7 @@ needs. Once you report your macOS and Xcode versions, find your row below.
 | Setting | Value | Where | Needs |
 |---|---|---|---|
 | Deployment targets | iOS 17.0 / tvOS 17.0 | `project.yml` › `options.deploymentTarget`; `RuckusCore/Package.swift` › `platforms` | Xcode 15+ |
-| Package macOS platform (for `swift test`) | macOS 14 | `Package.swift` | Mac on macOS 14 to run `make test-core` (simulator tests work regardless) |
+| Package macOS platform (for `swift test`) | macOS 14 | `Package.swift` | Mac on macOS 14 to run `make test-core` |
 | Swift tools version | 6.0 | first line of `Package.swift` | **Xcode 16+** |
 | Swift language mode | 6 | `project.yml` › `SWIFT_VERSION`; implied by tools 6.0 | **Xcode 16+** |
 | Test framework | Swift Testing (`import Testing`) | `RuckusCore/Tests` | **Xcode 16+** |
@@ -72,22 +72,26 @@ recent macOS your Mac probably can't run. App Store Connect also only accepts up
 recent Xcode, so you can't upload TestFlight builds from that Mac either.
 
 **So the likely split is:**
-- **On your Mac:** write code, `make test-core`, and the TV + iPhone simulators (the simulators
-  that come with your Xcode version work fine, and cover everything except peer-to-peer).
-- **For real devices:** the optional Xcode Cloud setup (`docs/XCODE_CLOUD.md`). It builds on
+- **On your Mac:** write code, `make build` (compiles both apps without signing or simulators,
+  if your Xcode supports these SDKs) and `make test-core` (the shared package's unit tests run as a
+  plain Mac process, no simulator). Simulators aren't an option on this Mac.
+- **For anything that runs the apps:** Xcode Cloud (`docs/XCODE_CLOUD.md`). It builds on
   Apple's Macs with a current Xcode and sends builds to TestFlight, which you install on the
   iPhone and Apple TV. Use the two manual TestFlight workflows only, not PR Checks.
   - Cost: one round (controller + TV archive) is roughly 20–30 minutes of the free 25 hours, so
     about 10 device-test rounds a month still leaves plenty for your other app.
   - Before the first TV build: add the tvOS app icon and Top Shelf brand asset
     (`XCODE_CLOUD.md`, section 3). TestFlight rejects tvOS builds without it.
-  - Batch changes: test in the simulators first, then do one TestFlight round per real-device session.
+  - Batch changes: get `make build` and `make test-core` green first, then do one TestFlight
+    round per real-device session. A TestFlight build that fails to compile still costs minutes.
+  - If your Xcode is too old for `make test-core` too, the unit tests can run in Xcode Cloud
+    (PR Checks, ~5–10 min a run). Decide that once your versions are known.
 - The code has to compile on both your local Xcode and Xcode Cloud's current one. Staying on
   conservative APIs (above) handles that; Xcode Cloud can also be pinned to an older Xcode in the
   workflow's Environment settings if a newer compiler ever complains.
 
-This will be confirmed once your Mac's macOS and Xcode versions are known: if it can run
-Xcode 27.2+, device testing straight from the Mac works and Xcode Cloud stays optional.
+Still to confirm once your Mac's macOS and Xcode versions are known: whether `make build` and
+`make test-core` run locally, or whether those checks also need to move to Xcode Cloud.
 
 ## 3. Architecture (as built)
 
@@ -142,8 +146,8 @@ Each milestone ends with the spec's rule: tested on real devices with at least 2
 Built: everything in section 3, lobby screen, ping overlay, join flow with remembered name/color.
 
 To do:
-- [ ] On the Mac: `make bootstrap`, set `BUNDLE_ID_PREFIX` + `DEVELOPMENT_TEAM`, fix any compile errors, `make test-core`.
-- [ ] Simulators: run TV scheme on Apple TV sim and controller on iPhone sim; confirm join + ping.
+- [ ] On the Mac: `make bootstrap`, set `BUNDLE_ID_PREFIX` + `DEVELOPMENT_TEAM`, fix any compile errors with `make build`, then `make test-core`.
+- [ ] Xcode Cloud: create the two manual TestFlight workflows, add the tvOS icon asset, and do the first TestFlight round onto your iPhone and Apple TV; confirm join + ping.
 - [ ] Real devices: run the 8 scenarios in `docs/M0_RESULTS.md` (same Wi-Fi, no shared Wi-Fi, Apple TV on Ethernet, lock/unlock rejoin, 2+ phones).
 - [ ] Add ping percentile logging (p50/p95/max over 60 s) to the overlay to make recording easy.
 - [ ] **Decide:** peer-to-peer primary, or move the relay up.
@@ -208,23 +212,22 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 | Trademarks (spec forbids certain names/art). | Medium | Rule in `CLAUDE.md` and `Content/README.md`; all starter content is original. |
 
 ## 6. Testing strategy
-- **Unit (on your Mac before each commit; Xcode Cloud too if enabled):** envelope round-trips for every message type, wire shape, version rejection, framing edge cases (byte-by-byte, merged, oversized), clock offset and fairness, layout round-trips for all 8 kinds, join/VIP/leave/reconnect over loopback.
+- **Unit (on your Mac before each commit):** envelope round-trips for every message type, wire shape, version rejection, framing edge cases (byte-by-byte, merged, oversized), clock offset and fairness, layout round-trips for all 8 kinds, join/VIP/leave/reconnect over loopback.
 - **Local, fast:** `make test-core` runs the package tests on macOS in seconds.
-- **Simulators:** TV + iPhone sims on one Mac test the full local connection except peer-to-peer.
+- **Compile check:** `make build` builds both apps for generic devices, no signing, no simulator.
+- **No simulators** on your Mac. The loopback session tests in `RuckusCore` stand in for an end-to-end check of join/lobby/reconnect logic.
 - **Bots (M1):** fake players to test 6–8 player games alone.
-- **Real devices:** required before calling any milestone done. Run from Xcode onto each device; TestFlight is the optional upgrade for many phones.
+- **Real devices (via TestFlight):** the only way to run the apps; required before calling any milestone done. Batch changes so each TestFlight round counts.
 
 ## 7. Your first hour on the Mac
 1. Put this folder in a new GitHub repo (or let Claude push it once the repo exists).
 2. Check `xcodebuild -version` and `sw_vers`, and the iOS/tvOS versions on your devices; compare with section 2a and tell Claude.
 3. `brew install xcodegen` then `make bootstrap` (or `make open`).
 4. Edit `Config/Shared.xcconfig`: `BUNDLE_ID_PREFIX` and `DEVELOPMENT_TEAM`. Run `make project` again.
-5. `make test-core` and fix anything the compiler flags.
-6. Run **RuckusRoomTV** on the Apple TV simulator and **RuckusRoomController** on an iPhone simulator. Join; watch the ping.
-7. Run on your real Apple TV (pair it in Xcode › Window › Devices and Simulators) and iPhone, and fill in `docs/M0_RESULTS.md`.
-8. Commit `RuckusRoom.xcodeproj` with everything else and push.
-
-Later, if you want automatic PR checks or TestFlight: `docs/XCODE_CLOUD.md`.
+5. `make build`, then `make test-core`; fix anything the compiler flags (or send Claude the errors).
+6. Commit `RuckusRoom.xcodeproj` with everything else and push.
+7. Follow `docs/XCODE_CLOUD.md`: the two manual TestFlight workflows only, plus the tvOS icon asset.
+8. Install both TestFlight builds on your iPhone and Apple TV, then fill in `docs/M0_RESULTS.md`.
 
 ## 8. Open questions
 - Your macOS and Xcode versions (devices are on iOS/tvOS 27.2.1). Decides section 2a.

@@ -30,13 +30,14 @@ Shared logic lives in the `RuckusCore` Swift package. Swift 6 language mode, iOS
 - Bundle ID prefix and team ID live in `Config/Shared.xcconfig`.
 
 ## Commands
-- `make test-core`: fastest check, runs RuckusCore tests on macOS.
-- `make test-ios` / `make test-tvos`: simulator tests through the app schemes.
+- `make build`: compiles both apps for generic devices (no signing, no simulator).
+- `make test-core`: runs RuckusCore tests on macOS.
+- `make test-ios` / `make test-tvos`: simulator tests; the user's Mac can't run simulators, so don't ask them to.
 - `make content-check`: validates `Content/**/*.json`.
 
 ## Environment notes
 - Claude cloud sessions run Linux with no Swift/Xcode toolchain: code can't be compiled or
-  tested there. Say so when handing off, and ask the user to verify on their Mac (`make test-core`, then the simulators).
+  tested there. Say so when handing off, and ask the user to verify on their Mac with `make build` and `make test-core`.
 - Peer-to-peer networking can only be tested on real devices, not simulators.
 
 ## Code style
@@ -48,7 +49,8 @@ Shared logic lives in the `RuckusCore` Swift package. Swift 6 language mode, iOS
 - Wrap Network.framework code in `#if canImport(Network)` so the rest of the package stays portable.
 
 ## Build, test, CI
-The user builds and tests **on their Mac**; there is no CI running right now. Xcode Cloud is
-prepared but optional (`docs/XCODE_CLOUD.md`). If it's ever enabled, it must stay within the free
-25 compute hours/month, which another app shares: never add workflows, start conditions, or
-simulator destinations that increase usage without asking. Scripts in `ci_scripts/` must stay executable.
+The user's Mac is for editing, `make build`, and `make test-core` only: no simulators, and its Xcode
+can't install on their iOS/tvOS 27.2.1 devices. Every run of the apps goes through **Xcode Cloud
+manual TestFlight workflows** (`docs/XCODE_CLOUD.md`). Those share the free 25 compute hours/month
+with another app: never add workflows, start conditions, or simulator destinations that increase
+usage without asking, and get local checks green before suggesting a TestFlight round. Scripts in `ci_scripts/` must stay executable.

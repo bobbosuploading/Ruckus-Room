@@ -1,7 +1,9 @@
-# Xcode Cloud setup (optional)
+# Xcode Cloud setup
 
-> You build and test on your Mac for now. This guide is for later, when you want automatic
-> PR checks or TestFlight builds for friends. Nothing here is needed to develop the game.
+> **This is how the apps get onto your iPhone and Apple TV.** Your Mac handles editing,
+> `make build`, and `make test-core`, but it has no simulators and can't install on iOS/tvOS 27.2.1.
+> Set up the two **manual TestFlight** workflows (sections 2 and 3, plus the tvOS icon). PR Checks
+> is optional: only turn it on if `make test-core` can't run on your Mac.
 
 Goal: pull requests to `main` run the tests, and you put builds on TestFlight **when you ask
 for one**, all while staying inside the free 25 compute hours a month. Those hours are shared with
@@ -64,9 +66,10 @@ iteration weeks if needed.
    record; accept and name it "Ruckus Room Controller".
 4. Grant Xcode Cloud access to the GitHub repo when prompted (it opens GitHub to install the
    Xcode Cloud app on that repo).
-5. Edit the default workflow into **"PR Checks"** (below), then save. It runs once immediately.
+5. Edit the default workflow into **"TestFlight"** (below; manual start only), then save. Skip
+   PR Checks unless `make test-core` can't run on your Mac.
 
-### Workflow: PR Checks (product: Controller)
+### Workflow: PR Checks (product: Controller) — optional
 - **General › Environment:** Xcode "Latest Release", macOS "Latest Release". Clean build: **off**
   (cached builds are faster, so they use fewer minutes).
 - **Start condition:** *Pull Request Changes*, source branch: any, target branch: `main`.

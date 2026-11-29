@@ -6,7 +6,7 @@ Phones can join without being on the TV's Wi-Fi (peer-to-peer), with an online m
 
 - Product spec: [`SPEC.md`](SPEC.md)
 - Implementation plan, milestones, risks: [`docs/PLAN.md`](docs/PLAN.md)
-- Optional, later: Xcode Cloud CI and TestFlight, [`docs/XCODE_CLOUD.md`](docs/XCODE_CLOUD.md)
+- Device builds (Xcode Cloud → TestFlight): [`docs/XCODE_CLOUD.md`](docs/XCODE_CLOUD.md)
 - Hardware test log: [`docs/M0_RESULTS.md`](docs/M0_RESULTS.md)
 
 ## Getting started (Mac)
@@ -18,21 +18,17 @@ On an older Xcode, see [`docs/PLAN.md` section 2a](docs/PLAN.md) for what to cha
 make bootstrap        # installs XcodeGen, generates RuckusRoom.xcodeproj
 # edit Config/Shared.xcconfig: BUNDLE_ID_PREFIX and DEVELOPMENT_TEAM
 make open             # regenerate and open in Xcode
+make build            # compile both apps (no signing, no simulator)
 make test-core        # fast unit tests for the shared package (macOS, no simulator)
 ```
 
-Then try it end to end on one Mac:
-1. Run the **RuckusRoomTV** scheme on an Apple TV simulator.
-2. Run the **RuckusRoomController** scheme on an iPhone simulator.
-3. On the phone, tap the TV, enter a name, join. The TV lobby shows you with your ping
-   (Play/Pause on the remote, or the on-screen button, toggles the ping overlay).
+**How this project is run:** the Mac is for editing, `make build`, and `make test-core`.
+Simulators aren't used. To try the apps, start the manual TestFlight workflows in Xcode Cloud
+([`docs/XCODE_CLOUD.md`](docs/XCODE_CLOUD.md)) and install the builds on your iPhone and
+Apple TV. Each round uses roughly 20–30 minutes of the free 25 Xcode Cloud hours, so batch changes.
 
-Peer-to-peer (phone not on the TV's Wi-Fi) only works on real devices. To run on hardware, pair
-the Apple TV in Xcode (Window › Devices and Simulators), plug in or pair your iPhone, pick each
-device as the run destination, and press Run.
-
-Building and testing happen on the Mac. Xcode Cloud is wired up but optional; see
-[`docs/XCODE_CLOUD.md`](docs/XCODE_CLOUD.md) if you want PR checks or TestFlight later.
+Once installed: open Ruckus Room on the Apple TV, then on the phone tap the TV, enter a name,
+and join. The TV lobby shows you with your ping (Play/Pause on the remote toggles the overlay).
 
 ## Repository layout
 
@@ -60,9 +56,9 @@ RuckusRoom/
 | Command | What it does |
 |---|---|
 | `make project` | Regenerate the Xcode project after editing `project.yml` or adding files |
+| `make build` | Compile both apps for generic devices (no signing, no simulator) |
 | `make test-core` | Run `RuckusCore` tests with SwiftPM on macOS |
-| `make test-ios` | Run tests on the iOS simulator (`IOS_SIM="iPhone 17"` to change device) |
-| `make test-tvos` | Run tests on the Apple TV simulator |
+| `make test-ios` / `make test-tvos` | Simulator tests (only on a Mac that can run simulators) |
 | `make content-check` | Validate all JSON under `Content/` |
 
 New Swift files inside an existing folder are picked up the next time you run `make project`.
