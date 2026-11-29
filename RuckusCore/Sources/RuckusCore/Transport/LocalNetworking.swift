@@ -69,6 +69,24 @@ final class FramedConnection: @unchecked Sendable {
         })
     }
 
+    /// Which interface this connection is using, for the debug overlay.
+    /// `awdl*` is Apple's peer-to-peer Wi-Fi; anything else went through the network.
+    var pathSummary: String? {
+        guard let path = connection.currentPath else { return nil }
+        let interface = path.availableInterfaces.first?.name ?? "unknown"
+        let kind: String
+        if interface.hasPrefix("awdl") || interface.hasPrefix("llw") {
+            kind = "peer-to-peer"
+        } else if path.usesInterfaceType(.wiredEthernet) {
+            kind = "Ethernet via network"
+        } else if path.usesInterfaceType(.wifi) {
+            kind = "Wi-Fi via network"
+        } else {
+            kind = "other"
+        }
+        return "\(kind) (\(interface))"
+    }
+
     /// Thread-safe graceful close.
     func cancel() {
         queue.async { self.close(reason: nil) }

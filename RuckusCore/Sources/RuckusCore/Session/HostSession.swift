@@ -24,6 +24,12 @@ public final class HostSession {
     public private(set) var players: [Player] = []
     /// Latest round-trip time per player, in seconds.
     public private(set) var rtt: [PlayerID: TimeInterval] = [:]
+    /// p50 / p95 / max over the last 60 s, per player (debug overlay).
+    public private(set) var rttStats: [PlayerID: RTTStats] = [:]
+    /// How each player is connected, e.g. "peer-to-peer (awdl0)" (debug overlay).
+    public private(set) var connectionPaths: [PlayerID: String] = [:]
+    /// Debug: ping 10×/s instead of every 2 s, to see whether sparse traffic inflates latency.
+    public private(set) var isFastPing = false
 
     /// Input and motion from joined players, for the active game.
     @ObservationIgnored public var onInput: (@MainActor (Envelope, PlayerID) -> Void)?
@@ -33,6 +39,7 @@ public final class HostSession {
     @ObservationIgnored private var playerToPeer: [PlayerID: PeerID] = [:]
     @ObservationIgnored private var rejoinTokens: [String: PlayerID] = [:]
     @ObservationIgnored private var clocks: [PlayerID: ClockSync] = [:]
+    @ObservationIgnored private var rttHistories: [PlayerID: RTTHistory] = [:]
     @ObservationIgnored private var removalTasks: [PlayerID: Task<Void, Never>] = [:]
     @ObservationIgnored private var eventTask: Task<Void, Never>?
     @ObservationIgnored private var pingTask: Task<Void, Never>?
@@ -70,6 +77,19 @@ public final class HostSession {
         removalTasks = [:]
         transport.stop()
         status = .idle
+    }
+
+    /// Switches between the normal 2 s ping and a 100 ms "fast ping" for latency testing.
+    /// Clears the collected stats so the two modes aren't mixed.
+    public func setFastPing(_ enabled: Bool) {
+        isFastPing = enabled
+        pingInterval = enabled ? .milliseconds(100) : .seconds(2)
+        rttHistories = [:]
+        rttStats = [:]
+        if status == .listening {
+            pingTask?.cancel()
+            startPinging()
+        }
     }
 
     // MARK: Sending
@@ -150,6 +170,10 @@ public final class HostSession {
             clocks[player] = clock
             if let latest = clock.latestRTT {
                 rtt[player] = latest
+                var history = rttHistories[player] ?? RTTHistory()
+                history.add(latest)
+                rttHistories[player] = history
+                rttStats[player] = history.stats
                 if latest > Self.slowRTT {
                     print("[HostSession] Slow round trip for \(player): \(Int(latest * 1000)) ms")
                 }
@@ -213,6 +237,7 @@ public final class HostSession {
         guard let index = players.firstIndex(where: { $0.id == playerID }) else { return }
         players[index].isConnected = false
         rtt[playerID] = nil
+        connectionPaths[playerID] = nil
         broadcastLobby()
 
         let grace = disconnectGrace
@@ -230,6 +255,9 @@ public final class HostSession {
         rejoinTokens = rejoinTokens.filter { $0.value != playerID }
         clocks[playerID] = nil
         rtt[playerID] = nil
+        rttHistories[playerID] = nil
+        rttStats[playerID] = nil
+        connectionPaths[playerID] = nil
         if let peer = playerToPeer.removeValue(forKey: playerID) {
             peerToPlayer[peer] = nil
         }
@@ -257,6 +285,10 @@ public final class HostSession {
 
     private func sendPings() {
         for player in players where player.isConnected {
+            if let peer = playerToPeer[player.id], let path = transport.pathSummary(for: peer),
+               connectionPaths[player.id] != path {
+                connectionPaths[player.id] = path
+            }
             nextPingID += 1
             let ping = Ping(id: nextPingID, hostTime: MonotonicClock.now(), lastRTT: clocks[player.id]?.latestRTT)
             send(.ping(ping), to: player.id)

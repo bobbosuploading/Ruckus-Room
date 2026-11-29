@@ -168,7 +168,7 @@ To do:
 - [x] Bundle IDs `com.bobby.ruckusroom` (TV) and `com.bobby.ruckusroom.controller` (iPhone), team R86HM48T2Z, set in `Config/Shared.xcconfig`.
 - [ ] First TestFlight round onto your iPhone and Apple TV (archive + upload from the Mac, or Xcode Cloud); confirm join + ping.
 - [ ] Real devices: run the 8 scenarios in `docs/M0_RESULTS.md` (same Wi-Fi, no shared Wi-Fi, Apple TV on Ethernet, lock/unlock rejoin, 2+ phones).
-- [ ] Add ping percentile logging (p50/p95/max over 60 s) to the overlay to make recording easy.
+- [x] Ping overlay shows now / p50 / p95 / max over 60 s and the connection path (peer-to-peer vs via network), with a 10×/s "fast ping" switch (build 2).
 - [ ] **Decide:** peer-to-peer primary, or move the relay up.
 
 Exit: phone discovers TV, connects, shows live ping; results recorded.
