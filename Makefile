@@ -1,4 +1,6 @@
 # Common tasks. Run `make help` to list them.
+# XcodeGen: from PATH, else ~/Developer/tools (this Mac has no Homebrew).
+XCODEGEN ?= $(shell command -v xcodegen 2>/dev/null || echo $(HOME)/Developer/tools/xcodegen/bin/xcodegen)
 IOS_SIM  ?= iPhone 16
 TVOS_SIM ?= Apple TV
 
@@ -7,12 +9,15 @@ TVOS_SIM ?= Apple TV
 help:
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-14s %s\n", $$1, $$2}'
 
-bootstrap: ## Install XcodeGen and generate the Xcode project
-	@command -v xcodegen >/dev/null || brew install xcodegen
+bootstrap: ## Generate the Xcode project, installing XcodeGen with Homebrew if it's missing
+	@if [ ! -x "$(XCODEGEN)" ]; then \
+	  if command -v brew >/dev/null; then brew install xcodegen; \
+	  else echo "XcodeGen not found. Put it in ~/Developer/tools/xcodegen or install Homebrew."; exit 1; fi; \
+	fi
 	$(MAKE) project
 
 project: ## Regenerate RuckusRoom.xcodeproj from project.yml
-	xcodegen generate
+	"$(XCODEGEN)" generate
 
 open: project ## Generate and open in Xcode
 	open RuckusRoom.xcodeproj

@@ -15,7 +15,7 @@ Requirements: Xcode 16 or 26 (Swift 6; developed with Xcode 26.0.1 on macOS Sequ
 On an older Xcode, see [`docs/PLAN.md` section 2a](docs/PLAN.md) for what to change.
 
 ```sh
-make bootstrap        # installs XcodeGen, generates RuckusRoom.xcodeproj
+make bootstrap        # generates RuckusRoom.xcodeproj (XcodeGen from PATH or ~/Developer/tools)
 # edit Config/Shared.xcconfig: BUNDLE_ID_PREFIX and DEVELOPMENT_TEAM
 make open             # regenerate and open in Xcode
 make build            # compile both apps (no signing, no simulator)
