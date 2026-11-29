@@ -24,7 +24,7 @@ numbers twice: once with "Fast ping: off" (every 2 s) and once with "Fast ping: 
 If fast ping is much lower, the phone's Wi-Fi power saving was inflating the slow-ping numbers.
 
 First run (build 1, Nov 29, 2026): connected fine; average ~90 ms, spikes to ~200 ms
-(network path and Wi-Fi setup not yet recorded).
+iPhone on home Wi-Fi, Apple TV on Ethernet, so traffic went through the router (scenario 1 path). A router path like this is normally 5–20 ms, which points to iPhone Wi-Fi power saving between the 2 s pings.
 
 Decision:
 - [ ] Peer-to-peer works reliably: keep LocalTransport as primary.
