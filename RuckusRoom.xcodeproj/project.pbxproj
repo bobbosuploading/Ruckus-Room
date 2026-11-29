@@ -203,11 +203,11 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					1338BA962C554A84548A9382 = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = R86HM48T2Z;
 						ProvisioningStyle = Automatic;
 					};
 					C9426AA81B805D1523BE0612 = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = R86HM48T2Z;
 						ProvisioningStyle = Automatic;
 					};
 				};
