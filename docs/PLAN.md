@@ -104,8 +104,8 @@ from the lowering table above. `make build` and `make test-core` both run on you
    is too slow on your Mac, or once uploads from Xcode 26 are no longer accepted.
 
 Either way:
-- Before the first TV upload, add the tvOS app icon and Top Shelf brand asset
-  (`XCODE_CLOUD.md`, section 3). TestFlight rejects tvOS builds without it.
+- Placeholder tvOS app icon and Top Shelf images are in place (TestFlight requires them).
+  Swap the PNGs in `RuckusRoomTV/Assets.xcassets/App Icon & Top Shelf Image.brandassets` for real art later.
 - Get `make build` and `make test-core` green first, and batch changes into one TestFlight round
   per real-device session.
 - Keep APIs at iOS/tvOS 26 or older so local Xcode 26 builds keep working; Xcode Cloud can be
@@ -166,7 +166,7 @@ Built: everything in section 3, lobby screen, ping overlay, join flow with remem
 To do:
 - [x] On the Mac: `make bootstrap`, `make build` (both apps) and `make test-core` (24 tests) pass on Xcode 26.0.1 with no code changes (Nov 29, 2026).
 - [x] Bundle IDs `com.bobby.ruckusroom` (TV) and `com.bobby.ruckusroom.controller` (iPhone), team R86HM48T2Z, set in `Config/Shared.xcconfig`.
-- [ ] Xcode Cloud: create the two manual TestFlight workflows, add the tvOS icon asset, and do the first TestFlight round onto your iPhone and Apple TV; confirm join + ping.
+- [ ] First TestFlight round onto your iPhone and Apple TV (archive + upload from the Mac, or Xcode Cloud); confirm join + ping.
 - [ ] Real devices: run the 8 scenarios in `docs/M0_RESULTS.md` (same Wi-Fi, no shared Wi-Fi, Apple TV on Ethernet, lock/unlock rejoin, 2+ phones).
 - [ ] Add ping percentile logging (p50/p95/max over 60 s) to the overlay to make recording easy.
 - [ ] **Decide:** peer-to-peer primary, or move the relay up.
@@ -226,7 +226,7 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 | Your devices run iOS/tvOS 27.2.1; Xcode on Sequoia (max 26.x) can't install to them directly. | High for M0 | Archive locally and upload to TestFlight (free), or Xcode Cloud manual TestFlight workflows (section 2a). |
 | Code was scaffolded without compiling. | Low | Small, conventional APIs; unit tests cover the logic. First Mac session: fix and `make test-core`. |
 | Swift 6 strict concurrency friction with Network.framework callbacks. | Low | Queue-confined classes and `@preconcurrency import Network` already in place. |
-| tvOS archive/TestFlight needs a layered **App Icon & Top Shelf Image** brand asset. | Blocks TestFlight for TV (not local runs) | Placeholder iOS icon is included; add the tvOS brand asset before the first TV archive (steps in `XCODE_CLOUD.md`, section 3). |
+| tvOS archive/TestFlight needs a layered **App Icon & Top Shelf Image** brand asset. | Blocks TestFlight for TV (not local runs) | Done: placeholder iOS icon and tvOS brand asset (layered icon + Top Shelf) are included. |
 | Getting builds onto several friends' phones without TestFlight. | Low | Run from Xcode onto each phone (needs it nearby once; your membership allows up to 100 registered iPhones). Switch on TestFlight when that gets tedious. |
 | Trademarks (spec forbids certain names/art). | Medium | Rule in `CLAUDE.md` and `Content/README.md`; all starter content is original. |
 
@@ -245,7 +245,7 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 4. Edit `Config/Shared.xcconfig`: `BUNDLE_ID_PREFIX` and `DEVELOPMENT_TEAM`. Run `make project` again.
 5. `make build`, then `make test-core`; fix anything the compiler flags (or send Claude the errors).
 6. Commit `RuckusRoom.xcodeproj` with everything else and push.
-7. Add the tvOS icon asset, then archive both apps and upload to TestFlight (section 2a, option 1), or use the manual Xcode Cloud workflows in `docs/XCODE_CLOUD.md`.
+7. Archive both apps and upload to TestFlight (section 2a, option 1; placeholder TV icons are already in). App Store Connect needs an app record for each bundle ID; create them there first, or let Xcode create them during Distribute if it offers. Xcode Cloud is the alternative (`docs/XCODE_CLOUD.md`).
 8. Install both TestFlight builds on your iPhone and Apple TV, then fill in `docs/M0_RESULTS.md`.
 
 ## 8. Open questions
