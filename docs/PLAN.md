@@ -66,14 +66,28 @@ Newest APIs used: `@Observable`, `ContentUnavailableView`, `MainActor.assumeIsol
 | Xcode 14.x (macOS 12.5+) | No | Bigger: deployment targets to 16; replace `@Observable` with `ObservableObject`/`@Published`, replace `ContentUnavailableView` and `assumeIsolated`; the XCTest port above. A few hours. |
 | Older | Not recommended | Too far behind current devices (see the risk below). |
 
-**The bigger catch: device OS vs. Xcode.** Xcode can only install and debug on devices whose
-OS version it knows. If your iPhone and Apple TV run a newer iOS/tvOS than your Xcode supports
-(likely if they're up to date), you can build and use the simulators on the Mac but **can't
-run on the real devices from it**, and M0 needs real devices. App Store Connect also only accepts
-uploads from a recent Xcode, so TestFlight from an older Mac is out too. The cheapest way around
-both is the optional Xcode Cloud setup: it builds on Apple's Macs with a current Xcode, and one
-manual TestFlight build per app is roughly 20–30 minutes of your free 25 hours. Keep the code
-compatible with both, which is the reason for staying conservative here.
+**Your devices: iOS 27.2.1 and tvOS 27.2.1.** Xcode can only install and debug on devices
+whose OS it knows, so running on these from your Mac needs Xcode 27.2 or newer, which needs a
+recent macOS your Mac probably can't run. App Store Connect also only accepts uploads from a
+recent Xcode, so you can't upload TestFlight builds from that Mac either.
+
+**So the likely split is:**
+- **On your Mac:** write code, `make test-core`, and the TV + iPhone simulators (the simulators
+  that come with your Xcode version work fine, and cover everything except peer-to-peer).
+- **For real devices:** the optional Xcode Cloud setup (`docs/XCODE_CLOUD.md`). It builds on
+  Apple's Macs with a current Xcode and sends builds to TestFlight, which you install on the
+  iPhone and Apple TV. Use the two manual TestFlight workflows only, not PR Checks.
+  - Cost: one round (controller + TV archive) is roughly 20–30 minutes of the free 25 hours, so
+    about 10 device-test rounds a month still leaves plenty for your other app.
+  - Before the first TV build: add the tvOS app icon and Top Shelf brand asset
+    (`XCODE_CLOUD.md`, section 3). TestFlight rejects tvOS builds without it.
+  - Batch changes: test in the simulators first, then do one TestFlight round per real-device session.
+- The code has to compile on both your local Xcode and Xcode Cloud's current one. Staying on
+  conservative APIs (above) handles that; Xcode Cloud can also be pinned to an older Xcode in the
+  workflow's Environment settings if a newer compiler ever complains.
+
+This will be confirmed once your Mac's macOS and Xcode versions are known: if it can run
+Xcode 27.2+, device testing straight from the Mac works and Xcode Cloud stays optional.
 
 ## 3. Architecture (as built)
 
@@ -186,7 +200,7 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 | Simulators can't test peer-to-peer. | Medium | Real-device test is a required step of every milestone. |
 | Local Network permission denied on the phone (or tvOS). | Medium | `HostBrowser.problem` shows how to fix it; `NSLocalNetworkUsageDescription` and `NSBonjourServices` are in both Info.plists. |
 | 6–8 phones on one peer-to-peer host. | Medium | Test in M1 with real phones; bots cover logic but not radio load. |
-| Your Mac's Xcode is older than your devices' iOS/tvOS, so it can't install on them. | High for M0 | Check versions first (section 2a). If they don't match, use the optional Xcode Cloud + TestFlight path for device builds and keep the Mac for coding and simulators. |
+| Your devices run iOS/tvOS 27.2.1, probably newer than your Mac's Xcode can install to. | High for M0 | Use Xcode Cloud + TestFlight (manual workflows only) for device builds, and keep the Mac for coding and simulators (section 2a). |
 | Code was scaffolded without compiling. | Low | Small, conventional APIs; unit tests cover the logic. First Mac session: fix and `make test-core`. |
 | Swift 6 strict concurrency friction with Network.framework callbacks. | Low | Queue-confined classes and `@preconcurrency import Network` already in place. |
 | tvOS archive/TestFlight needs a layered **App Icon & Top Shelf Image** brand asset. | Blocks TestFlight for TV (not local runs) | Placeholder iOS icon is included; add the tvOS brand asset before the first TV archive (steps in `XCODE_CLOUD.md`, section 3). |
@@ -213,7 +227,7 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 Later, if you want automatic PR checks or TestFlight: `docs/XCODE_CLOUD.md`.
 
 ## 8. Open questions
-- Your macOS and Xcode versions, and the iOS/tvOS versions on your iPhone and Apple TV (decides section 2a).
+- Your macOS and Xcode versions (devices are on iOS/tvOS 27.2.1). Decides section 2a.
 - Developer prefix for bundle IDs (`com.yourname` → ?), and Team ID.
 - How many test phones you can gather for M0/M1, and whether that's few enough to install from Xcode directly or worth turning on TestFlight.
 - Which Apple TV model and whether it's on Ethernet.
