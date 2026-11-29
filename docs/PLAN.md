@@ -19,8 +19,8 @@ plus the decisions made while scaffolding and the risks to watch.
   archive and upload from the Mac (free), or Xcode Cloud manual workflows when that's easier.
   See section 2a.
 
-> The code was written without a compiler (the cloud session that made it runs Linux). Expect
-> a few small compile fixes the first time you open it in Xcode; `make test-core` is the fastest check.
+> Verified on your Mac (Xcode 26.0.1, Nov 29, 2026): both apps compile and all 24 `RuckusCore`
+> tests pass, with no code changes needed.
 
 ## 2. Tech choices
 
@@ -164,7 +164,8 @@ Each milestone ends with the spec's rule: tested on real devices with at least 2
 Built: everything in section 3, lobby screen, ping overlay, join flow with remembered name/color.
 
 To do:
-- [ ] On the Mac: `make bootstrap`, set `BUNDLE_ID_PREFIX` + `DEVELOPMENT_TEAM`, fix any compile errors with `make build`, then `make test-core`.
+- [x] On the Mac: `make bootstrap`, `make build` (both apps) and `make test-core` (24 tests) pass on Xcode 26.0.1 with no code changes (Nov 29, 2026).
+- [ ] Set `BUNDLE_ID_PREFIX` + `DEVELOPMENT_TEAM` in `Config/Shared.xcconfig`, then `make project`.
 - [ ] Xcode Cloud: create the two manual TestFlight workflows, add the tvOS icon asset, and do the first TestFlight round onto your iPhone and Apple TV; confirm join + ping.
 - [ ] Real devices: run the 8 scenarios in `docs/M0_RESULTS.md` (same Wi-Fi, no shared Wi-Fi, Apple TV on Ethernet, lock/unlock rejoin, 2+ phones).
 - [ ] Add ping percentile logging (p50/p95/max over 60 s) to the overlay to make recording easy.
@@ -240,7 +241,7 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 ## 7. Your first hour on the Mac
 1. Put this folder in a new GitHub repo (or let Claude push it once the repo exists).
 2. Check `xcodebuild -version` and `sw_vers`, and the iOS/tvOS versions on your devices; compare with section 2a and tell Claude.
-3. `brew install xcodegen` then `make bootstrap` (or `make open`).
+3. `make bootstrap` (uses XcodeGen from your PATH or ~/Developer/tools/xcodegen; installs it with Homebrew only if neither exists).
 4. Edit `Config/Shared.xcconfig`: `BUNDLE_ID_PREFIX` and `DEVELOPMENT_TEAM`. Run `make project` again.
 5. `make build`, then `make test-core`; fix anything the compiler flags (or send Claude the errors).
 6. Commit `RuckusRoom.xcodeproj` with everything else and push.
