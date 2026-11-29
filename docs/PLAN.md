@@ -42,7 +42,7 @@ plus the decisions made while scaffolding and the risks to watch.
 
 ## 2a. Toolchain requirements (and how to lower them)
 
-Your Mac (macOS Sequoia 15.8) can't run the newest Xcode, so the project deliberately avoids
+Your Mac (macOS Sequoia 15.8, Xcode 26.0.1) can't run the newest Xcode, so the project deliberately avoids
 anything newer than it needs. The current requirements fit Xcode 16 or 26, which Sequoia runs.
 
 **What the project needs today**
@@ -79,6 +79,12 @@ What Sequoia can run (Apple's minimums, to the best of current knowledge):
 
 If the Mac App Store only offers a version that needs Tahoe, download the latest 26.x from
 developer.apple.com/download/all.
+
+**Confirmed: you have Xcode 26.0.1** (Swift 6.2, iOS/tvOS 26 SDKs). The project needs nothing newer.
+Updating to the latest 26.x is **optional**: it brings compiler and Swift Testing bug fixes,
+which can help if a strange compile error shows up, but no feature this project uses requires it,
+and TestFlight accepts uploads from any Xcode 26 release. Update when convenient (it's a large
+download on a slow Mac), not before starting.
 
 **What that means for the project:** with Xcode 16 or 26 everything works **as is**: no changes
 from the lowering table above. `make build` and `make test-core` both run on your Mac.
@@ -242,7 +248,6 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 8. Install both TestFlight builds on your iPhone and Apple TV, then fill in `docs/M0_RESULTS.md`.
 
 ## 8. Open questions
-- Which Xcode is installed (macOS is Sequoia 15.8; devices iOS/tvOS 27.2.1). Aim for the newest Xcode 26.x.
 - Developer prefix for bundle IDs (`com.yourname` → ?), and Team ID.
 - How many test phones you can gather for M0/M1, and whether that's few enough to install from Xcode directly or worth turning on TestFlight.
 - Which Apple TV model and whether it's on Ethernet.
