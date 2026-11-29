@@ -26,7 +26,7 @@ Shared logic lives in the `RuckusCore` Swift package. Swift 6 language mode, iOS
 ## Project file
 - `project.yml` (XcodeGen) is the source of truth. Don't hand-edit `RuckusRoom.xcodeproj`.
 - After adding/removing files or changing settings: `make project`, then commit `project.yml`
-  **and** `RuckusRoom.xcodeproj` (Xcode Cloud builds the committed project).
+  **and** `RuckusRoom.xcodeproj`.
 - Bundle ID prefix and team ID live in `Config/Shared.xcconfig`.
 
 ## Commands
@@ -36,7 +36,7 @@ Shared logic lives in the `RuckusCore` Swift package. Swift 6 language mode, iOS
 
 ## Environment notes
 - Claude cloud sessions run Linux with no Swift/Xcode toolchain: code can't be compiled or
-  tested there. Say so when handing off, and rely on Xcode Cloud PR checks or the Mac to verify.
+  tested there. Say so when handing off, and ask the user to verify on their Mac (`make test-core`, then the simulators).
 - Peer-to-peer networking can only be tested on real devices, not simulators.
 
 ## Code style
@@ -47,8 +47,8 @@ Shared logic lives in the `RuckusCore` Swift package. Swift 6 language mode, iOS
 - Keep transports dumb (bytes ↔ envelopes); put game/session logic in `Session/` or the TV app.
 - Wrap Network.framework code in `#if canImport(Network)` so the rest of the package stays portable.
 
-## CI
-Xcode Cloud (see `docs/XCODE_CLOUD.md`): PR Checks run tests on PRs to `main` (one simulator);
-TestFlight archives are started manually. The user stays within the free 25 compute hours/month,
-shared with another app: never add workflows, start conditions, or simulator destinations that
-increase usage without asking. Scripts in `ci_scripts/` must stay executable.
+## Build, test, CI
+The user builds and tests **on their Mac**; there is no CI running right now. Xcode Cloud is
+prepared but optional (`docs/XCODE_CLOUD.md`). If it's ever enabled, it must stay within the free
+25 compute hours/month, which another app shares: never add workflows, start conditions, or
+simulator destinations that increase usage without asking. Scripts in `ci_scripts/` must stay executable.

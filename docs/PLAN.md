@@ -13,9 +13,10 @@ plus the decisions made while scaffolding and the risks to watch.
   and ping. The TV shows a lobby with a ping overlay; the phone finds TVs, joins, and shows its ping.
 - **What comes next:** run M0 on real hardware (the biggest unknown is peer-to-peer on Apple TV),
   then build M1 (lobby polish + Trivia).
-- **CI:** Xcode Cloud, tuned to stay inside the free 25 hours/month (shared with your other app).
-  Pull requests to `main` run the tests on one simulator; TestFlight builds of either app run only
-  when you start them. Estimated 5–8 hours in a busy month. See `docs/XCODE_CLOUD.md`.
+- **Building and testing:** on your Mac. `make test-core` before each commit, simulators for
+  quick end-to-end checks, and Xcode's Run button straight onto your Apple TV and phones.
+  Xcode Cloud is set up but **optional**, for later (for example when friends need TestFlight
+  builds). Its guide, `docs/XCODE_CLOUD.md`, keeps usage within the free 25 hours if you turn it on.
 
 > The code was written without a compiler (the cloud session that made it runs Linux). Expect
 > a few small compile fixes the first time you open it in Xcode; `make test-core` is the fastest check.
@@ -24,7 +25,7 @@ plus the decisions made while scaffolding and the risks to watch.
 
 | Area | Choice | Why |
 |---|---|---|
-| Project generation | **XcodeGen** (`project.yml`), generated `.xcodeproj` committed | One readable YAML instead of a merge-conflict-prone `.pbxproj`. Simpler than Tuist (no account, no Swift DSL to learn). Committing the generated project keeps Xcode Cloud happy without extra CI steps; `ci_post_clone.sh` regenerates it only if it's missing. |
+| Project generation | **XcodeGen** (`project.yml`), generated `.xcodeproj` committed | One readable YAML instead of a merge-conflict-prone `.pbxproj`. Simpler than Tuist (no account, no Swift DSL to learn). Committing the generated project means a fresh clone opens straight in Xcode, and Xcode Cloud works without extra steps if you enable it later. |
 | Language | Swift 6 language mode, strict concurrency | Per spec. Network code is confined to serial queues (`@unchecked Sendable` classes); UI-facing sessions are `@MainActor @Observable`. |
 | Min OS | iOS 18 / tvOS 18 | Per spec. Gives `@Observable`, `Task.sleep(for:)`, `ContentUnavailableView`, Swift Testing. No reason to go higher yet. |
 | UI | SwiftUI for menus, lobby, controller | Per spec. tvOS focus engine handles Siri Remote navigation for free. |
@@ -33,8 +34,9 @@ plus the decisions made while scaffolding and the risks to watch.
 | Framing | Own `FrameCodec` (4-byte big-endian length + JSON) on raw TCP | Same wire format the spec describes, but pure Swift so it's unit-tested on any platform. `NWProtocolFramer` can be swapped in later without changing the wire. |
 | Game controllers | **GameController.framework not needed for players.** Siri Remote input comes through SwiftUI focus and `onPlayPauseCommand` / `onMoveCommand`. | Phones are the controllers. Revisit only if you want MFi/Xbox/PlayStation pads as an extra input later. |
 | Phone motion (M3) | Core Motion `CMMotionManager.deviceMotion` gravity vector | Lowest-latency tilt source; sent over the UDP fast channel. |
-| Tests | **Swift Testing** (`@Test`, `#expect`) in `RuckusCore` | Modern, parameterized, runs in Xcode Cloud. Covers encoding, framing, clock math, and full join/rejoin flows over the loopback transport. |
-| CI/CD | **Xcode Cloud** + `ci_scripts/` | Your preference. Kept within the free 25 compute hours/month: PR-only tests on one simulator, manual TestFlight archives, auto-cancel. TestFlight is how 2+ test phones get the controller. |
+| Tests | **Swift Testing** (`@Test`, `#expect`) in `RuckusCore` | Modern, parameterized, runs in Xcode and with `swift test`. Covers encoding, framing, clock math, and full join/rejoin flows over the loopback transport. |
+| Build & test | **Your Mac** (Xcode + `make` targets) | Free and fast, no compute-hour budget. Install on test phones directly from Xcode (each device plugged in or paired once). |
+| CI/CD (optional, later) | Xcode Cloud + `ci_scripts/` | Ready to switch on when you want PR checks or TestFlight for friends. The guide keeps it inside the free 25 hours/month, which your other app shares. |
 | Online relay (M6) | Cloudflare Workers + Durable Objects (TypeScript) | Per spec. Separate `relay/` folder, its own CI later (GitHub Actions or Wrangler). |
 
 ## 3. Architecture (as built)
@@ -150,16 +152,16 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 | 6–8 phones on one peer-to-peer host. | Medium | Test in M1 with real phones; bots cover logic but not radio load. |
 | Code was scaffolded without compiling. | Low | Small, conventional APIs; unit tests cover the logic. First Mac session: fix and `make test-core`. |
 | Swift 6 strict concurrency friction with Network.framework callbacks. | Low | Queue-confined classes and `@preconcurrency import Network` already in place. |
-| Xcode Cloud: tvOS archive needs a layered **App Icon & Top Shelf Image** brand asset. | Blocks TestFlight for TV | Placeholder iOS icon is included; add the tvOS brand asset in Xcode before the first TV archive (steps in `XCODE_CLOUD.md`). |
-| Xcode Cloud can't run tests on real devices. | Low | It runs simulator tests; device testing stays manual. |
+| tvOS archive/TestFlight needs a layered **App Icon & Top Shelf Image** brand asset. | Blocks TestFlight for TV (not local runs) | Placeholder iOS icon is included; add the tvOS brand asset before the first TV archive (steps in `XCODE_CLOUD.md`, section 3). |
+| Getting builds onto several friends' phones without TestFlight. | Low | Run from Xcode onto each phone (needs it nearby once; your membership allows up to 100 registered iPhones). Switch on TestFlight when that gets tedious. |
 | Trademarks (spec forbids certain names/art). | Medium | Rule in `CLAUDE.md` and `Content/README.md`; all starter content is original. |
 
 ## 6. Testing strategy
-- **Unit (every PR, Xcode Cloud):** envelope round-trips for every message type, wire shape, version rejection, framing edge cases (byte-by-byte, merged, oversized), clock offset and fairness, layout round-trips for all 8 kinds, join/VIP/leave/reconnect over loopback.
+- **Unit (on your Mac before each commit; Xcode Cloud too if enabled):** envelope round-trips for every message type, wire shape, version rejection, framing edge cases (byte-by-byte, merged, oversized), clock offset and fairness, layout round-trips for all 8 kinds, join/VIP/leave/reconnect over loopback.
 - **Local, fast:** `make test-core` runs the package tests on macOS in seconds.
 - **Simulators:** TV + iPhone sims on one Mac test the full local connection except peer-to-peer.
 - **Bots (M1):** fake players to test 6–8 player games alone.
-- **Real devices:** required before calling any milestone done; TestFlight makes multiple phones easy.
+- **Real devices:** required before calling any milestone done. Run from Xcode onto each device; TestFlight is the optional upgrade for many phones.
 
 ## 7. Your first hour on the Mac
 1. Put this folder in a new GitHub repo (or let Claude push it once the repo exists).
@@ -167,10 +169,12 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 3. Edit `Config/Shared.xcconfig`: `BUNDLE_ID_PREFIX` and `DEVELOPMENT_TEAM`. Run `make project` again.
 4. `make test-core` and fix anything the compiler flags.
 5. Run **RuckusRoomTV** on the Apple TV simulator and **RuckusRoomController** on an iPhone simulator. Join; watch the ping.
-6. Commit `RuckusRoom.xcodeproj` and push; then follow `docs/XCODE_CLOUD.md`.
-7. Run on your real Apple TV and iPhone and fill in `docs/M0_RESULTS.md`.
+6. Run on your real Apple TV (pair it in Xcode › Window › Devices and Simulators) and iPhone, and fill in `docs/M0_RESULTS.md`.
+7. Commit `RuckusRoom.xcodeproj` with everything else and push.
+
+Later, if you want automatic PR checks or TestFlight: `docs/XCODE_CLOUD.md`.
 
 ## 8. Open questions
 - Developer prefix for bundle IDs (`com.yourname` → ?), and Team ID.
-- How many test phones you can gather for M0/M1, and whether friends should get TestFlight builds (internal testers need to be on your App Store Connect team; external testers need a quick beta review).
+- How many test phones you can gather for M0/M1, and whether that's few enough to install from Xcode directly or worth turning on TestFlight.
 - Which Apple TV model and whether it's on Ethernet.

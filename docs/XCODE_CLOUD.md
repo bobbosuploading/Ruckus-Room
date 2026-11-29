@@ -1,4 +1,7 @@
-# Xcode Cloud setup
+# Xcode Cloud setup (optional)
+
+> You build and test on your Mac for now. This guide is for later, when you want automatic
+> PR checks or TestFlight builds for friends. Nothing here is needed to develop the game.
 
 Goal: pull requests to `main` run the tests, and you put builds on TestFlight **when you ask
 for one**, all while staying inside the free 25 compute hours a month. Those hours are shared with
