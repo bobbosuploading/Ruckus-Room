@@ -165,7 +165,7 @@ Built: everything in section 3, lobby screen, ping overlay, join flow with remem
 
 To do:
 - [x] On the Mac: `make bootstrap`, `make build` (both apps) and `make test-core` (24 tests) pass on Xcode 26.0.1 with no code changes (Nov 29, 2026).
-- [ ] Set `BUNDLE_ID_PREFIX` + `DEVELOPMENT_TEAM` in `Config/Shared.xcconfig`, then `make project`.
+- [x] Bundle IDs `com.bobby.ruckusroom` (TV) and `com.bobby.ruckusroom.controller` (iPhone), team R86HM48T2Z, set in `Config/Shared.xcconfig`.
 - [ ] Xcode Cloud: create the two manual TestFlight workflows, add the tvOS icon asset, and do the first TestFlight round onto your iPhone and Apple TV; confirm join + ping.
 - [ ] Real devices: run the 8 scenarios in `docs/M0_RESULTS.md` (same Wi-Fi, no shared Wi-Fi, Apple TV on Ethernet, lock/unlock rejoin, 2+ phones).
 - [ ] Add ping percentile logging (p50/p95/max over 60 s) to the overlay to make recording easy.
@@ -249,6 +249,5 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 8. Install both TestFlight builds on your iPhone and Apple TV, then fill in `docs/M0_RESULTS.md`.
 
 ## 8. Open questions
-- Developer prefix for bundle IDs (`com.yourname` → ?), and Team ID.
 - How many test phones you can gather for M0/M1, and whether that's few enough to install from Xcode directly or worth turning on TestFlight.
 - Which Apple TV model and whether it's on Ethernet.
