@@ -80,6 +80,10 @@ public final class LocalHostTransport: GameTransport, @unchecked Sendable {
         }
     }
 
+    public func pathSummary(for peer: PeerID) -> String? {
+        queue.sync { connections[peer]?.pathSummary }
+    }
+
     public func stop() {
         queue.async {
             self.listener?.cancel()

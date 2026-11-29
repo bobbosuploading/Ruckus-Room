@@ -26,8 +26,13 @@ struct LobbyView: View {
                     }
                 }
 
-                Button(showsPingOverlay ? "Hide ping overlay" : "Show ping overlay") {
-                    showsPingOverlay.toggle()
+                HStack(spacing: 40) {
+                    Button(showsPingOverlay ? "Hide ping overlay" : "Show ping overlay") {
+                        showsPingOverlay.toggle()
+                    }
+                    Button(session.isFastPing ? "Fast ping: on" : "Fast ping: off") {
+                        session.setFastPing(!session.isFastPing)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -81,37 +86,59 @@ private struct PlayerTile: View {
 }
 
 /// Debug overlay: each player's round trip in ms. Target < 30 ms; red above 80 ms.
+/// Shows typical (p50), worst 5% (p95) and max over the last 60 s, plus how they're connected.
 private struct PingOverlay: View {
     let session: HostSession
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 8) {
-            Text("Ping").font(.caption.bold())
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Ping").font(.caption.bold())
+                Spacer()
+                Text(session.isFastPing ? "10×/s" : "every 2 s")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
             ForEach(session.players) { player in
-                HStack {
-                    Text(player.name)
-                    Spacer(minLength: 24)
-                    Text(label(for: player))
-                        .monospacedDigit()
-                        .foregroundStyle(color(for: player))
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text(player.name)
+                        Spacer(minLength: 24)
+                        Text(statsLabel(for: player))
+                            .monospacedDigit()
+                            .foregroundStyle(color(for: player))
+                    }
+                    .font(.caption)
+                    Text(session.connectionPaths[player.id] ?? "connection: unknown")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                 }
-                .font(.caption)
+            }
+            if !session.players.isEmpty {
+                Text("now / typical / worst 5% / max, last 60 s")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
             }
         }
         .padding(24)
-        .frame(width: 420)
+        .frame(width: 720)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
     }
 
-    private func label(for player: Player) -> String {
-        guard let rtt = session.rtt[player.id] else { return "–" }
-        return "\(Int((rtt * 1000).rounded())) ms"
+    private func ms(_ seconds: TimeInterval) -> String {
+        "\(Int((seconds * 1000).rounded()))"
+    }
+
+    private func statsLabel(for player: Player) -> String {
+        guard let latest = session.rtt[player.id] else { return "–" }
+        guard let stats = session.rttStats[player.id] else { return "\(ms(latest)) ms" }
+        return "\(ms(latest)) / \(ms(stats.p50)) / \(ms(stats.p95)) / \(ms(stats.maximum)) ms"
     }
 
     private func color(for player: Player) -> Color {
-        guard let rtt = session.rtt[player.id] else { return .secondary }
-        if rtt > HostSession.slowRTT { return .red }
-        if rtt > 0.030 { return .yellow }
+        guard let typical = session.rttStats[player.id]?.p50 ?? session.rtt[player.id] else { return .secondary }
+        if typical > HostSession.slowRTT { return .red }
+        if typical > 0.030 { return .yellow }
         return .green
     }
 }

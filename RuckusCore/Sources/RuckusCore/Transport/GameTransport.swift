@@ -47,4 +47,10 @@ public protocol GameTransport: AnyObject, Sendable {
     func disconnect(_ peer: PeerID)
     func start() async throws
     func stop()
+    /// Debug info about how a peer is connected (e.g. "peer-to-peer (awdl0)"), if known.
+    func pathSummary(for peer: PeerID) -> String?
+}
+
+extension GameTransport {
+    public func pathSummary(for peer: PeerID) -> String? { nil }
 }
