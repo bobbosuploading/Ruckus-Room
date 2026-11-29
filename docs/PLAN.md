@@ -27,7 +27,7 @@ plus the decisions made while scaffolding and the risks to watch.
 |---|---|---|
 | Project generation | **XcodeGen** (`project.yml`), generated `.xcodeproj` committed | One readable YAML instead of a merge-conflict-prone `.pbxproj`. Simpler than Tuist (no account, no Swift DSL to learn). Committing the generated project means a fresh clone opens straight in Xcode, and Xcode Cloud works without extra steps if you enable it later. |
 | Language | Swift 6 language mode, strict concurrency | Per spec. Network code is confined to serial queues (`@unchecked Sendable` classes); UI-facing sessions are `@MainActor @Observable`. |
-| Min OS | iOS 18 / tvOS 18 | Per spec. Gives `@Observable`, `Task.sleep(for:)`, `ContentUnavailableView`, Swift Testing. No reason to go higher yet. |
+| Min OS | iOS 17 / tvOS 17 (spec said 18) | Lowered because your Mac may not run the newest Xcode. Nothing in the code needs 18: `@Observable`, `ContentUnavailableView` and `MainActor.assumeIsolated` are iOS 17 APIs. See section 2a. |
 | UI | SwiftUI for menus, lobby, controller | Per spec. tvOS focus engine handles Siri Remote navigation for free. |
 | TV game scenes | SpriteKit (`SKScene` inside SwiftUI via `SpriteView`) | Per spec. Starts in M1 for the Trivia question/results screens; essential from M3. |
 | Networking | Network.framework: `NWListener` + `NWBrowser`, Bonjour `_ruckusroom._tcp`, `includePeerToPeer = true`, TCP `noDelay` | Per spec. Peer-to-peer (AWDL) is what lets phones join without the TV's Wi-Fi. |
@@ -38,6 +38,42 @@ plus the decisions made while scaffolding and the risks to watch.
 | Build & test | **Your Mac** (Xcode + `make` targets) | Free and fast, no compute-hour budget. Install on test phones directly from Xcode (each device plugged in or paired once). |
 | CI/CD (optional, later) | Xcode Cloud + `ci_scripts/` | Ready to switch on when you want PR checks or TestFlight for friends. The guide keeps it inside the free 25 hours/month, which your other app shares. |
 | Online relay (M6) | Cloudflare Workers + Durable Objects (TypeScript) | Per spec. Separate `relay/` folder, its own CI later (GitHub Actions or Wrangler). |
+
+## 2a. Toolchain requirements (and how to lower them)
+
+Your Mac may not run the latest Xcode, so the project deliberately avoids anything newer than it
+needs. Once you report your macOS and Xcode versions, find your row below.
+
+**What the project needs today**
+
+| Setting | Value | Where | Needs |
+|---|---|---|---|
+| Deployment targets | iOS 17.0 / tvOS 17.0 | `project.yml` › `options.deploymentTarget`; `RuckusCore/Package.swift` › `platforms` | Xcode 15+ |
+| Package macOS platform (for `swift test`) | macOS 14 | `Package.swift` | Mac on macOS 14 to run `make test-core` (simulator tests work regardless) |
+| Swift tools version | 6.0 | first line of `Package.swift` | **Xcode 16+** |
+| Swift language mode | 6 | `project.yml` › `SWIFT_VERSION`; implied by tools 6.0 | **Xcode 16+** |
+| Test framework | Swift Testing (`import Testing`) | `RuckusCore/Tests` | **Xcode 16+** |
+
+Newest APIs used: `@Observable`, `ContentUnavailableView`, `MainActor.assumeIsolated` (all iOS 17);
+`Task.sleep(for:)`, `NSLock.withLock`, `presentationDetents` (iOS 16). No iOS 18 or newer APIs.
+
+**Lowering paths**
+
+| Your Xcode (minimum macOS) | Works as is? | Changes needed |
+|---|---|---|
+| Xcode 16 or newer (macOS 14.5+) | Yes | None. |
+| Xcode 15.x (macOS 13.5+; 15.3+ needs macOS 14) | No | About an hour of mechanical work: `swift-tools-version: 5.9`, `SWIFT_VERSION: "5.0"` plus `SWIFT_STRICT_CONCURRENCY: complete`, and port the 5 test files from Swift Testing to XCTest. Targets stay at 17. |
+| Xcode 14.x (macOS 12.5+) | No | Bigger: deployment targets to 16; replace `@Observable` with `ObservableObject`/`@Published`, replace `ContentUnavailableView` and `assumeIsolated`; the XCTest port above. A few hours. |
+| Older | Not recommended | Too far behind current devices (see the risk below). |
+
+**The bigger catch: device OS vs. Xcode.** Xcode can only install and debug on devices whose
+OS version it knows. If your iPhone and Apple TV run a newer iOS/tvOS than your Xcode supports
+(likely if they're up to date), you can build and use the simulators on the Mac but **can't
+run on the real devices from it**, and M0 needs real devices. App Store Connect also only accepts
+uploads from a recent Xcode, so TestFlight from an older Mac is out too. The cheapest way around
+both is the optional Xcode Cloud setup: it builds on Apple's Macs with a current Xcode, and one
+manual TestFlight build per app is roughly 20–30 minutes of your free 25 hours. Keep the code
+compatible with both, which is the reason for staying conservative here.
 
 ## 3. Architecture (as built)
 
@@ -150,6 +186,7 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 | Simulators can't test peer-to-peer. | Medium | Real-device test is a required step of every milestone. |
 | Local Network permission denied on the phone (or tvOS). | Medium | `HostBrowser.problem` shows how to fix it; `NSLocalNetworkUsageDescription` and `NSBonjourServices` are in both Info.plists. |
 | 6–8 phones on one peer-to-peer host. | Medium | Test in M1 with real phones; bots cover logic but not radio load. |
+| Your Mac's Xcode is older than your devices' iOS/tvOS, so it can't install on them. | High for M0 | Check versions first (section 2a). If they don't match, use the optional Xcode Cloud + TestFlight path for device builds and keep the Mac for coding and simulators. |
 | Code was scaffolded without compiling. | Low | Small, conventional APIs; unit tests cover the logic. First Mac session: fix and `make test-core`. |
 | Swift 6 strict concurrency friction with Network.framework callbacks. | Low | Queue-confined classes and `@preconcurrency import Network` already in place. |
 | tvOS archive/TestFlight needs a layered **App Icon & Top Shelf Image** brand asset. | Blocks TestFlight for TV (not local runs) | Placeholder iOS icon is included; add the tvOS brand asset before the first TV archive (steps in `XCODE_CLOUD.md`, section 3). |
@@ -165,16 +202,18 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 
 ## 7. Your first hour on the Mac
 1. Put this folder in a new GitHub repo (or let Claude push it once the repo exists).
-2. `brew install xcodegen` then `make bootstrap` (or `make open`).
-3. Edit `Config/Shared.xcconfig`: `BUNDLE_ID_PREFIX` and `DEVELOPMENT_TEAM`. Run `make project` again.
-4. `make test-core` and fix anything the compiler flags.
-5. Run **RuckusRoomTV** on the Apple TV simulator and **RuckusRoomController** on an iPhone simulator. Join; watch the ping.
-6. Run on your real Apple TV (pair it in Xcode › Window › Devices and Simulators) and iPhone, and fill in `docs/M0_RESULTS.md`.
-7. Commit `RuckusRoom.xcodeproj` with everything else and push.
+2. Check `xcodebuild -version` and `sw_vers`, and the iOS/tvOS versions on your devices; compare with section 2a and tell Claude.
+3. `brew install xcodegen` then `make bootstrap` (or `make open`).
+4. Edit `Config/Shared.xcconfig`: `BUNDLE_ID_PREFIX` and `DEVELOPMENT_TEAM`. Run `make project` again.
+5. `make test-core` and fix anything the compiler flags.
+6. Run **RuckusRoomTV** on the Apple TV simulator and **RuckusRoomController** on an iPhone simulator. Join; watch the ping.
+7. Run on your real Apple TV (pair it in Xcode › Window › Devices and Simulators) and iPhone, and fill in `docs/M0_RESULTS.md`.
+8. Commit `RuckusRoom.xcodeproj` with everything else and push.
 
 Later, if you want automatic PR checks or TestFlight: `docs/XCODE_CLOUD.md`.
 
 ## 8. Open questions
+- Your macOS and Xcode versions, and the iOS/tvOS versions on your iPhone and Apple TV (decides section 2a).
 - Developer prefix for bundle IDs (`com.yourname` → ?), and Team ID.
 - How many test phones you can gather for M0/M1, and whether that's few enough to install from Xcode directly or worth turning on TestFlight.
 - Which Apple TV model and whether it's on Ethernet.

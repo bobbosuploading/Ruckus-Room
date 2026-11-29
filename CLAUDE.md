@@ -5,7 +5,7 @@ and `docs/PLAN.md` for milestones and decisions.
 
 ## Project
 Ruckus Room: party games on Apple TV (tvOS host) with iPhones as controllers (iOS app).
-Shared logic lives in the `RuckusCore` Swift package. Swift 6 language mode, iOS/tvOS 18+.
+Shared logic lives in the `RuckusCore` Swift package. Swift 6 language mode, iOS/tvOS 17+ (lowered from the spec's 18 because the user's Mac may not run the latest Xcode; see docs/PLAN.md section 2a before using newer APIs or raising targets).
 
 ## Hard rules
 - **Never use "Pictionary", "Mario Party", or any Nintendo/Hasbro names or art** in code,

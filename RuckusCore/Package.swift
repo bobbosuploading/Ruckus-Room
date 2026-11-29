@@ -4,9 +4,9 @@ import PackageDescription
 let package = Package(
     name: "RuckusCore",
     platforms: [
-        .iOS(.v18),
-        .tvOS(.v18),
-        .macOS(.v15), // lets `swift test` run on the Mac without a simulator
+        .iOS(.v17),
+        .tvOS(.v17),
+        .macOS(.v14), // lets `swift test` run on the Mac without a simulator
     ],
     products: [
         .library(name: "RuckusCore", targets: ["RuckusCore"]),

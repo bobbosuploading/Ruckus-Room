@@ -11,7 +11,8 @@ Phones can join without being on the TV's Wi-Fi (peer-to-peer), with an online m
 
 ## Getting started (Mac)
 
-Requirements: Xcode 16 or newer (Swift 6), [Homebrew](https://brew.sh).
+Requirements: Xcode 16 or newer (Swift 6) as the project stands, [Homebrew](https://brew.sh).
+On an older Xcode, see [`docs/PLAN.md` section 2a](docs/PLAN.md) for what to change.
 
 ```sh
 make bootstrap        # installs XcodeGen, generates RuckusRoom.xcodeproj
