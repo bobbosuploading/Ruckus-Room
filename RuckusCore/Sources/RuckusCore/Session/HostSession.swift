@@ -304,6 +304,9 @@ public final class HostSession {
         peerToPlayer[peer] = playerID
         playerToPeer[playerID] = peer
         lastHeard[playerID] = MonotonicClock.now()
+        // A rejoining phone may have a new clock (a reloaded browser page starts over), so old
+        // samples would skew its offset. Fresh samples arrive within a ping or two.
+        clocks[playerID] = nil
         send(.welcome(Welcome(playerID: playerID, rejoinToken: token, roomName: roomName)), to: playerID)
         broadcastLobby()
         // Until a game or the lobby says otherwise, phones just point at the TV.

@@ -80,7 +80,8 @@ public final class TriviaGame: PartyGame {
         id: "trivia-buzz",
         name: "Buzzer Trivia",
         tagline: "First to buzz gets to answer. Wrong answers cost points.",
-        minPlayers: 2
+        minPlayers: 2,
+        isFastReaction: true
     )
 
     /// Answer colors, shared by the phone buttons and the TV tiles.

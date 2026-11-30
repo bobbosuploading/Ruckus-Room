@@ -54,7 +54,7 @@ targets:
         CFBundleDisplayName: Ruckus Room
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSLocalNetworkUsageDescription: Ruckus Room uses your local network so iPhones nearby can join as controllers.
+        NSLocalNetworkUsageDescription: Ruckus Room uses your local network so phones nearby can join as controllers, in the app or a web browser.
         NSBonjourServices:
           - _ruckusroom._tcp
           - _ruckusroom._udp

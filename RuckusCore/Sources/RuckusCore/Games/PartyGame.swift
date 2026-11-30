@@ -7,13 +7,17 @@ public struct GameInfo: Sendable, Equatable, Identifiable {
     public var tagline: String
     public var minPlayers: Int
     public var maxPlayers: Int
+    /// Split-second reactions decide it (buzzers, reaction races). The TV notes that the
+    /// iPhone app is a bit quicker than the browser controller for these.
+    public var isFastReaction: Bool
 
-    public init(id: String, name: String, tagline: String, minPlayers: Int = 1, maxPlayers: Int = 8) {
+    public init(id: String, name: String, tagline: String, minPlayers: Int = 1, maxPlayers: Int = 8, isFastReaction: Bool = false) {
         self.id = id
         self.name = name
         self.tagline = tagline
         self.minPlayers = minPlayers
         self.maxPlayers = maxPlayers
+        self.isFastReaction = isFastReaction
     }
 }
 

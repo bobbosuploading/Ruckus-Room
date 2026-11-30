@@ -28,7 +28,7 @@
 		<string>_ruckusroom._udp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Ruckus Room uses your local network so iPhones nearby can join as controllers.</string>
+	<string>Ruckus Room uses your local network so phones nearby can join as controllers, in the app or a web browser.</string>
 	<key>UIUserInterfaceStyle</key>
 	<string>Dark</string>
 </dict>

@@ -211,6 +211,14 @@ Code map (`RuckusCore/Sources/RuckusCore/`):
    plain `switch`. Inputs echo the `layoutID` so the host can ignore taps on stale screens.
 7. **Bundle ID prefix and Team ID** live in `Config/Shared.xcconfig`, not scattered in the project.
 
+## 3a. Browser controller (added Nov 30, 2026)
+
+Android phones (and iPhones without TestFlight) join from the browser: the TV serves a
+self-contained web page and a WebSocket on its local network (`WebHostTransport`, port 8080),
+and the lobby QR code opens that page. Same envelopes, same `ControllerLayout`s, same clock
+sync, so every game works in the browser without extra code. Details and testing steps:
+`docs/WEB_CONTROLLER.md`.
+
 ## 4. Milestones
 
 Each milestone ends with the spec's rule: tested on real devices with at least 2 phones.
