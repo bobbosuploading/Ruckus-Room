@@ -32,6 +32,8 @@ public final class ControllerSession {
     public var color: PlayerColor
     public let appVersion: String
 
+    /// Every new layout from the host (bots use this to react).
+    @ObservationIgnored public var onLayout: (@MainActor (ControllerLayout) -> Void)?
     @ObservationIgnored public var onHaptic: (@MainActor (HapticStyle) -> Void)?
 
     @ObservationIgnored private let makeTransport: @MainActor () -> any GameTransport
@@ -114,6 +116,17 @@ public final class ControllerSession {
         send(.input(Input(layoutID: layout.id, value: value)))
     }
 
+    /// Leader only: hand the leader role to another player. The TV checks it.
+    public func makeLeader(_ player: PlayerID) {
+        send(.setLeader(SetLeader(playerID: player)))
+    }
+
+    /// True when this phone is the room's leader (VIP).
+    public var isLeader: Bool {
+        guard let playerID else { return false }
+        return lobby?.players.first { $0.id == playerID }?.isVIP == true
+    }
+
     public func sendMotion(_ motion: Motion) {
         send(.motion(motion))
     }
@@ -156,6 +169,7 @@ public final class ControllerSession {
             lobby = state
         case .layout(let newLayout):
             layout = newLayout
+            onLayout?(newLayout)
             if let haptic = newLayout.hapticOnShow {
                 onHaptic?(haptic)
             }

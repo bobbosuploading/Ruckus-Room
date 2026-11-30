@@ -131,8 +131,16 @@ public final class LoopbackClientTransport: GameTransport, @unchecked Sendable {
         continuation.yield(.connected(.host))
     }
 
+    private let muteLock = NSLock()
+    private var _isMuted = false
+    /// Simulates a locked phone: the connection stays open but nothing is sent.
+    public var isMuted: Bool {
+        get { muteLock.withLock { _isMuted } }
+        set { muteLock.withLock { _isMuted = newValue } }
+    }
+
     public func send(_ envelope: Envelope, to peer: PeerID?) {
-        guard let copy = wireCopy(envelope) else { return }
+        guard !isMuted, let copy = wireCopy(envelope) else { return }
         hub?.currentHost()?.continuation.yield(.message(copy, from: id))
     }
 

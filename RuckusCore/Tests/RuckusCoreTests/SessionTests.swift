@@ -112,6 +112,95 @@ struct SessionTests {
         #expect(host.players.first?.isVIP == true)
     }
 
+    @Test func leaderCanHandTheRoleToAnotherPlayer() async throws {
+        let host = await makeHost()
+        var changes = 0
+        host.onLeaderChanged = { changes += 1 }
+        let ada = makePhone("Ada")
+        let bo = makePhone("Bo", color: .red)
+        await ada.connect()
+        await bo.connect()
+        try await waitUntil { host.players.count == 2 && bo.lobby?.players.count == 2 }
+        let boID = try #require(bo.playerID)
+        let adaID = try #require(ada.playerID)
+        #expect(ada.isLeader)
+
+        // Only the leader can do it: Bo's request for himself is ignored.
+        bo.makeLeader(boID)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(host.players.first { $0.isVIP }?.id == adaID)
+
+        ada.makeLeader(boID)
+        try await waitUntil { bo.isLeader && !ada.isLeader }
+        #expect(host.players.map(\.isVIP) == [false, true])
+        #expect(changes == 1)
+    }
+
+    @Test func scoresAndReadyStatesReachPhones() async throws {
+        let host = await makeHost()
+        let ada = makePhone("Ada")
+        await ada.connect()
+        try await waitUntil { ada.playerID != nil }
+        let id = try #require(ada.playerID)
+        host.setScores([id: 870])
+        host.setReady(true, for: id)
+        try await waitUntil { ada.lobby?.players.first?.score == 870 && ada.lobby?.players.first?.isReady == true }
+        host.clearReady()
+        try await waitUntil { ada.lobby?.players.first?.isReady == false }
+
+        host.recordFinishedGame([id: 870])
+        host.recordFinishedGame([id: 500])
+        try await waitUntil { ada.lobby?.players.first?.totalScore == 1370 }
+        #expect(ada.lobby?.players.first?.lastGameScore == 500)
+    }
+
+    @Test func botsJoinThroughACompositeTransport() async throws {
+        let botHub = LoopbackHub()
+        let composite = CompositeHostTransport([hub.makeHost(), botHub.makeHost()])
+        let host = HostSession(transport: composite, roomName: "Test Room")
+        await host.start()
+
+        let human = makePhone("Ada")
+        await human.connect()
+        let bot = BotPlayer(name: "Robo", color: .green, hub: botHub, seed: 1)
+        await bot.join()
+        try await waitUntil { host.players.count == 2 && human.lobby?.players.count == 2 && bot.session.layout != nil }
+
+        // Messages to each player go out on the transport they came from.
+        let botID = try #require(bot.session.playerID)
+        host.showLayout(ControllerLayout(id: "only-bot", content: .waiting(.init())), to: botID)
+        try await waitUntil { bot.session.layout?.id == "only-bot" }
+        #expect(human.layout?.id != "only-bot")
+
+        bot.leave()
+        try await waitUntil { host.players.count == 1 }
+    }
+
+    @Test func silentPhoneIsTreatedAsDroppedThenRejoins() async throws {
+        let host = HostSession(transport: hub.makeHost(), roomName: "Test Room")
+        host.unresponsiveTimeout = .milliseconds(300)
+        await host.start()
+        let hub = self.hub
+        let latest = TransportBox()
+        let phone = ControllerSession(name: "Ada", color: .blue, appVersion: "test") {
+            let transport = hub.makeClient()
+            latest.transport = transport
+            return transport
+        }
+        await phone.connect()
+        try await waitUntil { phone.status == .joined }
+        let originalID = try #require(phone.playerID)
+
+        // Locked phone: the connection stays open, but it stops answering pings.
+        latest.transport?.isMuted = true
+        try await waitUntil(timeout: .seconds(2)) { host.players.first?.isConnected == false }
+        #expect(host.players.count == 1, "Slot is held")
+
+        // The TV closed the dead connection, so the phone reconnects as the same player.
+        try await waitUntil(timeout: .seconds(4)) { phone.status == .joined && host.players.first?.isConnected == true }
+        #expect(phone.playerID == originalID)
+    }
+
     @Test func reconnectsAfterDropAsSamePlayer() async throws {
         let host = await makeHost()
         let hub = self.hub

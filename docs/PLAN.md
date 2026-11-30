@@ -169,18 +169,24 @@ To do:
 - [ ] First TestFlight round onto your iPhone and Apple TV (archive + upload from the Mac, or Xcode Cloud); confirm join + ping.
 - [ ] Real devices: run the 8 scenarios in `docs/M0_RESULTS.md` (same Wi-Fi, no shared Wi-Fi, Apple TV on Ethernet, lock/unlock rejoin, 2+ phones).
 - [x] Ping overlay shows now / p50 / p95 / max over 60 s and the connection path (peer-to-peer vs via network), with a 10×/s "fast ping" switch (build 2).
-- [x] **Decided (Nov 29, 2026):** peer-to-peer local play stays primary. Under 10 ms round trip with steady traffic, with and without the phone on Wi-Fi, Apple TV on Ethernet. 10×/s ping is now the default to keep phones awake. Remaining M0 checks: lock/unlock rejoin, 2+ phones, 5 min idle.
+- [x] **Decided (Nov 29, 2026):** peer-to-peer local play stays primary. Under 10 ms round trip with steady traffic, with and without the phone on Wi-Fi, Apple TV on Ethernet. 10×/s ping is now the default to keep phones awake. Build 3 (Nov 29): rejoin after leaving the app and 2 phones confirmed, Buzz under 5 ms. Remaining M0 check: 5 min idle.
 
 Exit: phone discovers TV, connects, shows live ping; results recorded.
 
-### M1: Lobby + Trivia
-- [ ] `PartyGame` protocol + `GameContext` (send layouts/haptics, timers, scores, seeded RNG) in the TV app.
-- [ ] Game picker on TV (Siri Remote navigable) and "Start" button for the VIP on their phone (`buttons` layout).
-- [ ] Ready states, score display, results screen.
-- [ ] Trivia: load `Content/trivia/*.json`, shuffle answers, timer, faster correct answers score more (use `HostSession.hostTime(of:from:)`), reveal + leaderboard in a SpriteKit scene.
-- [ ] **Bot players:** `CompositeHostTransport` that merges `LocalHostTransport` with a `LoopbackHub`; debug menu "Add bot" spawns bots that answer randomly. Lets you test 6–8 players alone.
-- [ ] Persist rejoin token in `UserDefaults` (so a full app relaunch also rejoins), keyed by host name.
-- [ ] Haptic on correct/wrong.
+### M1: Lobby + Trivia (built for build 4; needs real-device testing)
+- [x] `PartyGame` protocol + `GameContext` (send layouts/haptics, scores, sounds; timing via `tick(now:)` and a pausable `GameClock`; `SeededGenerator`). These live in `RuckusCore/Games/` rather than the TV app so `make test-core` can test them; `RoomDirector` in the TV app implements `GameContext`.
+- [x] Game picker on TV (Siri Remote) and "Start" button for the leader (VIP) on their phone (`buttons` layout).
+- [x] Ready states, score display, results screen (leader gets Play again / Back to games).
+- [x] Trivia: loads `Content/trivia/*.json`, shuffles answers, timer, faster correct answers score 500–1000 (press time via `HostSession.hostTime(of:from:)`), reveal + standings. Drawn with SwiftUI rather than SpriteKit: it's text and tiles, and SwiftUI animates them fine. SpriteKit starts with M3.
+- [x] **Buzzer Trivia:** first press wins, judged by offset-corrected press time with a 150 ms collection window (never by arrival or sound); wrong answer −250 and locked out, others can buzz again.
+- [x] **Pause:** Play/Pause on the remote; Menu opens the pause menu (Resume / Skip question / End game / ping). A player who drops mid-question auto-pauses with "Waiting for X… (Skip X)"; skipped players sit out until they reconnect. The ping overlay toggle moved to the lobby and pause menu.
+- [x] **Leader handoff:** the leader's phone has a crown menu to make someone else leader (`setLeader` message, checked on the TV). When the leader's held spot expires, the role moves on and isn't returned.
+- [x] **Bot players:** `CompositeHostTransport` merges `LocalHostTransport` with a `LoopbackHub`; "Add bot" in the lobby and setup screens.
+- [x] Persist rejoin token in `UserDefaults` (so a full app relaunch also rejoins), keyed by host name.
+- [x] Haptic on correct/wrong. Synthesized sounds on the TV (per-color buzz, lock-in, correct, wrong, time up, game over).
+- [x] Build 4 on devices (Nov 30): most checks passed. Fixed for build 5: a locked phone wasn't noticed (TV now drops a phone after 3 s of silence), the remote couldn't move in the pause menu, the leader couldn't run things from their phone, and the sounds were too retro.
+- [ ] Build 5 on devices: re-run checks 3, 4, 8, 9, 10, 14, 15 in `docs/M1_RESULTS.md`.
+- [x] Topics and difficulty: History and National Parks packs (40 questions each, easy/medium/hard), topic + difficulty pickers on the TV setup screen and the leader's phone. More topics (movies, sports…) are just new files in `Content/trivia/`.
 
 Exit: 3+ people play a full Trivia round on real devices; a phone locked mid-question rejoins with its score.
 

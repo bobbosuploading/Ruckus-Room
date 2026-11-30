@@ -207,3 +207,13 @@ public struct Bye: Codable, Sendable, Equatable {
         self.reason = reason
     }
 }
+
+/// phone → TV: the leader (VIP) hands the role to another player. The TV ignores it
+/// unless it comes from the current leader.
+public struct SetLeader: Codable, Sendable, Equatable {
+    public var playerID: PlayerID
+
+    public init(playerID: PlayerID) {
+        self.playerID = playerID
+    }
+}

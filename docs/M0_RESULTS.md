@@ -13,8 +13,8 @@ Apple TV network: **Ethernet**. Date: Nov 29, 2026 (builds 1 and 2).
 | 3 | iPhone on a different Wi-Fi network | | | | | | |
 | 4 | iPhone on cellular only (Wi-Fi on, not joined) | | | | | | |
 | 5 | Apple TV on Ethernet, iPhone not on its network | Yes | Yes | see #2 | ~150 | < 10 | Same run as #2 |
-| 6 | Lock iPhone 10 s, unlock: auto-rejoins as same player? | | | | | | |
-| 7 | 2+ phones at once, peer-to-peer | | | | | | |
+| 6 | Lock iPhone 10 s, unlock: auto-rejoins as same player? | Yes | Yes | | | | Build 3: left the app for a couple of minutes, came back and rejoined automatically (5-minute hold) |
+| 7 | 2+ phones at once, peer-to-peer | Yes | Yes | | | | Build 3: two iPhones joined as separate players; Buzz press reached the TV in under 5 ms on both |
 | 8 | 5 minutes idle: connection still alive? | | | | | | |
 
 How to read ping: the TV's overlay (Play/Pause toggles it) shows each player's
@@ -31,6 +31,6 @@ pings 10×/s the round trip stays under 10 ms, both through the router and witho
 Wi-Fi network. Fix: 10×/s ping is now the default (build 3), so phones stay awake whenever connected.
 
 Decision:
-- [x] Peer-to-peer works reliably: keep LocalTransport as primary. (Still to check: lock/unlock
-  rejoin, 2+ phones, 5 min idle.)
+- [x] Peer-to-peer works reliably: keep LocalTransport as primary. Rejoin and 2 phones confirmed
+  on build 3 (Buzz under 5 ms). Still to check: 5 min idle.
 - [ ] Peer-to-peer is flaky: keep same-Wi-Fi local mode, move RelayTransport (M6) up to after M1.

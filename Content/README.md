@@ -14,12 +14,17 @@ Rules:
 {
   "id": "starter",
   "title": "Starter Pack",
+  "topic": "General Knowledge",
   "questions": [
-    { "id": "q1", "prompt": "…", "answers": ["A", "B", "C", "D"], "correct": 0, "category": "Science" }
+    { "id": "q1", "prompt": "…", "answers": ["A", "B", "C", "D"], "correct": 0, "category": "Science", "difficulty": 1 }
   ]
 }
 ```
 `correct` is the index into `answers`. 2–6 answers. The host shuffles answer order.
+`topic` (optional, defaults to `title`) is what players pick on the TV; packs with the same
+topic are pooled, so "History 2" can join "History 1". `difficulty` (optional) is 1 easy,
+2 medium, 3 hard; missing means easy. A game prefers the chosen difficulty and fills from
+the nearest one when a topic runs short. `make test-core` validates every pack.
 
 ## words/*.json (Milestone 2)
 ```json

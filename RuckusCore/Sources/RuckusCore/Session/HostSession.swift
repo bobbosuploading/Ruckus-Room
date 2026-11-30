@@ -18,6 +18,10 @@ public final class HostSession {
     /// 10×/s by default. M0 testing showed an idle iPhone's Wi-Fi naps between sparse pings
     /// (~150 ms at a 2 s interval vs. <10 ms at 100 ms), so steady traffic keeps input instant.
     public var pingInterval: Duration = .milliseconds(100)
+    /// A connected phone that sends nothing (not even a pong) for this long is treated as
+    /// dropped. A locked iPhone stops answering at once, but its connection can look open to
+    /// the TV for much longer, so games would otherwise carry on without noticing.
+    public var unresponsiveTimeout: Duration = .seconds(3)
     /// Round trips above this get logged.
     public static let slowRTT: TimeInterval = 0.080
 
@@ -38,6 +42,8 @@ public final class HostSession {
     @ObservationIgnored public var onInput: (@MainActor (Envelope, PlayerID) -> Void)?
     /// The layout a player gets on joining or rejoining. Nil: a "look at the TV" message.
     /// The lobby or the running game sets this so late and returning players catch up.
+    /// Called after the leader changes hands, so the TV can refresh the leader's controls.
+    @ObservationIgnored public var onLeaderChanged: (@MainActor () -> Void)?
     @ObservationIgnored public var layoutForJoiningPlayer: (@MainActor (Player) -> ControllerLayout)?
 
     @ObservationIgnored private let transport: any GameTransport
@@ -46,6 +52,7 @@ public final class HostSession {
     @ObservationIgnored private var rejoinTokens: [String: PlayerID] = [:]
     @ObservationIgnored private var clocks: [PlayerID: ClockSync] = [:]
     @ObservationIgnored private var rttHistories: [PlayerID: RTTHistory] = [:]
+    @ObservationIgnored private var lastHeard: [PlayerID: TimeInterval] = [:]
     @ObservationIgnored private var removalTasks: [PlayerID: Task<Void, Never>] = [:]
     @ObservationIgnored private var eventTask: Task<Void, Never>?
     @ObservationIgnored private var pingTask: Task<Void, Never>?
@@ -148,6 +155,46 @@ public final class HostSession {
         removePlayer(player)
     }
 
+    /// Replaces every player's score (missing players get 0) and tells the phones.
+    public func setScores(_ scores: [PlayerID: Int]) {
+        for index in players.indices {
+            players[index].score = scores[players[index].id] ?? 0
+        }
+        broadcastLobby()
+    }
+
+    /// Records a finished game: each player's last-game score, added to their running total.
+    public func recordFinishedGame(_ scores: [PlayerID: Int]) {
+        for index in players.indices {
+            let score = scores[players[index].id] ?? 0
+            players[index].lastGameScore = score
+            players[index].totalScore = (players[index].totalScore ?? 0) + score
+        }
+        broadcastLobby()
+    }
+
+    public func setReady(_ ready: Bool, for player: PlayerID) {
+        guard let index = players.firstIndex(where: { $0.id == player }), players[index].isReady != ready else { return }
+        players[index].isReady = ready
+        broadcastLobby()
+    }
+
+    public func clearReady() {
+        guard players.contains(where: \.isReady) else { return }
+        for index in players.indices { players[index].isReady = false }
+        broadcastLobby()
+    }
+
+    /// Makes `player` the leader (VIP). Also used by the TV itself.
+    public func makeLeader(_ player: PlayerID) {
+        guard players.contains(where: { $0.id == player }) else { return }
+        for index in players.indices {
+            players[index].isVIP = players[index].id == player
+        }
+        broadcastLobby()
+        onLeaderChanged?()
+    }
+
     /// Converts a phone timestamp to host time using that phone's clock offset.
     /// Use this, not arrival order, to judge buzz-ins and reaction games.
     public func hostTime(of envelope: Envelope, from player: PlayerID) -> TimeInterval? {
@@ -191,6 +238,7 @@ public final class HostSession {
             return
         }
         guard let player = peerToPlayer[peer] else { return } // Must say hello first.
+        lastHeard[player] = MonotonicClock.now()
         switch envelope.message {
         case .pong(let pong):
             var clock = clocks[player] ?? ClockSync(windowSize: 50) // ~5 s of samples at 10×/s
@@ -211,6 +259,10 @@ public final class HostSession {
             removePlayer(player)
         case .input, .motion:
             onInput?(envelope, player)
+        case .setLeader(let request):
+            // Only the current leader can hand the role on.
+            guard players.first(where: { $0.id == player })?.isVIP == true, request.playerID != player else { return }
+            makeLeader(request.playerID)
         default:
             break
         }
@@ -251,6 +303,7 @@ public final class HostSession {
 
         peerToPlayer[peer] = playerID
         playerToPeer[playerID] = peer
+        lastHeard[playerID] = MonotonicClock.now()
         send(.welcome(Welcome(playerID: playerID, rejoinToken: token, roomName: roomName)), to: playerID)
         broadcastLobby()
         // Until a game or the lobby says otherwise, phones just point at the TV.
@@ -284,6 +337,7 @@ public final class HostSession {
         players.removeAll { $0.id == playerID }
         rejoinTokens = rejoinTokens.filter { $0.value != playerID }
         clocks[playerID] = nil
+        lastHeard[playerID] = nil
         rtt[playerID] = nil
         rttHistories[playerID] = nil
         rttStats[playerID] = nil
@@ -295,6 +349,7 @@ public final class HostSession {
             players[next].isVIP = true
         }
         broadcastLobby()
+        if wasVIP { onLeaderChanged?() }
     }
 
     private func broadcastLobby() {
@@ -302,6 +357,19 @@ public final class HostSession {
     }
 
     // MARK: Ping
+
+    private func dropUnresponsivePlayers() {
+        let now = MonotonicClock.now()
+        // Never stricter than three missed pings, so the slow 2 s ping mode doesn't drop anyone.
+        let limit = max(unresponsiveTimeout.seconds, 3 * pingInterval.seconds)
+        for player in players where player.isConnected {
+            guard let heard = lastHeard[player.id], now - heard > limit,
+                  let peer = playerToPeer[player.id] else { continue }
+            print("[HostSession] No reply from \(player.name) for \(Int(now - heard)) s: treating as dropped")
+            transport.disconnect(peer)
+            handleDisconnect(peer)
+        }
+    }
 
     private func startPinging() {
         let interval = pingInterval
@@ -314,6 +382,7 @@ public final class HostSession {
     }
 
     private func sendPings() {
+        dropUnresponsivePlayers()
         for player in players where player.isConnected {
             if let peer = playerToPeer[player.id], let path = transport.pathSummary(for: peer),
                connectionPaths[player.id] != path {
@@ -323,5 +392,13 @@ public final class HostSession {
             let ping = Ping(id: nextPingID, hostTime: MonotonicClock.now(), lastRTT: clocks[player.id]?.latestRTT)
             send(.ping(ping), to: player.id)
         }
+    }
+}
+
+extension Duration {
+    /// This duration in seconds, as a `TimeInterval`.
+    var seconds: TimeInterval {
+        let parts = components
+        return TimeInterval(parts.seconds) + TimeInterval(parts.attoseconds) / 1e18
     }
 }

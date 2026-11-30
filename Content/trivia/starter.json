@@ -1,6 +1,7 @@
 {
   "id": "starter",
   "title": "Starter Pack",
+  "topic": "General Knowledge",
   "questions": [
     { "id": "q1", "prompt": "Which planet is known as the Red Planet?", "answers": ["Venus", "Mars", "Jupiter", "Mercury"], "correct": 1, "category": "Science" },
     { "id": "q2", "prompt": "How many legs does a spider have?", "answers": ["Six", "Eight", "Ten", "Twelve"], "correct": 1, "category": "Nature" },
