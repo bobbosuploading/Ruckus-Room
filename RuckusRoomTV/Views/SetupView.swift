@@ -34,11 +34,12 @@ struct SetupView: View {
             }
 
             HStack(spacing: 40) {
-                Button("Topic: \(director.topicName)") { director.cycleTopic() }
-                Button("Difficulty: \(director.difficulty.name)") { director.cycleDifficulty() }
+                ForEach(director.setupChoices(for: info)) { choice in
+                    Button(choice.label) { director.applySetupChoice(choice.id) }
+                }
             }
 
-            if let problem = director.contentProblem {
+            if let problem = director.problem(for: info) {
                 Text(problem).foregroundStyle(.red)
             } else if !director.canStart(info) {
                 Text("\(info.name) needs at least \(info.minPlayers) players. Turn on debug tools in the lobby to add bots.")

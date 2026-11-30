@@ -14,8 +14,12 @@ struct RoomView: View {
                 LobbyView(director: director)
             case .setup(let info):
                 SetupView(director: director, info: info)
-            case .trivia(let game):
+            case .playing(_, let game as TriviaGame):
                 TriviaView(director: director, game: game)
+            case .playing(_, let game as DrawingGame):
+                DrawingView(director: director, game: game)
+            case .playing(let info, _):
+                Text("\(info.name) isn't on this TV yet.")
             }
 
             if director.showsPingOverlay {
@@ -47,7 +51,7 @@ struct RoomView: View {
             return nil
         case .setup:
             return { director.backToLobby() }
-        case .trivia(let game):
+        case .playing(_, let game):
             if game.isFinished { return { director.backToLobby() } }
             return { director.pause() }
         }
@@ -195,5 +199,120 @@ struct ScoreboardTable: View {
             }
         }
         .font(.title3)
+    }
+}
+
+/// Final results for any game: winner, last-match and overall scoreboard, play again.
+struct GameResultsView: View {
+    let director: RoomDirector
+    let game: any PausableGame
+    /// Seconds until the TV goes back to the lobby on its own.
+    @State private var countdown = 30
+
+    var body: some View {
+        let standings = game.standings
+        VStack(spacing: 36) {
+            if let winner = standings.first {
+                let tied = standings.filter { $0.place == 1 }
+                Text(tied.count > 1 ? "It's a tie!" : "\(winner.player.name) wins!")
+                    .font(.system(size: 100, weight: .black, design: .rounded))
+                    .foregroundStyle(winner.player.color.color)
+            }
+
+            ScoreboardTable(players: director.session.players, order: .lastMatch)
+                .frame(width: 1300)
+
+            Text("\(director.leader?.name ?? "The leader") can play again from their phone. Back to the lobby in \(countdown) s.")
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+
+            HStack(spacing: 40) {
+                Button("Play again") { director.playAgain() }
+                Button("Back to games") { director.backToLobby() }
+            }
+        }
+        .task {
+            while countdown > 0 {
+                try? await Task.sleep(for: .seconds(1))
+                if Task.isCancelled { return }
+                countdown -= 1
+            }
+            // Still on this results screen: head back to the lobby (scores stay up there).
+            if let current = director.activeGame, current === game {
+                director.backToLobby()
+            }
+        }
+    }
+}
+
+/// Pause menu for any game: waiting for a dropped player, Resume / Skip / End game.
+struct GamePauseOverlay: View {
+    let director: RoomDirector
+    let game: any PausableGame
+
+    private enum Control: Hashable {
+        case skipWaiting, resume, skipStep, endGame, ping
+    }
+
+    @FocusState private var focus: Control?
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.7).ignoresSafeArea()
+            VStack(spacing: 40) {
+                if !game.waitingFor.isEmpty {
+                    let names = director.session.players
+                        .filter { game.waitingFor.contains($0.id) }
+                        .map(\.name)
+                    Image(systemName: "wifi.slash").font(.system(size: 80)).foregroundStyle(.yellow)
+                    Text("Waiting for \(ListFormatter.localizedString(byJoining: names))…")
+                        .font(.system(size: 64, weight: .bold, design: .rounded))
+                    Text("Their phone dropped. The game carries on when they're back.")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                    Button(names.count == 1 ? "Skip \(names[0])" : "Skip them") { director.skipWaiting() }
+                        .focused($focus, equals: .skipWaiting)
+                }
+                if game.isManuallyPaused {
+                    Text("Paused")
+                        .font(.system(size: 96, weight: .black, design: .rounded))
+                    HStack(spacing: 40) {
+                        Button("Resume") { director.togglePause() }
+                            .focused($focus, equals: .resume)
+                        if let skipLabel = game.skipLabel {
+                            Button(skipLabel) { director.skipStep() }
+                                .focused($focus, equals: .skipStep)
+                        }
+                        Button("End game") { director.backToLobby() }
+                            .focused($focus, equals: .endGame)
+                    }
+                    if director.debugMode {
+                        Button(director.showsPingOverlay ? "Hide ping" : "Show ping") {
+                            director.showsPingOverlay.toggle()
+                        }
+                        .font(.callout)
+                        .focused($focus, equals: .ping)
+                    }
+                }
+                Text("Swipe to move, click to choose. \(director.leader?.name ?? "The leader") can also use their phone.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(80)
+            .focusSection()
+        }
+        // Put focus on a button as soon as the menu appears (and when its buttons change),
+        // or the remote has nothing to move.
+        .onAppear { moveFocusIn() }
+        .onChange(of: game.isManuallyPaused) { moveFocusIn() }
+        .onChange(of: game.waitingFor) { moveFocusIn() }
+    }
+
+    private func moveFocusIn() {
+        Task { @MainActor in
+            // Let the buttons exist before focusing one.
+            try? await Task.sleep(for: .milliseconds(50))
+            focus = game.isManuallyPaused ? .resume : (game.waitingFor.isEmpty ? nil : .skipWaiting)
+        }
     }
 }

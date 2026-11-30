@@ -11,14 +11,21 @@ final class RoomDirector {
     enum Screen {
         case lobby
         case setup(GameInfo)
-        case trivia(TriviaGame)
+        case playing(GameInfo, any PausableGame)
 
         var isLobby: Bool {
             if case .lobby = self { true } else { false }
         }
     }
 
-    static let games = [TriviaGame.info, TriviaGame.buzzInfo]
+    /// A choice on the setup screen and the leader's phone, e.g. "Topic: History".
+    struct SetupChoice: Identifiable {
+        let id: String
+        let label: String
+        let color: PlayerColor
+    }
+
+    static let games = [TriviaGame.info, TriviaGame.buzzInfo, DrawingGame.info]
     static let questionsPerGame = 10
 
     private(set) var screen: Screen = .lobby
@@ -35,6 +42,8 @@ final class RoomDirector {
     }
     /// Set when no trivia pack could be loaded from the app bundle.
     private(set) var contentProblem: String?
+    /// Set when no word pack could be loaded from the app bundle.
+    private(set) var wordsProblem: String?
 
     /// Trivia topic for the next game; nil mixes every topic. Remembered on the TV.
     var topic: String? = UserDefaults.standard.string(forKey: "triviaTopic") {
@@ -44,12 +53,29 @@ final class RoomDirector {
         didSet { UserDefaults.standard.set(difficulty.rawValue, forKey: "triviaDifficulty") }
     }
 
+    /// Drawing game settings, remembered on the TV. A nil topic mixes every word pack.
+    var wordTopic: String? = UserDefaults.standard.string(forKey: "wordTopic") {
+        didSet { UserDefaults.standard.set(wordTopic, forKey: "wordTopic") }
+    }
+    var wordDifficulty = TriviaDifficulty(rawValue: UserDefaults.standard.integer(forKey: "wordDifficulty")) ?? .mixed {
+        didSet { UserDefaults.standard.set(wordDifficulty.rawValue, forKey: "wordDifficulty") }
+    }
+    /// Times each player draws in a game: 1–3.
+    var drawRounds = max(1, min(3, UserDefaults.standard.integer(forKey: "drawRounds"))) {
+        didSet { UserDefaults.standard.set(drawRounds, forKey: "drawRounds") }
+    }
+
     let session: HostSession
     let buzzTest: BuzzTest
 
     @ObservationIgnored let tones = TonePlayer()
     @ObservationIgnored private let botHub: LoopbackHub
     @ObservationIgnored private let packs: [TriviaPack]
+    @ObservationIgnored private let wordPacks: [WordPack]
+    /// Words drawn recently, kept across launches so the next session doesn't repeat them.
+    @ObservationIgnored private var recentWords = Set(UserDefaults.standard.stringArray(forKey: "recentDrawingWords") ?? []) {
+        didSet { UserDefaults.standard.set(Array(recentWords), forKey: "recentDrawingWords") }
+    }
     /// Questions asked recently, kept across app launches so the next session doesn't repeat them.
     @ObservationIgnored private var recentQuestions = Set(UserDefaults.standard.stringArray(forKey: "recentTriviaQuestions") ?? []) {
         didSet { UserDefaults.standard.set(Array(recentQuestions), forKey: "recentTriviaQuestions") }
@@ -67,6 +93,12 @@ final class RoomDirector {
         topics = TriviaPack.topics(in: packs)
         if let saved = topic, !topics.contains(saved) { topic = nil }
 
+        let wordsFolder = Bundle.main.resourceURL?.appendingPathComponent("Content/words")
+        wordPacks = wordsFolder.map(WordPack.loadAll(from:)) ?? []
+        if wordPacks.isEmpty { wordsProblem = "No drawing words found in the app." }
+        wordTopics = WordPack.topics(in: wordPacks)
+        if let saved = wordTopic, !wordTopics.contains(saved) { wordTopic = nil }
+
         // Installed before listening starts, so the first phone already gets the right screen.
         session.layoutForJoiningPlayer = { [weak self] player in
             self?.layout(for: player) ?? BuzzTest.layout(for: player)
@@ -81,27 +113,66 @@ final class RoomDirector {
 
     /// Every trivia topic in the bundled packs.
     let topics: [String]
+    /// Every drawing word topic in the bundled packs.
+    let wordTopics: [String]
 
     var topicName: String { topic ?? "Mix of everything" }
+    var wordTopicName: String { wordTopic ?? "Mix of everything" }
 
-    func cycleTopic() {
+    private static func next(after current: String?, in topics: [String]) -> String? {
         let choices: [String?] = [nil] + topics
-        let index = choices.firstIndex(where: { $0 == topic }) ?? 0
-        topic = choices[(index + 1) % choices.count]
-        refreshLeaderLayout()
+        let index = choices.firstIndex(where: { $0 == current }) ?? 0
+        return choices[(index + 1) % choices.count]
     }
 
-    func cycleDifficulty() {
+    private static func next(after current: TriviaDifficulty) -> TriviaDifficulty {
         let all = TriviaDifficulty.allCases
-        difficulty = all[((all.firstIndex(of: difficulty) ?? 0) + 1) % all.count]
+        return all[((all.firstIndex(of: current) ?? 0) + 1) % all.count]
+    }
+
+    /// The settings a game offers before it starts, as buttons for the TV and the leader's phone.
+    func setupChoices(for info: GameInfo) -> [SetupChoice] {
+        if info.id == DrawingGame.info.id {
+            return [
+                .init(id: "cycleWordTopic", label: "Words: \(wordTopicName)", color: .blue),
+                .init(id: "cycleWordDifficulty", label: "Difficulty: \(wordDifficulty.name)", color: .purple),
+                .init(id: "cycleRounds", label: drawRounds == 1 ? "Everyone draws once" : "Everyone draws \(drawRounds) times", color: .orange),
+            ]
+        }
+        return [
+            .init(id: "cycleTopic", label: "Topic: \(topicName)", color: .blue),
+            .init(id: "cycleDifficulty", label: "Difficulty: \(difficulty.name)", color: .purple),
+        ]
+    }
+
+    /// Applies a setup choice (from the remote or the leader's phone).
+    func applySetupChoice(_ id: String) {
+        switch id {
+        case "cycleTopic": topic = Self.next(after: topic, in: topics)
+        case "cycleDifficulty": difficulty = Self.next(after: difficulty)
+        case "cycleWordTopic": wordTopic = Self.next(after: wordTopic, in: wordTopics)
+        case "cycleWordDifficulty": wordDifficulty = Self.next(after: wordDifficulty)
+        case "cycleRounds": drawRounds = drawRounds % 3 + 1
+        default: return
+        }
         refreshLeaderLayout()
     }
 
     var leader: Player? { session.players.first(where: \.isVIP) }
     var connectedCount: Int { session.players.filter(\.isConnected).count }
 
+    /// Why a game can't be played at all (its content is missing), if so.
+    func problem(for info: GameInfo) -> String? {
+        info.id == DrawingGame.info.id ? wordsProblem : contentProblem
+    }
+
     func canStart(_ info: GameInfo) -> Bool {
-        contentProblem == nil && connectedCount >= info.minPlayers
+        problem(for: info) == nil && connectedCount >= info.minPlayers
+    }
+
+    /// The game on screen, if one is running or showing results.
+    var activeGame: (any PausableGame)? {
+        if case .playing(_, let game) = screen { game } else { nil }
     }
 
     // MARK: Actions (Siri Remote or the leader's phone)
@@ -119,8 +190,8 @@ final class RoomDirector {
     }
 
     func playAgain() {
-        guard case .trivia(let game) = screen, game.isFinished else { return }
-        start(game.settings.mode == .buzzIn ? TriviaGame.buzzInfo : TriviaGame.info)
+        guard case .playing(let info, let game) = screen, game.isFinished else { return }
+        start(info)
     }
 
     func backToLobby() {
@@ -132,24 +203,24 @@ final class RoomDirector {
 
     /// Play/Pause on the remote, and the pause menu's Resume.
     func togglePause() {
-        guard case .trivia(let game) = screen, !game.isFinished else { return }
+        guard let game = activeGame, !game.isFinished else { return }
         game.setPaused(!game.isManuallyPaused, now: MonotonicClock.now())
     }
 
     func pause() {
-        guard case .trivia(let game) = screen, !game.isFinished else { return }
+        guard let game = activeGame, !game.isFinished else { return }
         game.setPaused(true, now: MonotonicClock.now())
     }
 
     func skipWaiting() {
-        guard case .trivia(let game) = screen else { return }
-        game.skipWaiting(now: MonotonicClock.now())
+        activeGame?.skipWaiting(now: MonotonicClock.now())
     }
 
-    func skipQuestion() {
-        guard case .trivia(let game) = screen else { return }
+    /// The pause menu's "Skip question" / "Skip turn".
+    func skipStep() {
+        guard let game = activeGame else { return }
         game.setPaused(false, now: MonotonicClock.now())
-        game.skipQuestion(now: MonotonicClock.now())
+        game.skip(now: MonotonicClock.now())
     }
 
     func addBot() {
@@ -171,6 +242,10 @@ final class RoomDirector {
     // MARK: Game flow
 
     private func start(_ info: GameInfo) {
+        if info.id == DrawingGame.info.id {
+            startDrawing(info)
+            return
+        }
         var rng = SeededGenerator()
         let topicPacks = packs.filter { topic == nil || $0.topicName == topic }
         let allKeys = Set(topicPacks.flatMap { pack in pack.questions.map { "\(pack.id)/\($0.id)" } })
@@ -196,12 +271,45 @@ final class RoomDirector {
             context: self
         )
         session.clearReady()
-        screen = .trivia(game)
+        screen = .playing(info, game)
         game.start(now: MonotonicClock.now())
         startTicking(game)
     }
 
-    private func startTicking(_ game: TriviaGame) {
+    private func startDrawing(_ info: GameInfo) {
+        var rng = SeededGenerator()
+        let turns = connectedCount * drawRounds
+        let needed = turns * 3
+        let topicPacks = wordPacks.filter { wordTopic == nil || $0.topicName == wordTopic }
+        let allKeys = Set(topicPacks.flatMap { pack in pack.words.map { "\(pack.id)/\($0.word)" } })
+        // Once nearly every word in this topic has been offered, start its rotation over.
+        if allKeys.subtracting(recentWords).count < needed {
+            recentWords.subtract(allKeys)
+        }
+        let words = PreparedWord.pick(
+            from: wordPacks,
+            count: needed,
+            topic: wordTopic,
+            difficulty: wordDifficulty,
+            avoiding: recentWords,
+            using: &rng
+        )
+        guard !words.isEmpty else { return }
+        recentWords.formUnion(words.map(\.key))
+
+        let game = DrawingGame(
+            settings: .init(rounds: drawRounds, subtitle: "\(wordTopicName) · \(wordDifficulty.name)"),
+            words: words,
+            context: self,
+            rng: rng
+        )
+        session.clearReady()
+        screen = .playing(info, game)
+        game.start(now: MonotonicClock.now())
+        startTicking(game)
+    }
+
+    private func startTicking(_ game: any PausableGame) {
         stopTicking()
         tickTask = Task { [weak self, weak game] in
             var lastPauseState = ""
@@ -218,8 +326,8 @@ final class RoomDirector {
         }
     }
 
-    private static func pauseState(of game: TriviaGame) -> String {
-        "\(game.isPaused) \(game.isManuallyPaused) \(game.waitingFor.map(\.rawValue).sorted())"
+    private static func pauseState(of game: any PausableGame) -> String {
+        "\(game.isPaused) \(game.isManuallyPaused) \(game.isPaused ? game.skipLabel ?? "" : "") \(game.waitingFor.map(\.rawValue).sorted())"
     }
 
     private func refreshLeaderLayout() {
@@ -255,8 +363,7 @@ final class RoomDirector {
         case .setup:
             switch buttonID {
             case "start" where isLeader: startGame()
-            case "cycleTopic" where isLeader: cycleTopic()
-            case "cycleDifficulty" where isLeader: cycleDifficulty()
+            case let id? where isLeader && id.hasPrefix("cycle"): applySetupChoice(id)
             case "lobby" where isLeader: backToLobby()
             case "ready", "unready":
                 session.setReady(buttonID == "ready", for: player)
@@ -267,12 +374,12 @@ final class RoomDirector {
             default: break
             }
 
-        case .trivia(let game):
+        case .playing(_, let game):
             if game.isPaused, !game.isFinished, isLeader, let buttonID {
                 switch buttonID {
                 case "resume": game.setPaused(false, now: MonotonicClock.now())
                 case "skipWaiting": skipWaiting()
-                case "skipQuestion": skipQuestion()
+                case "skipStep", "skipQuestion": skipStep()
                 case "endGame": backToLobby()
                 default: break
                 }
@@ -320,13 +427,12 @@ final class RoomDirector {
                     ? (others.isEmpty
                         ? "\(info.name)\nStart when you're ready."
                         : "\(info.name)\n\(readyCount) of \(others.count) ready. Start when everyone's ready.")
-                    : "\(info.name) needs at least \(info.minPlayers) players."
-                return ControllerLayout(id: "setup-leader-\(topicName)-\(difficulty.rawValue)", content: .buttons(.init(prompt: prompt, options: [
-                    .init(id: "start", label: "Start \(info.name)", color: .green),
-                    .init(id: "cycleTopic", label: "Topic: \(topicName)", color: .blue),
-                    .init(id: "cycleDifficulty", label: "Difficulty: \(difficulty.name)", color: .purple),
-                    .init(id: "lobby", label: "Back to games"),
-                ])))
+                    : (problem(for: info) ?? "\(info.name) needs at least \(info.minPlayers) players.")
+                let choices = setupChoices(for: info)
+                let options: [ControllerLayout.Option] = [.init(id: "start", label: "Start \(info.name)", color: .green)]
+                    + choices.map { ControllerLayout.Option(id: $0.id, label: $0.label, color: $0.color) }
+                    + [.init(id: "lobby", label: "Back to games")]
+                return ControllerLayout(id: "setup-leader-\(choices.map(\.label).joined())", content: .buttons(.init(prompt: prompt, options: options)))
             }
             if player.isReady {
                 return ControllerLayout(id: "setup-ready", content: .buttons(.init(
@@ -339,7 +445,7 @@ final class RoomDirector {
                 options: [.init(id: "ready", label: "I'm ready!", color: .green)]
             )))
 
-        case .trivia(let game):
+        case .playing(_, let game):
             if player.isVIP, game.isPaused, !game.isFinished {
                 var options: [ControllerLayout.Option] = []
                 var prompt = "Paused"
@@ -352,8 +458,8 @@ final class RoomDirector {
                 if game.isManuallyPaused {
                     options.append(.init(id: "resume", label: "Resume", color: .green))
                 }
-                if game.phase == .question {
-                    options.append(.init(id: "skipQuestion", label: "Skip question"))
+                if let skipLabel = game.skipLabel {
+                    options.append(.init(id: "skipStep", label: skipLabel))
                 }
                 options.append(.init(id: "endGame", label: "End game", color: .red))
                 let signature = options.map(\.id).joined(separator: "-")
@@ -369,7 +475,7 @@ final class RoomDirector {
             if case .waiting(let waiting) = game.layout(for: player).content, let message = waiting.message {
                 prompt = message
             }
-            return ControllerLayout(id: "trivia-final-leader", content: .buttons(.init(prompt: prompt, options: [
+            return ControllerLayout(id: "final-leader", content: .buttons(.init(prompt: prompt, options: [
                 .init(id: "playAgain", label: "Play again", color: .green),
                 .init(id: "lobby", label: "Back to games"),
             ])), showsScoreboard: true)
@@ -388,7 +494,7 @@ extension RoomDirector: GameContext {
 
     func showLayout(_ layout: ControllerLayout, to player: PlayerID) {
         // Route through `layout(for:)` so the leader keeps their controls on the results screen.
-        if case .trivia(let game) = screen,
+        if let game = activeGame,
            let info = session.players.first(where: { $0.id == player }),
            game.isFinished || (game.isPaused && info.isVIP) {
             session.showLayout(self.layout(for: info), to: player)
@@ -414,7 +520,7 @@ extension RoomDirector: GameContext {
     }
 
     func gameDidFinish() {
-        if case .trivia(let game) = screen {
+        if let game = activeGame {
             session.recordFinishedGame(game.scores)
         }
         refreshLayouts()
