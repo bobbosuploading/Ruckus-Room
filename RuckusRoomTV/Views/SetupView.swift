@@ -36,7 +36,7 @@ struct SetupView: View {
             if let problem = director.contentProblem {
                 Text(problem).foregroundStyle(.red)
             } else if !director.canStart(info) {
-                Text("\(info.name) needs at least \(info.minPlayers) players. Add a bot to try it alone.")
+                Text("\(info.name) needs at least \(info.minPlayers) players. Turn on debug tools in the lobby to add bots.")
                     .foregroundStyle(.secondary)
             } else {
                 VStack(spacing: 8) {
@@ -49,8 +49,10 @@ struct SetupView: View {
             HStack(spacing: 40) {
                 Button("Start") { director.startGame() }
                     .disabled(!director.canStart(info))
-                Button("Add bot") { director.addBot() }
-                    .disabled(director.session.players.count >= HostSession.maxPlayers)
+                if director.debugMode {
+                    Button("Add bot") { director.addBot() }
+                        .disabled(director.session.players.count >= HostSession.maxPlayers)
+                }
                 Button("Back") { director.backToLobby() }
             }
         }

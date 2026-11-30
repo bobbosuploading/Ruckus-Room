@@ -1,12 +1,12 @@
 # M1 results: Trivia (build 4)
 
 Fill in after installing build 4 on the Apple TV and at least two iPhones (bots can fill out
-the room: **Add bot** in the lobby).
+the room: turn on **Debug tools** in the lobby, then **Add bot**).
 
 | # | Check | Result |
 |---|---|---|
 | 1 | Join: color swatches show real colors on the phone | |
-| 2 | Lobby: Buzz! plays each player's own tone on the TV | |
+| 2 | Lobby with Debug tools on: Buzz! plays each player's own tone on the TV | |
 | 3 | Pick **Trivia** with the remote; non-leaders tap "I'm ready!", checkmarks show on TV | |
 | 4 | Leader taps **Start Trivia** on their phone | |
 | 5 | Answers appear on phones; locking in shows a checkmark on TV; reveal shows points, haptic on correct/wrong | |

@@ -22,12 +22,14 @@ struct LobbyView: View {
                     ForEach(session.players) { player in
                         PlayerTile(
                             player: player,
-                            buzz: director.buzzTest.lastBuzz[player.id],
+                            buzz: director.debugMode ? director.buzzTest.lastBuzz[player.id] : nil,
                             isFlashing: director.buzzTest.flashing.contains(player.id)
                         )
                     }
                 }
-                Text("Press Buzz! on your phone to test the buzzers.")
+                Text(director.debugMode
+                     ? "Press Buzz! on your phone to test the buzzers."
+                     : "\(director.leader?.name ?? "The leader") picks a game on their phone, or use the remote.")
                     .font(.title3)
                     .foregroundStyle(.secondary)
             }
@@ -53,16 +55,21 @@ struct LobbyView: View {
             }
 
             HStack(spacing: 32) {
-                Button("Add bot") { director.addBot() }
-                    .disabled(session.players.count >= HostSession.maxPlayers)
-                if !director.bots.isEmpty {
-                    Button("Remove bots") { director.removeBots() }
+                if director.debugMode {
+                    Button("Add bot") { director.addBot() }
+                        .disabled(session.players.count >= HostSession.maxPlayers)
+                    if !director.bots.isEmpty {
+                        Button("Remove bots") { director.removeBots() }
+                    }
+                    Button(director.showsPingOverlay ? "Hide ping" : "Show ping") {
+                        director.showsPingOverlay.toggle()
+                    }
+                    Button(session.isFastPing ? "Fast ping: on" : "Fast ping: off") {
+                        session.setFastPing(!session.isFastPing)
+                    }
                 }
-                Button(director.showsPingOverlay ? "Hide ping" : "Show ping") {
-                    director.showsPingOverlay.toggle()
-                }
-                Button(session.isFastPing ? "Fast ping: on" : "Fast ping: off") {
-                    session.setFastPing(!session.isFastPing)
+                Button(director.debugMode ? "Debug tools: on" : "Debug tools: off") {
+                    director.debugMode.toggle()
                 }
             }
             .font(.callout)

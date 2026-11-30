@@ -320,11 +320,13 @@ private struct PauseOverlay: View {
                         Button("End game") { director.backToLobby() }
                             .focused($focus, equals: .endGame)
                     }
-                    Button(director.showsPingOverlay ? "Hide ping" : "Show ping") {
-                        director.showsPingOverlay.toggle()
+                    if director.debugMode {
+                        Button(director.showsPingOverlay ? "Hide ping" : "Show ping") {
+                            director.showsPingOverlay.toggle()
+                        }
+                        .font(.callout)
+                        .focused($focus, equals: .ping)
                     }
-                    .font(.callout)
-                    .focused($focus, equals: .ping)
                 }
                 Text("Swipe to move, click to choose. \(director.leader?.name ?? "The leader") can also use their phone.")
                     .font(.callout)

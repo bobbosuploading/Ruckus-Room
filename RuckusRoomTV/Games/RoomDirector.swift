@@ -24,6 +24,15 @@ final class RoomDirector {
     private(set) var screen: Screen = .lobby
     private(set) var bots: [BotPlayer] = []
     var showsPingOverlay = false
+    /// Testing tools: buzzer test in the lobby, ping overlay and switches, bots. Off by
+    /// default so the lobby stays clean; remembered on the TV.
+    var debugMode = UserDefaults.standard.bool(forKey: "debugMode") {
+        didSet {
+            UserDefaults.standard.set(debugMode, forKey: "debugMode")
+            if !debugMode { showsPingOverlay = false }
+            refreshLayouts()
+        }
+    }
     /// Set when no trivia pack could be loaded from the app bundle.
     private(set) var contentProblem: String?
 
@@ -198,9 +207,9 @@ final class RoomDirector {
             if isLeader, let buttonID, buttonID.hasPrefix("game-"),
                let info = Self.games.first(where: { "game-\($0.id)" == buttonID }) {
                 choose(info)
-            } else if isLeader, buttonID == "addBot" {
+            } else if isLeader, buttonID == "addBot", debugMode {
                 addBot()
-            } else {
+            } else if debugMode {
                 buzzTest.handle(envelope, from: player)
             }
 
@@ -242,13 +251,22 @@ final class RoomDirector {
     func layout(for player: Player) -> ControllerLayout {
         switch screen {
         case .lobby:
-            guard player.isVIP else { return BuzzTest.layout(for: player) }  // has the scoreboard
-            var options = Self.games.map { ControllerLayout.Option(id: "game-\($0.id)", label: $0.name, color: .green) }
-            options.append(.init(id: "buzz", label: "Test my buzzer", color: player.color))
-            if session.players.count < HostSession.maxPlayers {
-                options.append(.init(id: "addBot", label: "Add a bot"))
+            guard player.isVIP else {
+                if debugMode { return BuzzTest.layout(for: player) } // has the scoreboard
+                return ControllerLayout(
+                    id: "lobby-wait",
+                    content: .waiting(.init(message: "Waiting for \(leader?.name ?? "the leader") to pick a game.")),
+                    showsScoreboard: true
+                )
             }
-            return ControllerLayout(id: "lobby-leader", content: .buttons(.init(
+            var options = Self.games.map { ControllerLayout.Option(id: "game-\($0.id)", label: $0.name, color: .green) }
+            if debugMode {
+                options.append(.init(id: "buzz", label: "Test my buzzer", color: player.color))
+                if session.players.count < HostSession.maxPlayers {
+                    options.append(.init(id: "addBot", label: "Add a bot"))
+                }
+            }
+            return ControllerLayout(id: "lobby-leader-\(debugMode)", content: .buttons(.init(
                 prompt: "You're the leader. Pick a game:",
                 options: options
             )), showsScoreboard: true)
