@@ -64,6 +64,12 @@ Names below are working titles. All games are original designs; describe genres 
 | 24 | **Bingo** | TV calls numbers, each phone is your card (auto-mark optional); patterns selectable. | 4 (M5b) |
 | 25 | **Crazy Eights** | Match suit or rank, eights wild, first out wins; multi-round with points. Hand on the phone. | 4 (M5b) |
 
+**Players: 2–12** (agreed Nov 30, 2026; today `HostSession.maxPlayers` is 8 with 8 colors).
+Games outside 2–12: Draw & Guess, Face Off, Same Brain, Who's Most Likely, Hot Potato, Bluff Stuff,
+Pass the Chips 3–12; Scribble Chain, Odd One Out, Charades 4–12; Wolves & Villagers 6–12;
+Murder Mystery 4–10; Marble Run, Party Board, Crazy Eights 2–8; Pachisi 2–6; Dominoes 2–4.
+Set these as each game's `minPlayers`/`maxPlayers`; the TV greys out games that don't fit the room.
+
 **Order:** wave 1 (prompt and voting games + the content switch) comes before the minigames
 because it reuses the existing `buttons`/`textInput` layouts and gives the most laughs per
 build. M2b is a new milestone; M3–M6 keep their old numbers so existing references stay valid.
@@ -254,7 +260,8 @@ Exit: drawing appears on TV with no visible lag on peer-to-peer.
 - [ ] **Face Off**: pair players, both answer on phones (`textInput`), TV shows the two answers anonymously, everyone else votes, reveal authors and score by share of votes. Odd player counts: one player answers twice or a bot fills in.
 - [ ] **Same Brain**: everyone answers, `GuessMatcher` groups matching answers, score = size of your group; TV shows the groups.
 - [ ] **Who's Most Likely**: secret vote for a player, TV reveals the tally; points for voting with the majority (no points for "winning" a prompt).
-- [ ] Bots answer and vote so 6–8 player games can be tested alone.
+- [ ] Raise the room to 12 players: 4 more `PlayerColor`s (with distinct shapes for colorblind players), lobby/standings layouts that fit 12, and a peer-to-peer check with as many phones as we can borrow. `PlayerColor` additions are a protocol change: add cases so older phones still decode (or bump the protocol version).
+- [ ] Bots answer and vote so 6–12 player games can be tested alone.
 
 Exit: a full round of each game with 3+ phones, in both content modes.
 
