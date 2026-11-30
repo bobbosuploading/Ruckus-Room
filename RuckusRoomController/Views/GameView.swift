@@ -12,9 +12,14 @@ struct GameView: View {
             statusBar
             Spacer()
             content
+                .shake(on: misses)
             Spacer()
         }
         .padding()
+        .foregroundStyle(RuckusTheme.current.ink)
+        .overlay {
+            ConfettiBurst(trigger: celebrations, count: 70, duration: 2.6).ignoresSafeArea()
+        }
         .navigationTitle(session.roomName ?? "Ruckus Room")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -36,35 +41,60 @@ struct GameView: View {
             }
         }
         // Keep the screen awake while in a game.
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .onAppear {
+            UIApplication.shared.isIdleTimerDisabled = true
+            // Celebrate right answers and shake on wrong ones, on top of the haptic.
+            session.onHaptic = { style in
+                Haptics.play(style)
+                switch style {
+                case .success: celebrations += 1
+                case .fail: misses += 1
+                default: break
+                }
+            }
+        }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
+
+    /// New layouts pop in. Text and drawing pads keep their view (and the keyboard or the
+    /// drawing) across updates, so they're keyed by kind instead of id.
+    private static func transitionKey(_ layout: ControllerLayout) -> String {
+        switch layout.content {
+        case .textInput, .drawCanvas: layout.content.kind.rawValue
+        default: layout.id
+        }
+    }
+
+    @State private var celebrations = 0
+    @State private var misses = 0
 
     private var otherPlayers: [Player] {
         (session.lobby?.players ?? []).filter { $0.id != session.playerID && $0.isConnected }
     }
 
     private var statusBar: some View {
-        HStack {
-            Circle()
-                .fill(session.color.color)
-                .frame(width: 14, height: 14)
-            Text(session.name).font(.headline)
+        let theme = RuckusTheme.current
+        return HStack(spacing: 10) {
+            PlayerAvatar(player: Player(id: session.playerID ?? PlayerID(""), name: session.name, color: session.color), size: 34)
+            Text(session.name).font(.ruckus(19, weight: .heavy))
             if session.isLeader {
-                Label("Leader", systemImage: "crown.fill")
-                    .font(.caption)
-                    .foregroundStyle(.yellow)
+                Image(systemName: "crown.fill")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(theme.highlight)
+                    .shadow(color: theme.highlight.opacity(0.6), radius: 6)
             }
             Spacer()
             if let me = session.lobby?.players.first(where: { $0.id == session.playerID }), me.score != 0 {
-                Text("\(me.score) pts")
-                    .font(.headline)
+                RuckusPill("\(me.score) pts", fontSize: 16)
                     .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .animation(.spring, value: me.score)
             }
             if let rtt = session.latestRTT {
                 Text("\(Int((rtt * 1000).rounded())) ms")
                     .monospacedDigit()
-                    .foregroundStyle(rtt > HostSession.slowRTT ? Color.red : Color.secondary)
+                    .font(.ruckus(13, weight: .semibold))
+                    .foregroundStyle(rtt > HostSession.slowRTT ? theme.danger : theme.inkSecondary)
             }
         }
     }
@@ -72,13 +102,15 @@ struct GameView: View {
     @ViewBuilder private var content: some View {
         switch session.status {
         case .idle, .connecting:
-            ProgressView("Connecting…")
+            ProgressView("Connecting…").font(.ruckus(18, weight: .bold))
         case .reconnecting(let attempt):
-            ProgressView("Reconnecting (try \(attempt))…")
+            ProgressView("Reconnecting (try \(attempt))…").font(.ruckus(18, weight: .bold))
         case .joined:
             if let layout = session.layout {
                 VStack(spacing: 20) {
                     ControllerLayoutView(layout: layout) { session.sendInput($0) }
+                        .id(Self.transitionKey(layout))
+                        .transition(.asymmetric(insertion: .scale(scale: 0.85).combined(with: .opacity), removal: .opacity))
                     if layout.showsScoreboard == true, let players = session.lobby?.players {
                         Scoreboard(players: players, me: session.playerID)
                     }
@@ -113,38 +145,39 @@ private struct Scoreboard: View {
         let overall = Standing.rank(finished, scores: scores(\.totalScore, finished))
         VStack(spacing: 8) {
             HStack {
-                Text("Scores").font(.headline)
+                Text("Scores").font(.ruckus(18, weight: .black)).foregroundStyle(RuckusTheme.current.cardInk)
                 Spacer()
                 Text("Last match").frame(width: 100, alignment: .trailing)
                 Text("Overall").frame(width: 100, alignment: .trailing)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(.ruckus(12, weight: .bold))
+            .foregroundStyle(RuckusTheme.current.cardInkSecondary)
             if overall.isEmpty {
                 Text("Scores show up after the first game.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(.ruckus(15, weight: .medium))
+                    .foregroundStyle(RuckusTheme.current.cardInkSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             ForEach(overall) { standing in
                 let player = standing.player
                 HStack {
-                    Circle().fill(player.color.color).frame(width: 12, height: 12)
+                    PlayerAvatar(player: player, size: 22)
                     Text(player.name)
-                        .fontWeight(player.id == me ? .bold : .regular)
+                        .fontWeight(player.id == me ? .black : .semibold)
                         .lineLimit(1)
                     if player.isVIP {
-                        Image(systemName: "crown.fill").font(.caption2).foregroundStyle(.yellow)
+                        Image(systemName: "crown.fill").font(.caption2).foregroundStyle(RuckusTheme.current.highlight)
                     }
                     Spacer()
                     Text(label(last[player.id])).frame(width: 100, alignment: .trailing)
                     Text(label(standing)).frame(width: 100, alignment: .trailing)
                 }
-                .font(.subheadline.monospacedDigit())
+                .font(.ruckus(15, weight: .semibold).monospacedDigit())
+                .foregroundStyle(RuckusTheme.current.cardInk)
             }
         }
         .padding()
-        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
+        .ruckusCard(cornerRadius: 20)
     }
 
     private func scores(_ key: KeyPath<Player, Int?>, _ players: [Player]) -> [PlayerID: Int] {

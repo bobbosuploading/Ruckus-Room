@@ -29,30 +29,37 @@ struct TriviaView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay {
+            ConfettiBurst(trigger: celebrations, count: 90, duration: 2.6).ignoresSafeArea()
+        }
         .animation(.easeInOut(duration: 0.25), value: game.phase)
+        // Confetti when the answer is revealed and somebody got it.
+        .onChange(of: game.phase) { _, phase in
+            if phase == .reveal, game.results.values.contains(where: \.isCorrect) {
+                celebrations += 1
+            }
+        }
     }
+
+    @State private var celebrations = 0
 }
 
 private struct IntroView: View {
     let game: TriviaGame
 
     var body: some View {
+        let theme = RuckusTheme.current
         VStack(spacing: 40) {
-            Text(game.settings.mode == .buzzIn ? TriviaGame.buzzInfo.name : TriviaGame.info.name)
-                .font(.system(size: 110, weight: .black, design: .rounded))
+            RuckusTitle(game.settings.mode == .buzzIn ? TriviaGame.buzzInfo.name : TriviaGame.info.name, size: 130)
+                .popIn()
             Text(game.settings.mode == .buzzIn
                  ? "Buzz in first, then pick the answer on your phone.\nWrong answers cost \(game.settings.wrongBuzzPenalty) points."
                  : "Answer on your phone. Faster right answers score more.")
-                .font(.title2)
+                .font(.ruckus(38, weight: .semibold))
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-            Text([game.settings.subtitle, "\(game.questions.count) questions"].compactMap { $0 }.joined(separator: " · "))
-                .font(.title3)
-                .foregroundStyle(.secondary)
-            Text("\(Int(game.phaseTimeLeft.rounded(.up)))")
-                .font(.system(size: 160, weight: .heavy, design: .rounded))
-                .monospacedDigit()
-                .contentTransition(.numericText())
+                .foregroundStyle(theme.inkSecondary)
+            RuckusPill([game.settings.subtitle, "\(game.questions.count) questions"].compactMap { $0 }.joined(separator: " · "))
+            CountdownNumber(seconds: Int(game.phaseTimeLeft.rounded(.up)))
         }
     }
 }
@@ -63,7 +70,8 @@ private struct QuestionView: View {
 
     var body: some View {
         if let question = game.currentQuestion {
-            VStack(spacing: 36) {
+            let theme = RuckusTheme.current
+            VStack(spacing: 34) {
                 HStack {
                     Text("Question \(game.questionIndex + 1) of \(game.questions.count)")
                     if let category = question.category {
@@ -72,21 +80,26 @@ private struct QuestionView: View {
                     }
                     Spacer()
                     if game.phase == .question {
-                        Text("\(Int(game.questionTimeLeft.rounded(.up)))")
-                            .monospacedDigit()
-                            .font(.title.bold())
+                        ThemedTimerRing(
+                            fraction: game.questionTimeLeft / game.questionTime,
+                            seconds: Int(game.questionTimeLeft.rounded(.up))
+                        )
                     }
                 }
-                .font(.title3)
-                .foregroundStyle(.secondary)
+                .font(.ruckus(30, weight: .bold))
+                .foregroundStyle(theme.inkSecondary)
+                .frame(height: 76)
 
-                TimerBar(fraction: game.phase == .question ? game.questionTimeLeft / game.questionTime : 0)
+                ThemedTimerBar(fraction: game.phase == .question ? game.questionTimeLeft / game.questionTime : 0)
 
                 Text(question.prompt)
-                    .font(.system(size: 64, weight: .bold, design: .rounded))
+                    .font(.ruckus(70, weight: .black))
                     .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.5)
+                    .shadow(color: theme.accent.opacity(0.45), radius: 24)
                     .frame(maxWidth: .infinity, minHeight: 200)
+                    .id(game.questionIndex)
+                    .transition(.asymmetric(insertion: .scale(scale: 0.7).combined(with: .opacity), removal: .opacity))
 
                 AnswerGrid(game: game, question: question)
 
@@ -103,39 +116,29 @@ private struct QuestionView: View {
     @ViewBuilder private var statusBanner: some View {
         if game.phase == .question, game.settings.mode == .buzzIn {
             if let buzzer = game.buzzer, let player = players.first(where: { $0.id == buzzer }) {
-                HStack(spacing: 16) {
-                    Circle().fill(player.color.color).frame(width: 36, height: 36)
+                HStack(spacing: 18) {
+                    PlayerAvatar(player: player, size: 54, glowing: true)
                     Text("\(player.name) buzzed in!")
                     if let left = game.buzzerTimeLeft {
-                        Text("\(Int(left.rounded(.up)))").monospacedDigit().foregroundStyle(.secondary)
+                        Text("\(Int(left.rounded(.up)))").monospacedDigit().foregroundStyle(RuckusTheme.current.inkSecondary)
                     }
                 }
-                .font(.title.bold())
+                .font(.ruckus(46, weight: .black))
+                .popIn()
+                .id(buzzer)
             } else {
-                Text("Buzz in on your phone!").font(.title2).foregroundStyle(.secondary)
+                Text("Buzz in on your phone!")
+                    .font(.ruckus(38, weight: .bold))
+                    .foregroundStyle(RuckusTheme.current.inkSecondary)
+                    .pulse(amount: 0.04, period: 1.2)
             }
         } else if game.phase == .reveal {
-            Text("The answer is \(game.currentQuestion?.correctAnswer ?? "")")
-                .font(.title.bold())
-                .foregroundStyle(.green)
+            Text("The answer is \(game.currentQuestion?.correctAnswer ?? "")!")
+                .font(.ruckus(50, weight: .black))
+                .foregroundStyle(RuckusTheme.current.highlight)
+                .shadow(color: RuckusTheme.current.highlight.opacity(0.5), radius: 20)
+                .popIn()
         }
-    }
-}
-
-private struct TimerBar: View {
-    let fraction: Double
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.12))
-                Capsule()
-                    .fill(fraction > 0.25 ? Color.accentColor : Color.red)
-                    .frame(width: proxy.size.width * min(max(fraction, 0), 1))
-                    .animation(.linear(duration: 0.1), value: fraction)
-            }
-        }
-        .frame(height: 14)
     }
 }
 
@@ -154,18 +157,18 @@ private struct AnswerGrid: View {
                 let color = TriviaGame.answerColors[index % TriviaGame.answerColors.count].color
                 HStack(spacing: 24) {
                     Text(String(UnicodeScalar(UInt8(65 + index))))
-                        .font(.system(size: 40, weight: .black, design: .rounded))
+                        .font(.ruckus(40, weight: .black))
                         .frame(width: 70, height: 70)
-                        .background(.black.opacity(0.25), in: Circle())
+                        .background(.black.opacity(0.22), in: Circle())
                     Text(answer)
-                        .font(.system(size: 40, weight: .semibold, design: .rounded))
+                        .font(.ruckus(44, weight: .heavy))
                         .lineLimit(2)
                         .minimumScaleFactor(0.6)
                     Spacer(minLength: 0)
                     if isReveal {
                         if game.settings.mode == .everyone, counts.indices.contains(index), counts[index] > 0 {
                             Text("\(counts[index])")
-                                .font(.title2.bold())
+                                .font(.ruckus(34, weight: .black))
                                 .padding(.horizontal, 16)
                                 .background(.black.opacity(0.25), in: Capsule())
                         }
@@ -174,13 +177,13 @@ private struct AnswerGrid: View {
                         }
                     }
                 }
-                .foregroundStyle(.white)
                 .padding(.horizontal, 28)
-                .frame(height: 120)
-                .background(color.gradient, in: RoundedRectangle(cornerRadius: 24))
-                .opacity(isReveal && !isCorrect ? 0.3 : 1)
-                .scaleEffect(isReveal && isCorrect ? 1.04 : 1)
-                .animation(.spring(duration: 0.35), value: isReveal)
+                .frame(height: 124)
+                .ruckusTile(color, cornerRadius: 28, highlighted: isReveal && isCorrect)
+                .opacity(isReveal && !isCorrect ? 0.28 : 1)
+                .scaleEffect(isReveal ? (isCorrect ? 1.05 : 0.96) : 1)
+                .animation(.spring(response: 0.4, dampingFraction: 0.5), value: isReveal)
+                .popIn(delay: Double(index) * 0.07)
             }
         }
     }
@@ -194,15 +197,18 @@ private struct PlayerStrip: View {
     var body: some View {
         HStack(spacing: 36) {
             ForEach(players) { player in
+                let answered = game.phase == .question && game.lockedIn.contains(player.id)
                 VStack(spacing: 8) {
-                    PlayerAvatar(player: player, size: 80)
+                    PlayerAvatar(player: player, size: 80, glowing: game.buzzer == player.id)
                         .overlay {
                             if game.buzzer == player.id {
                                 Circle().stroke(.white, lineWidth: 6).frame(width: 96, height: 96)
                             }
                         }
                         .overlay(alignment: .bottomTrailing) { badge(for: player) }
-                    Text(player.name).font(.callout).lineLimit(1)
+                        .scaleEffect(answered ? 1.08 : 1)
+                        .animation(.spring(response: 0.3, dampingFraction: 0.4), value: answered)
+                    Text(player.name).font(.ruckus(26, weight: .heavy)).lineLimit(1)
                     resultLine(for: player)
                 }
                 .frame(width: 150)
@@ -213,11 +219,12 @@ private struct PlayerStrip: View {
     @ViewBuilder private func badge(for player: Player) -> some View {
         if game.phase == .question {
             if game.lockedIn.contains(player.id) {
-                Image(systemName: "checkmark.circle.fill").font(.title).foregroundStyle(.white, .green)
+                Image(systemName: "checkmark.circle.fill").font(.system(size: 34)).foregroundStyle(.white, RuckusTheme.current.success)
+                    .transition(.scale(scale: 0.2).combined(with: .opacity))
             } else if game.lockedOut.contains(player.id) {
-                Image(systemName: "xmark.circle.fill").font(.title).foregroundStyle(.white, .red)
+                Image(systemName: "xmark.circle.fill").font(.system(size: 34)).foregroundStyle(.white, RuckusTheme.current.danger)
             } else if game.waitingFor.contains(player.id) {
-                Image(systemName: "wifi.slash").font(.title3).foregroundStyle(.yellow)
+                Image(systemName: "wifi.slash").font(.system(size: 26)).foregroundStyle(RuckusTheme.current.highlight)
             }
         }
     }
@@ -226,12 +233,14 @@ private struct PlayerStrip: View {
         let score = game.scores[player.id] ?? 0
         if game.phase == .reveal, let result = game.results[player.id], result.points != 0 || result.choice != nil {
             Text(result.points > 0 ? "+\(result.points)" : (result.points < 0 ? "\(result.points)" : "0"))
-                .font(.headline.monospacedDigit())
-                .foregroundStyle(result.isCorrect ? .green : .red)
+                .font(.ruckus(28, weight: .black).monospacedDigit())
+                .foregroundStyle(result.isCorrect ? RuckusTheme.current.success : RuckusTheme.current.danger)
+                .popIn()
         } else {
             Text("\(score)")
-                .font(.headline.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .font(.ruckus(28, weight: .bold).monospacedDigit())
+                .foregroundStyle(RuckusTheme.current.inkSecondary)
+                .contentTransition(.numericText())
         }
     }
 }

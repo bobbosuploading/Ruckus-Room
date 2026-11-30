@@ -13,17 +13,23 @@ struct RootView: View {
 
     var body: some View {
         NavigationStack {
-            if let session {
-                GameView(session: session) {
-                    session.leave()
-                    self.session = nil
-                }
-            } else {
-                HostListView(browser: browser) { host in
-                    pendingHost = host
+            ZStack {
+                ThemeBackground()
+                if let session {
+                    GameView(session: session) {
+                        session.leave()
+                        self.session = nil
+                    }
+                } else {
+                    HostListView(browser: browser) { host in
+                        pendingHost = host
+                    }
                 }
             }
+            .toolbarBackground(.hidden, for: .navigationBar)
         }
+        .preferredColorScheme(.dark)
+        .tint(RuckusTheme.current.accent)
         .onAppear { browser.start() }
         // Remember the rejoin token per TV, so even a full app relaunch rejoins as the same
         // player (same score) while the TV still holds the spot.
@@ -44,6 +50,7 @@ struct RootView: View {
                 join(host)
             }
             .presentationDetents([.medium])
+            .presentationBackground(RuckusTheme.current.backgroundTop)
         }
     }
 
@@ -69,31 +76,65 @@ private struct HostListView: View {
     let onSelect: (HostBrowser.DiscoveredHost) -> Void
 
     var body: some View {
-        List {
-            Section {
+        let theme = RuckusTheme.current
+        ScrollView {
+            VStack(spacing: 22) {
+                RuckusTitle("Ruckus Room", size: 52)
+                    .padding(.top, 30)
+                    .popIn()
+                Text("Pick the TV you're playing on")
+                    .font(.ruckus(20, weight: .semibold))
+                    .foregroundStyle(theme.inkSecondary)
+
                 if browser.hosts.isEmpty {
-                    HStack(spacing: 12) {
-                        ProgressView()
+                    VStack(spacing: 16) {
+                        Image(systemName: "appletv.fill")
+                            .font(.system(size: 54))
+                            .foregroundStyle(theme.accent2)
+                            .shadow(color: theme.accent2.opacity(0.7), radius: 16)
+                            .pulse(amount: 0.08, period: 1.4)
                         Text("Looking for Apple TVs running Ruckus Room…")
-                            .foregroundStyle(.secondary)
+                            .font(.ruckus(18, weight: .semibold))
+                            .foregroundStyle(theme.inkSecondary)
+                            .multilineTextAlignment(.center)
                     }
+                    .padding(.vertical, 40)
                 }
-                ForEach(browser.hosts) { host in
+
+                ForEach(Array(browser.hosts.enumerated()), id: \.element.id) { index, host in
                     Button {
                         onSelect(host)
                     } label: {
-                        Label(host.name, systemImage: "appletv")
+                        HStack(spacing: 14) {
+                            Image(systemName: "appletv.fill").font(.system(size: 26, weight: .bold))
+                            Text(host.name)
+                                .font(.ruckus(22, weight: .heavy))
+                                .multilineTextAlignment(.leading)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.system(size: 18, weight: .heavy))
+                        }
+                        .padding(.horizontal, 22)
+                        .frame(maxWidth: .infinity, minHeight: 76)
+                        .ruckusTile(theme.answerColor(index + 1), cornerRadius: 24)
+                    }
+                    .buttonStyle(SquishButtonStyle())
+                    .popIn(delay: Double(index) * 0.08)
+                }
+
+                Group {
+                    if let problem = browser.problem {
+                        Text(problem).foregroundStyle(theme.danger)
+                    } else {
+                        Text("Your iPhone doesn't need to be on the TV's Wi-Fi.")
+                            .foregroundStyle(theme.inkSecondary)
                     }
                 }
-            } footer: {
-                if let problem = browser.problem {
-                    Text(problem).foregroundStyle(.red)
-                } else {
-                    Text("Your iPhone doesn't need to be on the TV's Wi-Fi.")
-                }
+                .font(.ruckus(15, weight: .medium))
+                .multilineTextAlignment(.center)
             }
+            .padding(.horizontal, 20)
+            .foregroundStyle(theme.ink)
         }
-        .navigationTitle("Join a game")
     }
 }
 
@@ -116,6 +157,8 @@ private struct JoinSheet: View {
                     ColorSwatches(selection: $color)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(ThemeBackground(decorations: false))
             .navigationTitle(hostName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
