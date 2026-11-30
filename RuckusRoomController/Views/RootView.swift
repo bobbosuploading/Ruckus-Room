@@ -6,6 +6,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var session: ControllerSession?
     @State private var pendingHost: HostBrowser.DiscoveredHost?
+    @State private var joinedHostName: String?
 
     @AppStorage("playerName") private var playerName = ""
     @AppStorage("playerColor") private var playerColor: PlayerColor = .blue
@@ -24,6 +25,12 @@ struct RootView: View {
             }
         }
         .onAppear { browser.start() }
+        // Remember the rejoin token per TV, so even a full app relaunch rejoins as the same
+        // player (same score) while the TV still holds the spot.
+        .onChange(of: session?.rejoinToken) { _, token in
+            guard let hostName = joinedHostName else { return }
+            RejoinTokens.save(token, for: hostName)
+        }
         // iOS drops Bonjour and our connection while the app is in the background:
         // start a fresh search and, if auto-reconnect gave up, rejoin on return.
         .onChange(of: scenePhase) { _, phase in
@@ -42,9 +49,15 @@ struct RootView: View {
 
     private func join(_ host: HostBrowser.DiscoveredHost) {
         let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-        let session = ControllerSession(name: playerName, color: playerColor, appVersion: appVersion) {
+        let session = ControllerSession(
+            name: playerName,
+            color: playerColor,
+            appVersion: appVersion,
+            rejoinToken: RejoinTokens.token(for: host.name)
+        ) {
             host.makeTransport()
         }
+        joinedHostName = host.name
         session.onHaptic = Haptics.play
         self.session = session
         Task { await session.connect() }
@@ -146,5 +159,22 @@ private struct ColorSwatches: View {
             }
         }
         .padding(.vertical, 6)
+    }
+}
+
+/// Rejoin tokens saved per TV name in UserDefaults.
+enum RejoinTokens {
+    private static func key(_ hostName: String) -> String { "rejoinToken." + hostName }
+
+    static func token(for hostName: String) -> String? {
+        UserDefaults.standard.string(forKey: key(hostName))
+    }
+
+    static func save(_ token: String?, for hostName: String) {
+        if let token {
+            UserDefaults.standard.set(token, forKey: key(hostName))
+        } else {
+            UserDefaults.standard.removeObject(forKey: key(hostName))
+        }
     }
 }

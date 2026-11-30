@@ -21,10 +21,27 @@ struct GameView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Leave", role: .destructive, action: onLeave)
             }
+            ToolbarItem(placement: .primaryAction) {
+                if session.isLeader, !otherPlayers.isEmpty {
+                    Menu {
+                        Section("Make someone else the leader") {
+                            ForEach(otherPlayers) { player in
+                                Button(player.name) { session.makeLeader(player.id) }
+                            }
+                        }
+                    } label: {
+                        Label("Leader", systemImage: "crown")
+                    }
+                }
+            }
         }
         // Keep the screen awake while in a game.
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+    }
+
+    private var otherPlayers: [Player] {
+        (session.lobby?.players ?? []).filter { $0.id != session.playerID && $0.isConnected }
     }
 
     private var statusBar: some View {
@@ -33,6 +50,11 @@ struct GameView: View {
                 .fill(session.color.color)
                 .frame(width: 14, height: 14)
             Text(session.name).font(.headline)
+            if session.isLeader {
+                Label("Leader", systemImage: "crown.fill")
+                    .font(.caption)
+                    .foregroundStyle(.yellow)
+            }
             Spacer()
             if let rtt = session.latestRTT {
                 Text("\(Int((rtt * 1000).rounded())) ms")

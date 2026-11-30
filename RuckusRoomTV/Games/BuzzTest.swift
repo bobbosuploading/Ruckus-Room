@@ -3,8 +3,9 @@ import Observation
 import RuckusCore
 
 /// Lobby warm-up: every phone shows a big "Buzz!" button in its player's color. A press
-/// flashes that player's tile on the TV, shows how long the press took to reach the TV,
-/// and buzzes the phone back. The TV decides all of it; phones just send `.tap`.
+/// flashes that player's tile on the TV, plays that color's tone, shows how long the press
+/// took to reach the TV, and buzzes the phone back. The TV decides all of it; phones just send `.tap`.
+/// `RoomDirector` routes lobby input here.
 @MainActor
 @Observable
 final class BuzzTest {
@@ -19,30 +20,27 @@ final class BuzzTest {
     private(set) var flashing: Set<PlayerID> = []
 
     @ObservationIgnored private let session: HostSession
+    @ObservationIgnored private let tones: TonePlayer
     @ObservationIgnored private var flashTasks: [PlayerID: Task<Void, Never>] = [:]
 
-    init(session: HostSession) {
+    init(session: HostSession, tones: TonePlayer) {
         self.session = session
-        // New and returning players get the button too.
-        session.layoutForJoiningPlayer = { player in Self.layout(for: player) }
-        session.onInput = { [weak self] envelope, player in
-            self?.handle(envelope, from: player)
-        }
-        for player in session.players where player.isConnected {
-            session.showLayout(Self.layout(for: player), to: player.id)
-        }
+        self.tones = tones
     }
 
     static func layout(for player: Player) -> ControllerLayout {
-        ControllerLayout(content: .bigButton(.init(label: "Buzz!", color: player.color)))
+        ControllerLayout(id: "lobby-buzz", content: .bigButton(.init(label: "Buzz!", color: player.color)))
     }
 
-    private func handle(_ envelope: Envelope, from player: PlayerID) {
+    func handle(_ envelope: Envelope, from player: PlayerID) {
         guard case .input(let input) = envelope.message, input.value == .tap else { return }
         let received = MonotonicClock.now()
         let latency = session.hostTime(of: envelope, from: player).map { max(0, received - $0) }
         lastBuzz[player] = Buzz(latency: latency, count: (lastBuzz[player]?.count ?? 0) + 1)
         session.playHaptic(.medium, for: player)
+        if let color = session.players.first(where: { $0.id == player })?.color {
+            tones.playBuzz(for: color)
+        }
 
         flashing.insert(player)
         flashTasks[player]?.cancel()

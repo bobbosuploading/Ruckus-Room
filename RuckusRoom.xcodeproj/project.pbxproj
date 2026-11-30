@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		03364064C6E064E082111C9C /* RuckusRoomControllerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17619E364EB4CA6086F82F87 /* RuckusRoomControllerApp.swift */; };
+		0515D49EE91ACEF034806348 /* RoomDirector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1012572E00F9ADA54EC95C14 /* RoomDirector.swift */; };
 		138139C34B864E4CD4FE4428 /* RuckusCore in Frameworks */ = {isa = PBXBuildFile; productRef = 0930DE0FB4D1DDCBEC53CA0D /* RuckusCore */; };
 		277AB20FDEB9AC72B0C982C1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E19219DDFAAEBC1FD466131D /* Assets.xcassets */; };
 		2E132E13D7790AF5F650EA13 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F37C2364970423A0BD17009 /* Haptics.swift */; };
@@ -15,8 +16,12 @@
 		4517A475EC8159C74AD09A9F /* ControllerLayoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68F1567DB723828098D92646 /* ControllerLayoutView.swift */; };
 		461D45C8F5109D37625BD6CD /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09A1D8B43044E9640C3724E3 /* GameView.swift */; };
 		8517053966B4CD4833F38E5C /* Content in Resources */ = {isa = PBXBuildFile; fileRef = 6EEC7BC6E77C7A486314E543 /* Content */; };
+		892AC7FE828822435006E368 /* TriviaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C7950925892F0E66DA8E63 /* TriviaView.swift */; };
 		901D3BE6552F62190A76EFFF /* RuckusCore in Frameworks */ = {isa = PBXBuildFile; productRef = 6AF0D4AAFE398DC55A938254 /* RuckusCore */; };
 		9CF9A2500AE836F7900176DF /* RuckusRoomTVApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E972E99BD884307955749E91 /* RuckusRoomTVApp.swift */; };
+		A6BF1B2308645216B9F68FFE /* TonePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C2EE8C49E2DDE21C99CA9CA /* TonePlayer.swift */; };
+		C6944B64FE64CEDF80F5F3D7 /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9F16AFCEAE8C918E2EE77E2 /* SetupView.swift */; };
+		D04FC17B83F7E8137D7E8E0B /* RoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 410B30041309346E44171114 /* RoomView.swift */; };
 		D42B5489A5C0F634EA66A5BC /* LobbyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0C339F401A9501B80331ADC /* LobbyView.swift */; };
 		E296FE0E16FED54016326104 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 59CB66036EEBD4C629B12CC5 /* Assets.xcassets */; };
 		E4D1DB32DE45BFCB5EA7D7DF /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 322879345CCA1BDDB8C8B6C5 /* RootView.swift */; };
@@ -24,20 +29,25 @@
 
 /* Begin PBXFileReference section */
 		09A1D8B43044E9640C3724E3 /* GameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameView.swift; sourceTree = "<group>"; };
+		1012572E00F9ADA54EC95C14 /* RoomDirector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomDirector.swift; sourceTree = "<group>"; };
 		17619E364EB4CA6086F82F87 /* RuckusRoomControllerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuckusRoomControllerApp.swift; sourceTree = "<group>"; };
 		2BCDAABE1DC4A2B7F633AB4B /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
 		322879345CCA1BDDB8C8B6C5 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		32A7988102861B89E58EEC0C /* BuzzTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuzzTest.swift; sourceTree = "<group>"; };
+		410B30041309346E44171114 /* RoomView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomView.swift; sourceTree = "<group>"; };
 		4C14A6B0A421421B59AD9A84 /* RuckusCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RuckusCore; path = RuckusCore; sourceTree = SOURCE_ROOT; };
 		59CB66036EEBD4C629B12CC5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		68F1567DB723828098D92646 /* ControllerLayoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerLayoutView.swift; sourceTree = "<group>"; };
+		6C2EE8C49E2DDE21C99CA9CA /* TonePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonePlayer.swift; sourceTree = "<group>"; };
 		6EEC7BC6E77C7A486314E543 /* Content */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Content; sourceTree = SOURCE_ROOT; };
 		7DE1910366B69D780B985268 /* RuckusRoomTV.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = RuckusRoomTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F37C2364970423A0BD17009 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
+		B3C7950925892F0E66DA8E63 /* TriviaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriviaView.swift; sourceTree = "<group>"; };
 		C0C339F401A9501B80331ADC /* LobbyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LobbyView.swift; sourceTree = "<group>"; };
 		E0E897B7FA76127560E144F6 /* RuckusRoomController.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = RuckusRoomController.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E19219DDFAAEBC1FD466131D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E972E99BD884307955749E91 /* RuckusRoomTVApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuckusRoomTVApp.swift; sourceTree = "<group>"; };
+		E9F16AFCEAE8C918E2EE77E2 /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -94,6 +104,9 @@
 			isa = PBXGroup;
 			children = (
 				C0C339F401A9501B80331ADC /* LobbyView.swift */,
+				410B30041309346E44171114 /* RoomView.swift */,
+				E9F16AFCEAE8C918E2EE77E2 /* SetupView.swift */,
+				B3C7950925892F0E66DA8E63 /* TriviaView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -110,6 +123,7 @@
 			isa = PBXGroup;
 			children = (
 				9B040143F2FD68F527683E26 /* App */,
+				9E175FC6401702556B5E906B /* Audio */,
 				AFB596F588B7044F0253790E /* Games */,
 				6841FC71BFF36AD6BB4E9887 /* Views */,
 				E19219DDFAAEBC1FD466131D /* Assets.xcassets */,
@@ -117,10 +131,19 @@
 			path = RuckusRoomTV;
 			sourceTree = "<group>";
 		};
+		9E175FC6401702556B5E906B /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				6C2EE8C49E2DDE21C99CA9CA /* TonePlayer.swift */,
+			);
+			path = Audio;
+			sourceTree = "<group>";
+		};
 		AFB596F588B7044F0253790E /* Games */ = {
 			isa = PBXGroup;
 			children = (
 				32A7988102861B89E58EEC0C /* BuzzTest.swift */,
+				1012572E00F9ADA54EC95C14 /* RoomDirector.swift */,
 			);
 			path = Games;
 			sourceTree = "<group>";
@@ -285,7 +308,12 @@
 			files = (
 				2F518B37BBDCE4404524EE1A /* BuzzTest.swift in Sources */,
 				D42B5489A5C0F634EA66A5BC /* LobbyView.swift in Sources */,
+				0515D49EE91ACEF034806348 /* RoomDirector.swift in Sources */,
+				D04FC17B83F7E8137D7E8E0B /* RoomView.swift in Sources */,
 				9CF9A2500AE836F7900176DF /* RuckusRoomTVApp.swift in Sources */,
+				C6944B64FE64CEDF80F5F3D7 /* SetupView.swift in Sources */,
+				A6BF1B2308645216B9F68FFE /* TonePlayer.swift in Sources */,
+				892AC7FE828822435006E368 /* TriviaView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -346,7 +374,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -433,7 +461,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
