@@ -73,6 +73,22 @@ public final class HostSession {
         }
     }
 
+    /// Starts listening again after the transport failed, e.g. tvOS suspended the app
+    /// (screen saver, sleep) and tore down Bonjour. Safe to call any time: does nothing
+    /// unless the session has failed. Players keep their held slots.
+    public func resume() async {
+        guard case .failed = status else { return }
+        status = .starting
+        pingTask?.cancel()
+        do {
+            try await transport.start()
+            status = .listening
+            startPinging()
+        } catch {
+            status = .failed(error.localizedDescription)
+        }
+    }
+
     public func stop() {
         pingTask?.cancel()
         eventTask?.cancel()
@@ -156,7 +172,13 @@ public final class HostSession {
                 print("[HostSession] Protocol error from \(peer): \(error)")
             }
         case .failed(let reason):
+            pingTask?.cancel()
             status = .failed(reason)
+            // Try once on our own; the TV app also calls `resume()` when it becomes active.
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(2))
+                await self?.resume()
+            }
         }
     }
 

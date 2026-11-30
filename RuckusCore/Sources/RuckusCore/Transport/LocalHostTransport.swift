@@ -28,7 +28,11 @@ public final class LocalHostTransport: GameTransport, @unchecked Sendable {
         listener.newConnectionHandler = { [weak self] connection in
             self?.accept(connection)
         }
-        self.listener = listener
+        queue.sync {
+            // On a restart, drop the listener that failed while the app was suspended.
+            self.listener?.cancel()
+            self.listener = listener
+        }
 
         let once = OnceFlag()
         try await withCheckedThrowingContinuation { (ready: CheckedContinuation<Void, any Error>) in

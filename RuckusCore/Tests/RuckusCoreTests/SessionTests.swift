@@ -46,6 +46,28 @@ struct SessionTests {
         #expect(host.rttStats[player] != nil)
     }
 
+    @Test func resumesListeningAfterTransportFailure() async throws {
+        let transport = hub.makeHost()
+        let host = HostSession(transport: transport, roomName: "Test Room")
+        await host.start()
+        #expect(host.status == .listening)
+
+        transport.simulateFailure("Suspended")
+        try await waitUntil { host.status == .failed("Suspended") }
+
+        await host.resume()
+        #expect(host.status == .listening)
+        #expect(transport.startCount == 2)
+
+        // Calling it again while healthy does nothing.
+        await host.resume()
+        #expect(transport.startCount == 2)
+
+        let phone = makePhone("Ada")
+        await phone.connect()
+        try await waitUntil { phone.status == .joined }
+    }
+
     @Test func secondPlayerIsNotVIP() async throws {
         let host = await makeHost()
         let ada = makePhone("Ada")

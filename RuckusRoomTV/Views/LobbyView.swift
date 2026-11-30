@@ -6,6 +6,7 @@ import UIKit
 struct LobbyView: View {
     let session: HostSession
     @State private var showsPingOverlay = true
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -49,6 +50,11 @@ struct LobbyView: View {
         // sleeping suspends the app and drops every phone.
         .onChange(of: session.players.isEmpty, initial: true) { _, isEmpty in
             UIApplication.shared.isIdleTimerDisabled = !isEmpty
+        }
+        // If tvOS suspended the app (empty room, screen saver, sleep), listening may have
+        // failed: start again on wake so phones can find the TV without quitting the app.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await session.resume() } }
         }
     }
 
