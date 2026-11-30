@@ -169,7 +169,7 @@ To do:
 - [ ] First TestFlight round onto your iPhone and Apple TV (archive + upload from the Mac, or Xcode Cloud); confirm join + ping.
 - [ ] Real devices: run the 8 scenarios in `docs/M0_RESULTS.md` (same Wi-Fi, no shared Wi-Fi, Apple TV on Ethernet, lock/unlock rejoin, 2+ phones).
 - [x] Ping overlay shows now / p50 / p95 / max over 60 s and the connection path (peer-to-peer vs via network), with a 10×/s "fast ping" switch (build 2).
-- [x] **Decided (Nov 29, 2026):** peer-to-peer local play stays primary. Under 10 ms round trip with steady traffic, with and without the phone on Wi-Fi, Apple TV on Ethernet. 10×/s ping is now the default to keep phones awake. Remaining M0 checks: lock/unlock rejoin, 2+ phones, 5 min idle.
+- [x] **Decided (Nov 29, 2026):** peer-to-peer local play stays primary. Under 10 ms round trip with steady traffic, with and without the phone on Wi-Fi, Apple TV on Ethernet. 10×/s ping is now the default to keep phones awake. Build 3 (Nov 29): rejoin after leaving the app and 2 phones confirmed, Buzz under 5 ms. Remaining M0 check: 5 min idle.
 
 Exit: phone discovers TV, connects, shows live ping; results recorded.
 
