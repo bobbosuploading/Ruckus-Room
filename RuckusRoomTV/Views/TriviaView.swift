@@ -11,8 +11,12 @@ struct TriviaView: View {
             switch game.phase {
             case .notStarted, .intro:
                 IntroView(game: game)
+                    // Something has to hold focus for the remote's Play/Pause and Menu to arrive.
+                    // Released while paused so focus moves to the pause menu.
+                    .focusable(!game.isPaused)
             case .question, .reveal:
                 QuestionView(game: game, players: director.session.players)
+                    .focusable(!game.isPaused)
             case .finished:
                 ResultsView(director: director, game: game)
             }
