@@ -150,6 +150,9 @@ public final class DrawingGame: PausableGame {
     /// Seconds left in the current phase.
     public var timeLeft: TimeInterval { max(0, phaseEndsAt - gameTime) }
 
+    /// The drawing clock; nil while choosing a word, at the reveal, and between turns.
+    public var countdownTimeLeft: TimeInterval? { phase == .drawing ? timeLeft : nil }
+
     /// Length of the current phase, for the TV's timer bar.
     public var phaseLength: TimeInterval {
         switch phase {

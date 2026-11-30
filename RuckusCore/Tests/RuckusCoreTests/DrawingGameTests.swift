@@ -58,6 +58,19 @@ struct DrawingGameTests {
         #expect(guess.hint == "_ _ _ _ _ _ _ _ _ _")
     }
 
+    @Test func countdownOnlyRunsWhileDrawing() {
+        let game = makeGame()
+        game.start(now: 1000)
+        game.tick(now: 1005)
+        #expect(game.countdownTimeLeft == nil, "Not while choosing a word")
+        input(game, "Ada", .button(id: "word-0"), at: 1006)
+        game.tick(now: 1080)
+        #expect(game.countdownTimeLeft == 6)
+        game.tick(now: 1087)
+        #expect(game.phase == .reveal)
+        #expect(game.countdownTimeLeft == nil)
+    }
+
     @Test func choosingTimesOutToTheFirstWord() {
         let game = makeGame()
         game.start(now: 1000)

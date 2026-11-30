@@ -72,6 +72,9 @@ struct LobbyView: View {
                         session.setFastPing(!session.isFastPing)
                     }
                 }
+                Button(director.musicOn ? "Music: on" : "Music: off") {
+                    director.musicOn.toggle()
+                }
                 Button(director.debugMode ? "Debug tools: on" : "Debug tools: off") {
                     director.debugMode.toggle()
                 }

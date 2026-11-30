@@ -28,7 +28,9 @@ final class RoomDirector {
     static let games = [TriviaGame.info, TriviaGame.buzzInfo, DrawingGame.info]
     static let questionsPerGame = 10
 
-    private(set) var screen: Screen = .lobby
+    private(set) var screen: Screen = .lobby {
+        didSet { updateMusic() }
+    }
     private(set) var bots: [BotPlayer] = []
     var showsPingOverlay = false
     /// Testing tools: buzzer test in the lobby, ping overlay and switches, bots. Off by
@@ -40,6 +42,18 @@ final class RoomDirector {
             refreshLayouts()
         }
     }
+    /// Lobby music (lobby and game setup only). Game sounds and timer ticks always play.
+    /// Remembered on the TV; on by default.
+    var musicOn = UserDefaults.standard.object(forKey: "musicOn") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(musicOn, forKey: "musicOn")
+            updateMusic()
+            refreshLeaderLayout()
+        }
+    }
+    /// Timer ticks start when this many seconds are left.
+    static let countdownTicks = 5
+
     /// Set when no trivia pack could be loaded from the app bundle.
     private(set) var contentProblem: String?
     /// Set when no word pack could be loaded from the app bundle.
@@ -315,8 +329,15 @@ final class RoomDirector {
         stopTicking()
         tickTask = Task { [weak self, weak game] in
             var lastPauseState = ""
+            var lastCountdown: Int?
             while !Task.isCancelled, let game, !game.isFinished {
                 game.tick(now: MonotonicClock.now())
+                // Tick once a second over the last few seconds of a timer.
+                let countdown = game.isPaused ? nil : game.countdownTimeLeft.map { Int($0.rounded(.up)) }
+                if let countdown, countdown != lastCountdown, (1...Self.countdownTicks).contains(countdown) {
+                    self?.play(.countdown(secondsLeft: countdown))
+                }
+                lastCountdown = countdown
                 // The leader's pause menu depends on who we're waiting for: keep it current.
                 let pauseState = Self.pauseState(of: game)
                 if pauseState != lastPauseState {
@@ -335,6 +356,16 @@ final class RoomDirector {
     private func refreshLeaderLayout() {
         guard let leader, leader.isConnected else { return }
         session.showLayout(layout(for: leader), to: leader.id)
+    }
+
+    /// Music plays in the lobby and on a game's setup screen, and fades out when a game starts.
+    /// Also called when the app comes back from the background.
+    func updateMusic() {
+        let preGame = switch screen {
+        case .lobby, .setup: true
+        case .playing: false
+        }
+        tones.setMusicPlaying(musicOn && preGame)
     }
 
     private func stopTicking() {
@@ -356,6 +387,8 @@ final class RoomDirector {
             if isLeader, let buttonID, buttonID.hasPrefix("game-"),
                let info = Self.games.first(where: { "game-\($0.id)" == buttonID }) {
                 choose(info)
+            } else if isLeader, buttonID == "toggleMusic" {
+                musicOn.toggle()
             } else if isLeader, buttonID == "addBot", debugMode {
                 addBot()
             } else if debugMode {
@@ -410,13 +443,14 @@ final class RoomDirector {
                 )
             }
             var options = Self.games.map { ControllerLayout.Option(id: "game-\($0.id)", label: $0.name, color: .green) }
+            options.append(.init(id: "toggleMusic", label: musicOn ? "Music: on" : "Music: off"))
             if debugMode {
                 options.append(.init(id: "buzz", label: "Test my buzzer", color: player.color))
                 if session.players.count < HostSession.maxPlayers {
                     options.append(.init(id: "addBot", label: "Add a bot"))
                 }
             }
-            return ControllerLayout(id: "lobby-leader-\(debugMode)", content: .buttons(.init(
+            return ControllerLayout(id: "lobby-leader-\(debugMode)-\(musicOn)", content: .buttons(.init(
                 prompt: "You're the leader. Pick a game:",
                 options: options
             )), showsScoreboard: true)
