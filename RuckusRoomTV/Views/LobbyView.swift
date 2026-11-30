@@ -96,6 +96,11 @@ private struct PlayerTile: View {
                 .shadow(color: player.color.color.opacity(isFlashing ? 0.9 : 0), radius: isFlashing ? 40 : 0)
                 .animation(.easeOut(duration: 0.15), value: isFlashing)
             Text(player.name).font(.headline)
+            if let total = player.totalScore {
+                Text("Total \(total)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
             if let buzz {
                 Text(buzzLabel(buzz))
                     .font(.caption)

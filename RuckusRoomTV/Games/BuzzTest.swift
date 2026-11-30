@@ -29,7 +29,7 @@ final class BuzzTest {
     }
 
     static func layout(for player: Player) -> ControllerLayout {
-        ControllerLayout(id: "lobby-buzz", content: .bigButton(.init(label: "Buzz!", color: player.color)))
+        ControllerLayout(id: "lobby-buzz", content: .bigButton(.init(label: "Buzz!", color: player.color)), showsScoreboard: true)
     }
 
     func handle(_ envelope: Envelope, from player: PlayerID) {

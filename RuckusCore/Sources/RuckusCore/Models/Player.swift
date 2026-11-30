@@ -36,6 +36,10 @@ public struct Player: Identifiable, Codable, Sendable, Equatable {
     public var isVIP: Bool
     public var isConnected: Bool
     public var isReady: Bool
+    /// Score in the last finished game (nil until one finishes). Added in build 5.
+    public var lastGameScore: Int?
+    /// Sum of all finished games since the TV app started. Added in build 5.
+    public var totalScore: Int?
 
     public init(
         id: PlayerID,
@@ -44,7 +48,9 @@ public struct Player: Identifiable, Codable, Sendable, Equatable {
         score: Int = 0,
         isVIP: Bool = false,
         isConnected: Bool = true,
-        isReady: Bool = false
+        isReady: Bool = false,
+        lastGameScore: Int? = nil,
+        totalScore: Int? = nil
     ) {
         self.id = id
         self.name = name
@@ -53,5 +59,7 @@ public struct Player: Identifiable, Codable, Sendable, Equatable {
         self.isVIP = isVIP
         self.isConnected = isConnected
         self.isReady = isReady
+        self.lastGameScore = lastGameScore
+        self.totalScore = totalScore
     }
 }

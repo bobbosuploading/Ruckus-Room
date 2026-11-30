@@ -77,7 +77,12 @@ struct GameView: View {
             ProgressView("Reconnecting (try \(attempt))…")
         case .joined:
             if let layout = session.layout {
-                ControllerLayoutView(layout: layout) { session.sendInput($0) }
+                VStack(spacing: 20) {
+                    ControllerLayoutView(layout: layout) { session.sendInput($0) }
+                    if layout.showsScoreboard == true, let players = session.lobby?.players {
+                        Scoreboard(players: players, me: session.playerID)
+                    }
+                }
             } else {
                 ProgressView()
             }
@@ -94,5 +99,42 @@ struct GameView: View {
         case .updateRequired:
             ContentUnavailableView("Update required", systemImage: "arrow.down.app", description: Text("Update Ruckus Room to join this TV."))
         }
+    }
+}
+
+/// Everyone's last game and running total, best total first.
+private struct Scoreboard: View {
+    let players: [Player]
+    let me: PlayerID?
+
+    var body: some View {
+        let sorted = players.sorted { ($0.totalScore ?? 0) > ($1.totalScore ?? 0) }
+        VStack(spacing: 8) {
+            HStack {
+                Text("Scores").font(.headline)
+                Spacer()
+                Text("Last game").frame(width: 90, alignment: .trailing)
+                Text("Total").frame(width: 80, alignment: .trailing)
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            ForEach(sorted) { player in
+                HStack {
+                    Circle().fill(player.color.color).frame(width: 12, height: 12)
+                    Text(player.name)
+                        .fontWeight(player.id == me ? .bold : .regular)
+                        .lineLimit(1)
+                    if player.isVIP {
+                        Image(systemName: "crown.fill").font(.caption2).foregroundStyle(.yellow)
+                    }
+                    Spacer()
+                    Text(player.lastGameScore.map(String.init) ?? "–").frame(width: 90, alignment: .trailing)
+                    Text(player.totalScore.map(String.init) ?? "–").frame(width: 80, alignment: .trailing)
+                }
+                .font(.subheadline.monospacedDigit())
+            }
+        }
+        .padding()
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
     }
 }

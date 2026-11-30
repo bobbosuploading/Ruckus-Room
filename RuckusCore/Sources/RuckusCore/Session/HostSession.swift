@@ -163,6 +163,16 @@ public final class HostSession {
         broadcastLobby()
     }
 
+    /// Records a finished game: each player's last-game score, added to their running total.
+    public func recordFinishedGame(_ scores: [PlayerID: Int]) {
+        for index in players.indices {
+            let score = scores[players[index].id] ?? 0
+            players[index].lastGameScore = score
+            players[index].totalScore = (players[index].totalScore ?? 0) + score
+        }
+        broadcastLobby()
+    }
+
     public func setReady(_ ready: Bool, for player: PlayerID) {
         guard let index = players.firstIndex(where: { $0.id == player }), players[index].isReady != ready else { return }
         players[index].isReady = ready

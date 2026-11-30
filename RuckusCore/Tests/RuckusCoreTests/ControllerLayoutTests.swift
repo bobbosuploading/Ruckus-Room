@@ -29,6 +29,14 @@ struct ControllerLayoutTests {
         #expect(Set(Self.samples.map(\.kind)) == Set(ControllerLayout.Kind.allCases))
     }
 
+    @Test func scoreboardFlagRoundTripsAndIsOptional() throws {
+        let layout = ControllerLayout(id: "lobby", content: .waiting(.init()), showsScoreboard: true)
+        #expect(try JSONDecoder().decode(ControllerLayout.self, from: JSONEncoder().encode(layout)) == layout)
+        // A layout from an older TV, without the field.
+        let old = try JSONDecoder().decode(ControllerLayout.self, from: Data(#"{"id":"x","kind":"waiting"}"#.utf8))
+        #expect(old.showsScoreboard == nil)
+    }
+
     @Test func wireFormatIsFlat() throws {
         let layout = ControllerLayout(id: "q1", content: .buttons(.init(options: [.init(id: "a", label: "Yes")])))
         let json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(layout)) as? [String: Any])

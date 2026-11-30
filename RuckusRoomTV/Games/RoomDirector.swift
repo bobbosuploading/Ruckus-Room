@@ -242,7 +242,7 @@ final class RoomDirector {
     func layout(for player: Player) -> ControllerLayout {
         switch screen {
         case .lobby:
-            guard player.isVIP else { return BuzzTest.layout(for: player) }
+            guard player.isVIP else { return BuzzTest.layout(for: player) }  // has the scoreboard
             var options = Self.games.map { ControllerLayout.Option(id: "game-\($0.id)", label: $0.name, color: .green) }
             options.append(.init(id: "buzz", label: "Test my buzzer", color: player.color))
             if session.players.count < HostSession.maxPlayers {
@@ -251,7 +251,7 @@ final class RoomDirector {
             return ControllerLayout(id: "lobby-leader", content: .buttons(.init(
                 prompt: "You're the leader. Pick a game:",
                 options: options
-            )))
+            )), showsScoreboard: true)
 
         case .setup(let info):
             if player.isVIP {
@@ -298,7 +298,12 @@ final class RoomDirector {
                 let signature = options.map(\.id).joined(separator: "-")
                 return ControllerLayout(id: "pause-leader-\(signature)", content: .buttons(.init(prompt: prompt, options: options)))
             }
-            guard game.isFinished, player.isVIP else { return game.layout(for: player) }
+            guard game.isFinished else { return game.layout(for: player) }
+            guard player.isVIP else {
+                var layout = game.layout(for: player)
+                layout.showsScoreboard = true
+                return layout
+            }
             var prompt = "Game over!"
             if case .waiting(let waiting) = game.layout(for: player).content, let message = waiting.message {
                 prompt = message
@@ -306,7 +311,7 @@ final class RoomDirector {
             return ControllerLayout(id: "trivia-final-leader", content: .buttons(.init(prompt: prompt, options: [
                 .init(id: "playAgain", label: "Play again", color: .green),
                 .init(id: "lobby", label: "Back to games"),
-            ])))
+            ])), showsScoreboard: true)
         }
     }
 
@@ -322,8 +327,9 @@ extension RoomDirector: GameContext {
 
     func showLayout(_ layout: ControllerLayout, to player: PlayerID) {
         // Route through `layout(for:)` so the leader keeps their controls on the results screen.
-        if case .trivia(let game) = screen, game.isFinished || game.isPaused,
-           let info = session.players.first(where: { $0.id == player }), info.isVIP {
+        if case .trivia(let game) = screen,
+           let info = session.players.first(where: { $0.id == player }),
+           game.isFinished || (game.isPaused && info.isVIP) {
             session.showLayout(self.layout(for: info), to: player)
         } else {
             session.showLayout(layout, to: player)
@@ -347,6 +353,9 @@ extension RoomDirector: GameContext {
     }
 
     func gameDidFinish() {
+        if case .trivia(let game) = screen {
+            session.recordFinishedGame(game.scores)
+        }
         refreshLayouts()
     }
 }

@@ -12,11 +12,15 @@ public struct ControllerLayout: Codable, Sendable, Equatable, Identifiable {
     public var content: Content
     /// Optional haptic to play the moment this layout appears.
     public var hapticOnShow: HapticStyle?
+    /// Also show everyone's scores (last game and total, from the lobby state) under the
+    /// layout. Added in build 5; older phones ignore it.
+    public var showsScoreboard: Bool?
 
-    public init(id: String = UUID().uuidString, content: Content, hapticOnShow: HapticStyle? = nil) {
+    public init(id: String = UUID().uuidString, content: Content, hapticOnShow: HapticStyle? = nil, showsScoreboard: Bool? = nil) {
         self.id = id
         self.content = content
         self.hapticOnShow = hapticOnShow
+        self.showsScoreboard = showsScoreboard
     }
 
     public enum Kind: String, Codable, Sendable, CaseIterable {
@@ -152,13 +156,14 @@ public struct ControllerLayout: Codable, Sendable, Equatable, Identifiable {
     // MARK: Codable (flat, `kind`-discriminated)
 
     private enum CodingKeys: String, CodingKey {
-        case id, kind, hapticOnShow
+        case id, kind, hapticOnShow, showsScoreboard
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
         hapticOnShow = try container.decodeIfPresent(HapticStyle.self, forKey: .hapticOnShow)
+        showsScoreboard = try container.decodeIfPresent(Bool.self, forKey: .showsScoreboard)
         switch try container.decode(Kind.self, forKey: .kind) {
         case .buttons: content = .buttons(try Buttons(from: decoder))
         case .bigButton: content = .bigButton(try BigButton(from: decoder))
@@ -176,6 +181,7 @@ public struct ControllerLayout: Codable, Sendable, Equatable, Identifiable {
         try container.encode(id, forKey: .id)
         try container.encode(content.kind, forKey: .kind)
         try container.encodeIfPresent(hapticOnShow, forKey: .hapticOnShow)
+        try container.encodeIfPresent(showsScoreboard, forKey: .showsScoreboard)
         // Payload fields are written into the same JSON object.
         switch content {
         case .buttons(let value): try value.encode(to: encoder)

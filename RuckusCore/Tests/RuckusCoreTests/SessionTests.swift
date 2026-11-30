@@ -147,6 +147,11 @@ struct SessionTests {
         try await waitUntil { ada.lobby?.players.first?.score == 870 && ada.lobby?.players.first?.isReady == true }
         host.clearReady()
         try await waitUntil { ada.lobby?.players.first?.isReady == false }
+
+        host.recordFinishedGame([id: 870])
+        host.recordFinishedGame([id: 500])
+        try await waitUntil { ada.lobby?.players.first?.totalScore == 1370 }
+        #expect(ada.lobby?.players.first?.lastGameScore == 500)
     }
 
     @Test func botsJoinThroughACompositeTransport() async throws {
