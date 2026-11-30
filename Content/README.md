@@ -8,8 +8,8 @@ Rules:
   names, characters, or copied question sets.
 - Keep one pack per file. `id` must be unique across packs of the same type.
 - Content is rated for a Family / After Dark switch (planned in M2b, see `docs/PLAN.md` 1a).
-  After Dark can be cheekier, but keep awkward relationship prompts (exes, cheating, who'd date
-  whom) to a minimum: groups are often couples.
+  After Dark can be spicy, crude, or raunchy, but never about infidelity (cheating, exes, who'd
+  hook up with whom in the room): groups are often married couples.
 - `ci_scripts/ci_pre_xcodebuild.sh` checks that every file here is valid JSON.
 
 ## trivia/*.json

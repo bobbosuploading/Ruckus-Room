@@ -26,8 +26,9 @@ plus the decisions made while scaffolding and the risks to watch.
 Ruckus Room should work for **family game nights and for adult parties** (friends over, drinks,
 looking for laughs). One switch on the TV picks the content: **Family** or **After Dark** (name
 not final). Every content pack gets a `rating`; After Dark adds cheekier packs on top of the
-family ones. Even in After Dark, **keep awkward relationship prompts to a minimum** (exes,
-cheating, who'd date whom): groups are often married couples. Drinking rules stay out of the app.
+family ones. After Dark can be spicy, crude, or raunchy, but **never about infidelity**
+(cheating, exes, who'd hook up with whom in the room): groups are often married couples.
+Drinking rules stay out of the app.
 
 Names below are working titles. All games are original designs; describe genres generically.
 
@@ -236,7 +237,7 @@ Exit: drawing appears on TV with no visible lag on peer-to-peer.
 
 ### M2b: Party games, wave 1 (next)
 - [ ] Content rating switch: `rating` field on every pack (`family` default, `afterDark`), a Family / After Dark picker on the TV setup screen and the leader's phone, and existing trivia/word packs tagged `family`. Recently used prompts are avoided across launches, like trivia.
-- [ ] Prompt packs in `Content/prompts/` (Face Off and Who's Most Likely) and `Content/samebrain/`, each with family and After Dark packs. Avoid awkward relationship prompts (see section 1a).
+- [ ] Prompt packs in `Content/prompts/` (Face Off and Who's Most Likely) and `Content/samebrain/`, each with family and After Dark packs. After Dark may be spicy or crude but never about infidelity (see section 1a).
 - [ ] `vote` layout (pick one of N options or players, optional "can't vote for yourself"); reused by M5.
 - [ ] **Face Off**: pair players, both answer on phones (`textInput`), TV shows the two answers anonymously, everyone else votes, reveal authors and score by share of votes. Odd player counts: one player answers twice or a bot fills in.
 - [ ] **Same Brain**: everyone answers, `GuessMatcher` groups matching answers, score = size of your group; TV shows the groups.
