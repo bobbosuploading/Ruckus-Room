@@ -30,6 +30,10 @@ family ones. After Dark can be spicy, crude, or raunchy, but **never about infid
 (cheating, exes, who'd hook up with whom in the room): groups are often married couples.
 Drinking rules stay out of the app.
 
+**Later (not scheduled):** a crowd setting or separate pack line for singles / dating couples /
+mixed groups, where relationship prompts are allowed. It may be the same games with packs
+labeled by crowd. Until then, write for married couples.
+
 Names below are working titles. All games are original designs; describe genres generically.
 
 | # | Game | What it is | Wave |
