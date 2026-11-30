@@ -1,3 +1,5 @@
+import CoreImage
+import CoreImage.CIFilterBuiltins
 import RuckusCore
 import SwiftUI
 
@@ -14,16 +16,8 @@ struct LobbyView: View {
             statusLine
 
             if session.players.isEmpty {
-                VStack(spacing: 18) {
-                    Image(systemName: "iphone.gen3.radiowaves.left.and.right")
-                        .font(.system(size: 90))
-                        .foregroundStyle(theme.accent2)
-                        .shadow(color: theme.accent2.opacity(0.7), radius: 20)
-                        .pulse(amount: 0.08, period: 1.4)
-                    Text("Open Ruckus Room on your iPhone to join.")
-                        .font(.ruckus(38, weight: .bold))
-                        .foregroundStyle(theme.inkSecondary)
-                }
+                ControllerInviteCard()
+                    .popIn(delay: 0.1)
             } else if hasScores {
                 // After a match: everyone's places, last match and overall.
                 ScoreboardTable(players: session.players)
@@ -85,6 +79,15 @@ struct LobbyView: View {
             .buttonStyle(.themedPill(size: 22))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Once people are in, keep a small code in the corner for anyone arriving late.
+        .overlay(alignment: .topLeading) {
+            if !session.players.isEmpty {
+                ControllerInviteBadge()
+                    .padding(.leading, 40)
+                    .padding(.top, 20)
+                    .transition(.opacity)
+            }
+        }
     }
 
     private var theme: RuckusTheme { .current }
@@ -194,5 +197,121 @@ struct GameCardLabel: View {
         case DrawingGame.info.id: "pencil.tip"
         default: "sparkles"
         }
+    }
+}
+
+// MARK: - Controller app invite
+
+/// Where guests get the phone controller app. Change `link` here when the controller moves
+/// from the TestFlight public link to the App Store; the QR code and the text follow it.
+@MainActor
+enum ControllerInvite {
+    static let link = "https://testflight.apple.com/join/T5Qrwqd1"
+
+    /// The link as shown on screen, without the scheme.
+    static var displayLink: String {
+        link.replacingOccurrences(of: "https://", with: "")
+    }
+
+    /// The link as a QR code, one pixel per module (scale it up with `.interpolation(.none)`).
+    /// Made once: the lobby redraws often.
+    static let qrCode: CGImage? = {
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(link.utf8)
+        filter.correctionLevel = "M"
+        guard let output = filter.outputImage else { return nil }
+        return CIContext().createCGImage(output, from: output.extent)
+    }()
+}
+
+/// The QR code on a white square (phone cameras need the light quiet zone around it).
+private struct InviteQRCode: View {
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            if let image = ControllerInvite.qrCode {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .interpolation(.none)
+                    .aspectRatio(1, contentMode: .fit)
+            } else {
+                Image(systemName: "qrcode")
+                    .resizable()
+                    .aspectRatio(1, contentMode: .fit)
+                    .foregroundStyle(.black)
+            }
+        }
+        .frame(width: size, height: size)
+        .padding(size * 0.08)
+        .background(.white, in: RoundedRectangle(cornerRadius: size * 0.08, style: .continuous))
+        .accessibilityLabel("QR code for \(ControllerInvite.displayLink)")
+    }
+}
+
+/// The empty lobby's join instructions: scan for the controller app, then open it.
+private struct ControllerInviteCard: View {
+    var body: some View {
+        let theme = RuckusTheme.current
+        HStack(spacing: 56) {
+            InviteQRCode(size: 300)
+                .shadow(color: theme.accent2.opacity(0.6), radius: 28)
+
+            VStack(alignment: .leading, spacing: 22) {
+                HStack(spacing: 16) {
+                    Image(systemName: "iphone.gen3.radiowaves.left.and.right")
+                        .font(.system(size: 52))
+                        .foregroundStyle(theme.accent2)
+                        .shadow(color: theme.accent2.opacity(0.7), radius: 16)
+                        .pulse(amount: 0.08, period: 1.4)
+                    Text("Grab your phone!")
+                        .font(.ruckus(54, weight: .black))
+                }
+                step(1, "Scan the code with your iPhone camera to get the controller app.")
+                step(2, "Open Ruckus Room on your phone to join.")
+                Text(ControllerInvite.displayLink)
+                    .font(.ruckus(30, weight: .heavy).monospaced())
+                    .foregroundStyle(theme.highlight)
+                    .padding(.top, 6)
+            }
+            .frame(maxWidth: 760, alignment: .leading)
+        }
+        .padding(44)
+        .ruckusCard(cornerRadius: 40)
+    }
+
+    private func step(_ number: Int, _ text: String) -> some View {
+        let theme = RuckusTheme.current
+        return HStack(spacing: 18) {
+            Text("\(number)")
+                .font(.ruckus(30, weight: .black))
+                .foregroundStyle(.white)
+                .frame(width: 52, height: 52)
+                .ruckusTile(theme.gameColor(number - 1), cornerRadius: 16)
+            Text(text)
+                .font(.ruckus(34, weight: .bold))
+                .foregroundStyle(theme.cardInkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// A small corner reminder for latecomers once the room has players.
+private struct ControllerInviteBadge: View {
+    var body: some View {
+        let theme = RuckusTheme.current
+        HStack(spacing: 18) {
+            InviteQRCode(size: 120)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("New player?")
+                    .font(.ruckus(26, weight: .black))
+                Text("Scan for the app")
+                    .font(.ruckus(22, weight: .semibold))
+                    .foregroundStyle(theme.cardInkSecondary)
+            }
+        }
+        .padding(18)
+        .ruckusCard(cornerRadius: 24)
+        .accessibilityElement(children: .combine)
     }
 }
