@@ -11,8 +11,7 @@ plus the decisions made while scaffolding and the risks to watch.
   model, a Network.framework transport with Bonjour and peer-to-peer enabled, an in-memory
   loopback transport, and host/controller sessions with join, VIP, rejoin tokens, auto-reconnect,
   and ping. The TV shows a lobby with a ping overlay; the phone finds TVs, joins, and shows its ping.
-- **What comes next:** run M0 on real hardware (the biggest unknown is peer-to-peer on Apple TV),
-  then build M1 (lobby polish + Trivia).
+- **What comes next:** see the game lineup in section 1a; wave 1 is milestone M2b.
 - **How you'll work:** your Mac (Sequoia 15.8, Xcode 26.x) is for editing, free compile checks
   (`make build`) and the shared-package unit tests (`make test-core`). No simulators, and it can't
   install onto iOS/tvOS 27 devices directly, so **every run of the apps goes through TestFlight**:
@@ -21,6 +20,62 @@ plus the decisions made while scaffolding and the risks to watch.
 
 > Verified on your Mac (Xcode 26.0.1, Nov 29, 2026): both apps compile and all 24 `RuckusCore`
 > tests pass, with no code changes needed.
+
+## 1a. Game lineup (agreed Nov 30, 2026)
+
+Ruckus Room should work for **family game nights and for adult parties** (friends over, drinks,
+looking for laughs). One switch on the TV picks the content: **Family** or **After Dark** (name
+not final). Every content pack gets a `rating`; After Dark adds cheekier packs on top of the
+family ones. After Dark can be spicy, crude, or raunchy, but **never about infidelity**
+(cheating, exes, who'd hook up with whom in the room): groups are often married couples.
+Drinking rules stay out of the app.
+
+**Later (not scheduled):** a crowd setting or separate pack line for singles / dating couples /
+mixed groups, where relationship prompts are allowed. It may be the same games with packs
+labeled by crowd. Until then, write for married couples.
+
+Names below are working titles. All games are original designs; describe genres generically.
+
+| # | Game | What it is | Wave |
+|---|------|------------|------|
+| 1 | **Trivia** (Classic + Buzzer) | Multiple-choice questions; Buzzer is first-press-answers. | Built (M1) |
+| 2 | **Draw & Guess** | One player draws a word on their phone, everyone else types guesses. | Built (M2) |
+| 3 | **Face Off** | Two players answer the same funny prompt; the room votes for the best. | 1 (M2b) |
+| 4 | **Same Brain** | Everyone answers a prompt ("name a breakfast food"); score for matching the crowd. | 1 (M2b) |
+| 5 | **Who's Most Likely** | A prompt ("who'd survive longest on a desert island?"), everyone secretly votes for a player, the TV reveals the tally. | 1 (M2b) |
+| 6 | **Tap Frenzy** | Mash a big button for 10 s; most taps wins. | 2 (M3) |
+| 7 | **Marble Run** | Tilt your phone to roll your marble through a maze on the TV. | 2 (M3) |
+| 8 | **Dead Stop** | A timer counts up, then hides; stop it as close to 7.00 s as you can. | 2 (M3) |
+| 9 | **Echo** | Repeat a color sequence that grows by one each round; miss and you're out. | 2 (M3) |
+| 10 | **Hair Trigger** | Wait for GO, then tap first; tapping early knocks you out. | 2 (M3) |
+| 11 | **Hot Potato** | Flick your phone to pass the bomb; whoever holds it when it pops loses. | 2 (M3) |
+| 12 | **Head Count** | Animals stream across the TV; count only the kind asked for. | 2 (M3) |
+| 13 | **Party Board** | Roll on your phone, move around a board, random minigame (6–12) after each round. | 2 (M4) |
+| 14 | **Scribble Chain** | Draw a prompt, the next player guesses it, the next draws that guess; watch it drift. Reuses the drawing pad. | 3 (M5) |
+| 15 | **Bluff Stuff** | Everyone writes a fake answer to an obscure question, then picks the real one; score when others fall for your fake. | 3 (M5) |
+| 16 | **Odd One Out** | Everyone sees the same secret place except one player; find them before they work out where you are. | 3 (M5) |
+| 17 | **Murder Mystery** | Secret roles, private clues, discussion, final vote. | 3 (M5) |
+| 18 | **Charades** | The actor's phone shows a secret word; act it out while the room guesses out loud; the actor taps who got it. Teams or free-for-all. | 3 (M5) |
+| 19 | **Wolves & Villagers** (working title) | Classic hidden-role game: secret roles on phones, wolves pick a target at night, everyone discusses and votes by day. TV narrates. | 3 (M5) |
+| 20 | **Farkle** | Push-your-luck dice: roll 6, keep scorers, bank or risk it. Dice on TV, keep/bank/roll on phone. | 4 (M5b) |
+| 21 | **Pass the Chips** | Left/center/right chip-passing dice game; pure luck, quick laughs. (Original name; don't use the "LCR" brand.) | 4 (M5b) |
+| 22 | **Pachisi** | Traditional race board game: roll, move pieces home, land on others to send them back. Generic name only. | 4 (M5b) |
+| 23 | **Dominoes** | Point scoring ("all fives" style: score when open ends total a multiple of 5) plus pips left in opponents' hands; target score chosen by players (100 / 150 / 200 / 250). Tiles in hand on the phone. | 4 (M5b) |
+| 24 | **Bingo** | TV calls numbers, each phone is your card (auto-mark optional); patterns selectable. | 4 (M5b) |
+| 25 | **Crazy Eights** | Match suit or rank, eights wild, first out wins; multi-round with points. Hand on the phone. | 4 (M5b) |
+
+**Players: 2–12** (agreed Nov 30, 2026; today `HostSession.maxPlayers` is 8 with 8 colors).
+Games outside 2–12: Draw & Guess, Face Off, Same Brain, Who's Most Likely, Hot Potato, Bluff Stuff,
+Pass the Chips 3–12; Scribble Chain, Odd One Out, Charades 4–12; Wolves & Villagers 6–12;
+Murder Mystery 4–10; Marble Run, Party Board, Crazy Eights 2–8; Pachisi 2–6; Dominoes 2–4.
+Set these as each game's `minPlayers`/`maxPlayers`; the TV greys out games that don't fit the room.
+With **Debug tools** on (the existing lobby toggle, which also works in TestFlight builds), every
+game is selectable at any player count, including 1. Each game must still start and finish
+without crashing when short-handed (e.g. no voters in Face Off just skips the vote); bots can fill seats.
+
+**Order:** wave 1 (prompt and voting games + the content switch) comes before the minigames
+because it reuses the existing `buttons`/`textInput` layouts and gives the most laughs per
+build. M2b is a new milestone; M3–M6 keep their old numbers so existing references stay valid.
 
 ## 2. Tech choices
 
@@ -201,10 +256,22 @@ Exit: 3+ people play a full Trivia round on real devices; a phone locked mid-que
 
 Exit: drawing appears on TV with no visible lag on peer-to-peer.
 
+### M2b: Party games, wave 1 (next)
+- [ ] Content rating switch: `rating` field on every pack (`family` default, `afterDark`), a Family / After Dark picker on the TV setup screen and the leader's phone, and existing trivia/word packs tagged `family`. Recently used prompts are avoided across launches, like trivia.
+- [ ] Prompt packs in `Content/prompts/` (Face Off and Who's Most Likely) and `Content/samebrain/`, each with family and After Dark packs. After Dark may be spicy or crude but never about infidelity (see section 1a).
+- [ ] `vote` layout (pick one of N options or players, optional "can't vote for yourself"); reused by M5.
+- [ ] **Face Off**: pair players, both answer on phones (`textInput`), TV shows the two answers anonymously, everyone else votes, reveal authors and score by share of votes. Odd player counts: one player answers twice or a bot fills in.
+- [ ] **Same Brain**: everyone answers, `GuessMatcher` groups matching answers, score = size of your group; TV shows the groups.
+- [ ] **Who's Most Likely**: secret vote for a player, TV reveals the tally; points for voting with the majority (no points for "winning" a prompt).
+- [ ] Raise the room to 12 players: 4 more `PlayerColor`s (with distinct shapes for colorblind players), lobby/standings layouts that fit 12, and a peer-to-peer check with as many phones as we can borrow. `PlayerColor` additions are a protocol change: add cases so older phones still decode (or bump the protocol version).
+- [ ] Bots answer and vote so 6–12 player games can be tested alone.
+
+Exit: a full round of each game with 3+ phones, in both content modes.
+
 ### M3: Fast minigames
 - [ ] UDP fast channel: host opens a UDP `NWListener` and sends its port in `welcome` (simpler than a second Bonjour service); phone sends `motion` at 30–60 Hz, latest-value-wins by `seq`. Binary encoding only if JSON shows up in profiling.
 - [ ] `bigButton` + `tilt` layouts, Core Motion on the phone, haptics.
-- [ ] 3–4 minigames: tap race, tilt marble maze, stop-the-timer, memory sequence.
+- [ ] Seven minigames (section 1a): Tap Frenzy, Marble Run, Dead Stop, Echo, Hair Trigger, Hot Potato, Head Count. Start with the first four; each is also a Party Board minigame.
 - [ ] Judge reaction games with offset-corrected timestamps (already unit-tested in `ClockSyncTests`).
 
 Exit: minigames feel instant on the target devices; reaction winner is correct with a deliberately slow phone.
@@ -213,8 +280,15 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 - [ ] Board scene (SpriteKit), dice roll from phone, spaces with events, coins/stars, random minigame after each round, winner screen.
 - [ ] Board layouts as JSON in `Content/boards/`.
 
-### M5: Murder mystery
+### M5: Party games, wave 3 + murder mystery
+- [ ] **Charades** (`secretCard` for the actor, "Got it" picks the guesser) and **Wolves & Villagers** (`secretCard` + night-action `vote` + day `vote`, TV narrates). Both reuse the murder-mystery layouts.
+- [ ] **Scribble Chain** (drawing pad + `textInput`, chained per player), **Bluff Stuff** (`textInput` + `vote`, needs an obscure-facts content pack), **Odd One Out** (`secretCard` + `vote`, places pack).
 - [ ] `secretCard` + `vote` layouts, scenario JSON schema (roles, clues per round, solution), discussion timer, final accusation and reveal.
+
+### M5b: Classic games (public domain)
+- [ ] Shared pieces: dice roller on the TV (rolls decided by the host's seeded RNG), a `hand` layout (cards or domino tiles on the phone, tap to play, playable ones highlighted), a host-side card deck/shuffler, and an end-of-round score sheet with a target score the players pick.
+- [ ] Farkle, Pass the Chips, Bingo, Crazy Eights, Dominoes, Pachisi (Pachisi reuses the M4 board scene).
+- [ ] Rules: use traditional, public-domain games only, under generic names with our own art. Never use brand names (e.g. LCR, Parcheesi, Uno, Yahtzee). No poker or other simulated gambling (it would raise the whole app to 17+).
 
 ### M6: Online mode + browser controller
 - [ ] `relay/`: Cloudflare Worker + one Durable Object per room, 4-letter codes, forwards envelopes only.
