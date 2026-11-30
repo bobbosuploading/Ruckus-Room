@@ -91,12 +91,14 @@ final class RoomDirector {
         packs = triviaFolder.map(TriviaPack.loadAll(from:)) ?? []
         if packs.isEmpty { contentProblem = "No trivia questions found in the app." }
         topics = TriviaPack.topics(in: packs)
-        if let saved = topic, !topics.contains(saved) { topic = nil }
 
         let wordsFolder = Bundle.main.resourceURL?.appendingPathComponent("Content/words")
         wordPacks = wordsFolder.map(WordPack.loadAll(from:)) ?? []
         if wordPacks.isEmpty { wordsProblem = "No drawing words found in the app." }
         wordTopics = WordPack.topics(in: wordPacks)
+
+        // Forget a saved topic whose pack is gone (needs every stored property set first).
+        if let saved = topic, !topics.contains(saved) { topic = nil }
         if let saved = wordTopic, !wordTopics.contains(saved) { wordTopic = nil }
 
         // Installed before listening starts, so the first phone already gets the right screen.

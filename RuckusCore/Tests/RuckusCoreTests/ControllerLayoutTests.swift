@@ -43,7 +43,7 @@ struct ControllerLayoutTests {
 
     @Test func drawingFieldsAreOptional() throws {
         // Layouts from an older TV, without the drawing fields.
-        let pad = try JSONDecoder().decode(ControllerLayout.self, from: Data(#"{"id":"x","kind":"drawCanvas","palette":["#000000"]}"#.utf8))
+        let pad = try JSONDecoder().decode(ControllerLayout.self, from: Data(##"{"id":"x","kind":"drawCanvas","palette":["#000000"]}"##.utf8))
         #expect(pad.content == .drawCanvas(.init(palette: ["#000000"])))
         let text = try JSONDecoder().decode(ControllerLayout.self, from: Data(#"{"id":"x","kind":"textInput","prompt":"Guess","maxLength":40}"#.utf8))
         #expect(text.content == .textInput(.init(prompt: "Guess")))
