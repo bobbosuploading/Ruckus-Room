@@ -16,6 +16,9 @@ public protocol PausableGame: PartyGame {
     /// Label for the pause menu's skip button ("Skip question", "Skip turn"); nil when
     /// there's nothing to skip right now.
     var skipLabel: String? { get }
+    /// Seconds left on the clock players are racing right now (answering, buzzing in,
+    /// drawing), or nil between rounds. The TV ticks over the last few seconds.
+    var countdownTimeLeft: TimeInterval? { get }
     /// "Skip" while waiting for dropped players: they sit out until they reconnect.
     func skipWaiting(now: TimeInterval)
     /// The pause menu's skip button.
@@ -24,6 +27,12 @@ public protocol PausableGame: PartyGame {
 
 extension TriviaGame: PausableGame {
     public var skipLabel: String? { phase == .question ? "Skip question" : nil }
+
+    /// The question clock, or the buzzer's own clock while someone is answering.
+    public var countdownTimeLeft: TimeInterval? {
+        guard phase == .question else { return nil }
+        return buzzerTimeLeft ?? questionTimeLeft
+    }
 
     public func skip(now: TimeInterval) {
         skipQuestion(now: now)

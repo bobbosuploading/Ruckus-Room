@@ -45,8 +45,13 @@ struct RoomView: View {
         // If tvOS suspended the app (empty room, screen saver, sleep), listening may have
         // failed: start again on wake so phones can find the TV without quitting the app.
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await director.session.resume() } }
+            if phase == .active {
+                Task { await director.session.resume() }
+                director.updateMusic()
+            }
         }
+        // Lobby music starts with the app (later changes follow the screen).
+        .onAppear { director.updateMusic() }
     }
 
     private var exitAction: (() -> Void)? {

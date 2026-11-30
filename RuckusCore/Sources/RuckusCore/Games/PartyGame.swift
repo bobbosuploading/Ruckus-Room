@@ -27,6 +27,9 @@ public enum GameSound: Sendable, Equatable {
     case wrong
     case timeUp
     case gameOver
+    /// A clock tick over a timer's last few seconds (the TV decides when, from
+    /// `PausableGame.countdownTimeLeft`).
+    case countdown(secondsLeft: Int)
 }
 
 /// What a game can do to the room. The TV implements it on top of `HostSession`; tests use a fake.

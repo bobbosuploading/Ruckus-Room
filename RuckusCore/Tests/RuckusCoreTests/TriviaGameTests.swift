@@ -228,6 +228,22 @@ struct TriviaGameTests {
         #expect(game.phase == .question)
     }
 
+    @Test func countdownFollowsTheQuestionThenTheBuzzerClock() {
+        let game = makeGame(.buzzIn)
+        game.start(now: 1000)
+        #expect(game.countdownTimeLeft == nil, "No countdown during the intro")
+        game.tick(now: 1005)
+        game.tick(now: 1010)
+        #expect(game.countdownTimeLeft == 15)
+        press(game, "Ada", .tap, at: 1010)
+        game.tick(now: 1010.2)
+        game.tick(now: 1013)
+        #expect(game.countdownTimeLeft.map { abs($0 - 5.2) < 0.001 } == true, "The buzzer's 8 s")
+        press(game, "Ada", .button(id: "answer-1"), at: 1014)
+        #expect(game.phase == .reveal)
+        #expect(game.countdownTimeLeft == nil)
+    }
+
     @Test func pointsScale() {
         #expect(TriviaGame.points(elapsed: 0, limit: 20) == 1000)
         #expect(TriviaGame.points(elapsed: 20, limit: 20) == 500)

@@ -251,28 +251,63 @@ private struct DrawPadView: View {
         }
     }
 
+    /// Colors on one row and pen sizes on the next. The swatches shrink to fit the screen:
+    /// on one fixed-size row (9 colors + 3 sizes) the row was wider than an iPhone, so the
+    /// first swatch (black) hung off the left edge and couldn't be tapped again.
     private var palette: some View {
-        HStack(spacing: 8) {
-            ForEach(pad.palette, id: \.self) { hex in
-                Circle()
-                    .fill(Color(hex: hex))
-                    .frame(width: 30, height: 30)
-                    .overlay(Circle().stroke(.secondary.opacity(0.5), lineWidth: 1))
-                    .overlay(Circle().stroke(RuckusTheme.current.accent, lineWidth: hex == penColor ? 3 : 0).padding(-4))
-                    .scaleEffect(hex == penColor ? 1.15 : 1)
-                    .animation(.spring(response: 0.25, dampingFraction: 0.5), value: penColor)
-                    .onTapGesture { color = hex }
+        VStack(spacing: 10) {
+            HStack(spacing: 6) {
+                ForEach(pad.palette, id: \.self) { hex in
+                    let selected = hex.caseInsensitiveCompare(penColor) == .orderedSame
+                    Button {
+                        color = hex
+                    } label: {
+                        Circle()
+                            .fill(Color(hex: hex))
+                            .overlay(Circle().stroke(.secondary.opacity(0.5), lineWidth: 1))
+                            .overlay(Circle().stroke(RuckusTheme.current.accent, lineWidth: selected ? 3 : 0).padding(-4))
+                            .padding(4)
+                            .aspectRatio(1, contentMode: .fit)
+                            .frame(maxWidth: 40)
+                            .scaleEffect(selected ? 1.12 : 1)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Self.colorName(hex))
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
             }
-            Divider().frame(height: 30)
-            ForEach(Self.widths.indices, id: \.self) { index in
-                Circle()
-                    .fill(Color(hex: penColor))
-                    .frame(width: 8 + CGFloat(index) * 8, height: 8 + CGFloat(index) * 8)
-                    .frame(width: 30, height: 30)
-                    .background(Circle().fill(.quaternary).opacity(index == widthIndex ? 1 : 0))
-                    .onTapGesture { widthIndex = index }
+            .frame(maxWidth: .infinity)
+            .animation(.spring(response: 0.25, dampingFraction: 0.5), value: penColor)
+
+            HStack(spacing: 18) {
+                ForEach(Self.widths.indices, id: \.self) { index in
+                    Button {
+                        widthIndex = index
+                    } label: {
+                        Circle()
+                            .fill(Color(hex: penColor))
+                            .overlay(Circle().stroke(.secondary.opacity(0.5), lineWidth: 1))
+                            .frame(width: 8 + CGFloat(index) * 8, height: 8 + CGFloat(index) * 8)
+                            .frame(width: 40, height: 34)
+                            .background(Capsule().fill(.quaternary).opacity(index == widthIndex ? 1 : 0))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(["Thin pen", "Medium pen", "Thick pen"][index])
+                    .accessibilityAddTraits(index == widthIndex ? .isSelected : [])
+                }
             }
         }
+    }
+
+    private static func colorName(_ hex: String) -> String {
+        let names = [
+            "#1C1C1E": "Black", "#000000": "Black", "#FF3B30": "Red", "#FF9500": "Orange",
+            "#FFCC00": "Yellow", "#34C759": "Green", "#007AFF": "Blue", "#AF52DE": "Purple",
+            "#8E5A2B": "Brown", "#FFFFFF": "White",
+        ]
+        return names[hex.uppercased()] ?? "Color"
     }
 
     private func normalized(_ location: CGPoint, in size: CGSize) -> StrokePoint {
