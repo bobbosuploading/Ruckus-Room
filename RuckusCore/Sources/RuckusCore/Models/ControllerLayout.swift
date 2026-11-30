@@ -87,26 +87,45 @@ public struct ControllerLayout: Codable, Sendable, Equatable, Identifiable {
         }
     }
 
+    /// A text field with a send button. Sends `.text`. The field clears when the layout
+    /// `id` changes, so the host gives each new attempt a new id.
     public struct TextInput: Codable, Sendable, Equatable {
         public var prompt: String
         public var placeholder: String?
         public var maxLength: Int
+        /// Shown large in a monospaced font above the field, e.g. "_ _ _ _ _" for a word's blanks.
+        public var hint: String?
+        /// A line about the last attempt, e.g. "So close!". Added in build 6.
+        public var feedback: String?
 
-        public init(prompt: String, placeholder: String? = nil, maxLength: Int = 40) {
+        public init(prompt: String, placeholder: String? = nil, maxLength: Int = 40, hint: String? = nil, feedback: String? = nil) {
             self.prompt = prompt
             self.placeholder = placeholder
             self.maxLength = maxLength
+            self.hint = hint
+            self.feedback = feedback
         }
     }
 
+    /// A square drawing pad. While a finger moves, the phone sends `.strokes` batches about
+    /// every 30 ms: points normalized 0...1 (x right, y down), widths as a fraction of the
+    /// pad's width. Tapping one of `actions` sends `.button(id:)`; the ids "undo" and "clear"
+    /// also undo the last stroke or clear the pad on the phone.
     public struct DrawCanvas: Codable, Sendable, Equatable {
         public var prompt: String?
         /// Hex colors, e.g. "#FF3B30".
         public var palette: [String]
+        /// Buttons under the pad, e.g. Undo and Clear. Added in build 6.
+        public var actions: [Option]?
+        /// What's already drawn, so a phone that rejoins (or comes back from a pause) picks
+        /// up where it left off. Added in build 6.
+        public var strokes: [Stroke]?
 
-        public init(prompt: String? = nil, palette: [String] = ["#000000"]) {
+        public init(prompt: String? = nil, palette: [String] = ["#000000"], actions: [Option]? = nil, strokes: [Stroke]? = nil) {
             self.prompt = prompt
             self.palette = palette
+            self.actions = actions
+            self.strokes = strokes
         }
     }
 

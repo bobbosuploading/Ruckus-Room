@@ -26,11 +26,24 @@ topic are pooled, so "History 2" can join "History 1". `difficulty` (optional) i
 2 medium, 3 hard; missing means easy. A game prefers the chosen difficulty and fills from
 the nearest one when a topic runs short. `make test-core` validates every pack.
 
-## words/*.json (Milestone 2)
+## words/*.json (drawing game)
 ```json
-{ "id": "starter", "title": "Starter Words", "words": [ { "word": "lighthouse", "difficulty": 1 } ] }
+{
+  "id": "animals-1",
+  "title": "Animals",
+  "topic": "Animals",
+  "words": [
+    { "word": "jellyfish", "difficulty": 2 },
+    { "word": "donut", "difficulty": 1, "alternates": ["doughnut"] }
+  ]
+}
 ```
-`difficulty` 1 (easy) to 3 (hard).
+`topic` works like trivia's (packs with the same topic are pooled; defaults to `title`).
+`difficulty` 1 (easy, simple objects) to 3 (hard, scenes and ideas); missing means easy.
+`alternates` (optional) are other spellings that also count as right. Guesses ignore case,
+accents, spaces and punctuation, and one typo is forgiven in words of 5+ letters, so there's
+no need to list those. Pick things you can draw without writing letters. `make test-core`
+validates every pack (no duplicates, 30 characters max).
 
 ## mysteries/*.json (Milestone 5)
 Schema to be designed in M5. Each scenario will define roles, clues per round, and the solution.

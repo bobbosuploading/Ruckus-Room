@@ -190,11 +190,14 @@ Exit: phone discovers TV, connects, shows live ping; results recorded.
 
 Exit: 3+ people play a full Trivia round on real devices; a phone locked mid-question rejoins with its score.
 
-### M2: Drawing game
-- [ ] `drawCanvas` layout (SwiftUI `Canvas` + drag gesture), normalized points, batched every ~30 ms as `strokes` input.
-- [ ] TV renders strokes live (SpriteKit `SKShapeNode` paths, or a SwiftUI `Canvas` overlay if smoother).
-- [ ] `textInput` layout for guesses.
-- [ ] Rotating drawer, word list from `Content/words/`, guess matching that ignores case/diacritics/whitespace and allows small typos (Levenshtein ≤ 1 for words ≥ 5 letters).
+### M2: Drawing game (built for build 6; needs real-device testing)
+- [x] `drawCanvas` layout: square SwiftUI `Canvas` + drag gesture on the phone, normalized points, batched every ~30 ms as `strokes` input. Palette, three pen sizes, Undo and Clear (sent as `button` inputs, so no protocol change). New optional fields: `actions` (buttons under the pad) and `strokes` (the drawing so far, so a phone back from a pause or rejoin picks up where it left off).
+- [x] TV renders strokes live with a SwiftUI `Canvas` (`StrokeRenderer` in RuckusCore, shared with the phone so both show the same picture, smoothed with quad curves). SpriteKit wasn't needed.
+- [x] `textInput` layout for guesses, with optional `hint` (the word's blanks) and `feedback` ("So close!"). The field stays up between guesses; a new layout id clears it.
+- [x] `DrawingGame` in `RuckusCore/Games/Drawing/`: drawer picks 1 of 3 words (15 s, else the first), 80 s to draw, letters revealed at 50% and 75%, turn rotates through everyone 1–3 times. Guess matching (`GuessMatcher`) ignores case/accents/spaces/punctuation, accepts one typo for words of 5+ letters, and flags near misses as "close". Right guesses score 1000→400 by press time (offset-corrected); the drawer gets 200 per player who gets it. A dropped drawer pauses the game (Skip ends their turn); dropped guessers don't hold anyone up.
+- [x] Word packs in `Content/words/` with topics and difficulty like trivia (Everyday Things, Animals, Food, Places and Nature, Actions and Ideas; 290 words). Setup screen and leader's phone pick words topic, difficulty, and rounds. Recently drawn words are avoided across launches.
+- [x] `RoomDirector` now runs any `PausableGame` (pause menu, results, leader controls shared by trivia and drawing). Bots pick words, scribble, and guess (wrongly, mostly).
+- [ ] Build 6 on devices: run `docs/M2_RESULTS.md`.
 
 Exit: drawing appears on TV with no visible lag on peer-to-peer.
 

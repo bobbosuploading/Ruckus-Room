@@ -13,6 +13,7 @@ struct EnvelopeTests {
         .input(Input(layoutID: "l2", value: .strokes([
             Stroke(id: 1, color: "#000000", width: 4, points: [StrokePoint(x: 0.1, y: 0.2)], isEnd: false),
         ]))),
+        .input(Input(layoutID: "l3", value: .text("lighthouse"))),
         .motion(Motion(x: 0.25, y: -0.5)),
         .haptic(Haptic(style: .success)),
         .ping(Ping(id: 9, hostTime: 100.5, lastRTT: 0.012)),

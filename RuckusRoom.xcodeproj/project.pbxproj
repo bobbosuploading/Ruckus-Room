@@ -15,6 +15,7 @@
 		2F518B37BBDCE4404524EE1A /* BuzzTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A7988102861B89E58EEC0C /* BuzzTest.swift */; };
 		4517A475EC8159C74AD09A9F /* ControllerLayoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68F1567DB723828098D92646 /* ControllerLayoutView.swift */; };
 		461D45C8F5109D37625BD6CD /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09A1D8B43044E9640C3724E3 /* GameView.swift */; };
+		75BCC7E22925CAA6605428CA /* DrawingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D3E59222AAC6DE4EAB36EA2 /* DrawingView.swift */; };
 		8517053966B4CD4833F38E5C /* Content in Resources */ = {isa = PBXBuildFile; fileRef = 6EEC7BC6E77C7A486314E543 /* Content */; };
 		892AC7FE828822435006E368 /* TriviaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C7950925892F0E66DA8E63 /* TriviaView.swift */; };
 		901D3BE6552F62190A76EFFF /* RuckusCore in Frameworks */ = {isa = PBXBuildFile; productRef = 6AF0D4AAFE398DC55A938254 /* RuckusCore */; };
@@ -41,6 +42,7 @@
 		6C2EE8C49E2DDE21C99CA9CA /* TonePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonePlayer.swift; sourceTree = "<group>"; };
 		6EEC7BC6E77C7A486314E543 /* Content */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Content; sourceTree = SOURCE_ROOT; };
 		7DE1910366B69D780B985268 /* RuckusRoomTV.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = RuckusRoomTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8D3E59222AAC6DE4EAB36EA2 /* DrawingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawingView.swift; sourceTree = "<group>"; };
 		9F37C2364970423A0BD17009 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		B3C7950925892F0E66DA8E63 /* TriviaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriviaView.swift; sourceTree = "<group>"; };
 		C0C339F401A9501B80331ADC /* LobbyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LobbyView.swift; sourceTree = "<group>"; };
@@ -103,6 +105,7 @@
 		6841FC71BFF36AD6BB4E9887 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				8D3E59222AAC6DE4EAB36EA2 /* DrawingView.swift */,
 				C0C339F401A9501B80331ADC /* LobbyView.swift */,
 				410B30041309346E44171114 /* RoomView.swift */,
 				E9F16AFCEAE8C918E2EE77E2 /* SetupView.swift */,
@@ -307,6 +310,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2F518B37BBDCE4404524EE1A /* BuzzTest.swift in Sources */,
+				75BCC7E22925CAA6605428CA /* DrawingView.swift in Sources */,
 				D42B5489A5C0F634EA66A5BC /* LobbyView.swift in Sources */,
 				0515D49EE91ACEF034806348 /* RoomDirector.swift in Sources */,
 				D04FC17B83F7E8137D7E8E0B /* RoomView.swift in Sources */,

@@ -12,6 +12,10 @@ struct ControllerLayoutTests {
         .bigButton(.init(label: "TAP!", color: .red)),
         .textInput(.init(prompt: "Your guess", placeholder: "Type here", maxLength: 30)),
         .drawCanvas(.init(prompt: "Draw: lighthouse", palette: ["#000000", "#FF3B30"])),
+        .drawCanvas(.init(prompt: "Draw: cat", palette: ["#000000"], actions: [.init(id: "undo", label: "Undo")], strokes: [
+            Stroke(id: 1, color: "#000000", width: 0.01, points: [StrokePoint(x: 0.5, y: 0.5)], isEnd: true),
+        ])),
+        .textInput(.init(prompt: "What is Ada drawing?", hint: "_ _ _", feedback: "So close!")),
         .tilt(.init(prompt: "Tilt to roll", hz: 60)),
         .vote(.init(prompt: "Who did it?", options: [.init(id: "p1", label: "Ada")])),
         .secretCard(.init(title: "Your role", body: "You are the butler.")),
@@ -35,6 +39,14 @@ struct ControllerLayoutTests {
         // A layout from an older TV, without the field.
         let old = try JSONDecoder().decode(ControllerLayout.self, from: Data(#"{"id":"x","kind":"waiting"}"#.utf8))
         #expect(old.showsScoreboard == nil)
+    }
+
+    @Test func drawingFieldsAreOptional() throws {
+        // Layouts from an older TV, without the drawing fields.
+        let pad = try JSONDecoder().decode(ControllerLayout.self, from: Data(##"{"id":"x","kind":"drawCanvas","palette":["#000000"]}"##.utf8))
+        #expect(pad.content == .drawCanvas(.init(palette: ["#000000"])))
+        let text = try JSONDecoder().decode(ControllerLayout.self, from: Data(#"{"id":"x","kind":"textInput","prompt":"Guess","maxLength":40}"#.utf8))
+        #expect(text.content == .textInput(.init(prompt: "Guess")))
     }
 
     @Test func wireFormatIsFlat() throws {
