@@ -68,6 +68,26 @@ struct SessionTests {
         try await waitUntil { phone.status == .joined }
     }
 
+    @Test func joiningPlayerGetsTheLayoutTheHostChose() async throws {
+        let host = await makeHost()
+        host.layoutForJoiningPlayer = { player in
+            ControllerLayout(content: .bigButton(.init(label: "Buzz!", color: player.color)))
+        }
+        var taps: [PlayerID] = []
+        host.onInput = { envelope, player in
+            if case .input(let input) = envelope.message, input.value == .tap { taps.append(player) }
+        }
+
+        let phone = makePhone("Ada", color: .green)
+        await phone.connect()
+        try await waitUntil { phone.layout != nil }
+        #expect(phone.layout?.content == .bigButton(.init(label: "Buzz!", color: .green)))
+
+        phone.sendInput(.tap)
+        try await waitUntil { !taps.isEmpty }
+        #expect(taps == [try #require(phone.playerID)])
+    }
+
     @Test func secondPlayerIsNotVIP() async throws {
         let host = await makeHost()
         let ada = makePhone("Ada")

@@ -36,6 +36,9 @@ public final class HostSession {
 
     /// Input and motion from joined players, for the active game.
     @ObservationIgnored public var onInput: (@MainActor (Envelope, PlayerID) -> Void)?
+    /// The layout a player gets on joining or rejoining. Nil: a "look at the TV" message.
+    /// The lobby or the running game sets this so late and returning players catch up.
+    @ObservationIgnored public var layoutForJoiningPlayer: (@MainActor (Player) -> ControllerLayout)?
 
     @ObservationIgnored private let transport: any GameTransport
     @ObservationIgnored private var peerToPlayer: [PeerID: PlayerID] = [:]
@@ -250,8 +253,10 @@ public final class HostSession {
         playerToPeer[playerID] = peer
         send(.welcome(Welcome(playerID: playerID, rejoinToken: token, roomName: roomName)), to: playerID)
         broadcastLobby()
-        // Until a game is running, phones just point at the TV.
-        showLayout(ControllerLayout(content: .waiting(.init(message: "You're in! Look at the TV."))), to: playerID)
+        // Until a game or the lobby says otherwise, phones just point at the TV.
+        let layout = players.first(where: { $0.id == playerID }).flatMap { layoutForJoiningPlayer?($0) }
+            ?? ControllerLayout(content: .waiting(.init(message: "You're in! Look at the TV.")))
+        showLayout(layout, to: playerID)
     }
 
     private func handleDisconnect(_ peer: PeerID) {
