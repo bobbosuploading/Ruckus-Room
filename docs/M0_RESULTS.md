@@ -3,16 +3,16 @@
 Fill this in after testing on real hardware. It decides whether peer-to-peer local play
 stays the primary path or the relay moves earlier.
 
-Devices: Apple TV model / tvOS version: ______  iPhone model(s) / iOS version: ______
-Apple TV network: Wi-Fi / Ethernet (circle one). Date: ______
+Devices: Apple TV model ______ / tvOS 27.2.1   iPhone model ______ / iOS 27.2.1
+Apple TV network: **Ethernet**. Date: Nov 29, 2026 (builds 1 and 2).
 
 | # | Scenario | Discovered? | Connected? | Path shown | Ping p50/p95/max, slow ping (ms) | Same, fast ping (ms) | Notes |
 |---|---|---|---|---|---|---|---|
-| 1 | iPhone and TV on same Wi-Fi | | | | | | |
-| 2 | iPhone Wi-Fi on but not joined to any network | | | | | | |
+| 1 | iPhone and TV on same Wi-Fi | Yes | Yes | (not recorded) | ~150 avg, spikes ~200 | < 10 | TV on Ethernet, phone on home Wi-Fi |
+| 2 | iPhone Wi-Fi on but not joined to any network | Yes | Yes | (not recorded; expected peer-to-peer) | ~150 | < 10 | TV on Ethernet, so this also covers scenario 5 |
 | 3 | iPhone on a different Wi-Fi network | | | | | | |
 | 4 | iPhone on cellular only (Wi-Fi on, not joined) | | | | | | |
-| 5 | Apple TV on Ethernet, iPhone not on its network | | | | | | |
+| 5 | Apple TV on Ethernet, iPhone not on its network | Yes | Yes | see #2 | ~150 | < 10 | Same run as #2 |
 | 6 | Lock iPhone 10 s, unlock: auto-rejoins as same player? | | | | | | |
 | 7 | 2+ phones at once, peer-to-peer | | | | | | |
 | 8 | 5 minutes idle: connection still alive? | | | | | | |
@@ -26,6 +26,11 @@ If fast ping is much lower, the phone's Wi-Fi power saving was inflating the slo
 First run (build 1, Nov 29, 2026): connected fine; average ~90 ms, spikes to ~200 ms
 iPhone on home Wi-Fi, Apple TV on Ethernet, so traffic went through the router (scenario 1 path). A router path like this is normally 5–20 ms, which points to iPhone Wi-Fi power saving between the 2 s pings.
 
+**Finding (build 2):** with pings every 2 s, the iPhone's Wi-Fi power saving adds ~150 ms; with
+pings 10×/s the round trip stays under 10 ms, both through the router and without the phone on any
+Wi-Fi network. Fix: 10×/s ping is now the default (build 3), so phones stay awake whenever connected.
+
 Decision:
-- [ ] Peer-to-peer works reliably: keep LocalTransport as primary.
+- [x] Peer-to-peer works reliably: keep LocalTransport as primary. (Still to check: lock/unlock
+  rejoin, 2+ phones, 5 min idle.)
 - [ ] Peer-to-peer is flaky: keep same-Wi-Fi local mode, move RelayTransport (M6) up to after M1.

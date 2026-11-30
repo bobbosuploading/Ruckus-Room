@@ -33,6 +33,19 @@ struct SessionTests {
         }
     }
 
+    @Test func pingsTenTimesASecondByDefault() async throws {
+        let host = await makeHost()
+        #expect(host.isFastPing)
+        #expect(host.pingInterval == .milliseconds(100))
+
+        let phone = makePhone("Ada")
+        await phone.connect()
+        // The phone learns its round trip from the next ping, so this needs two ping cycles.
+        try await waitUntil(timeout: .seconds(2)) { phone.latestRTT != nil }
+        let player = try #require(phone.playerID)
+        #expect(host.rttStats[player] != nil)
+    }
+
     @Test func secondPlayerIsNotVIP() async throws {
         let host = await makeHost()
         let ada = makePhone("Ada")

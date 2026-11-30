@@ -14,7 +14,9 @@ public final class HostSession {
     public static let maxPlayers = 8
     /// How long a disconnected player's slot (and score) is kept.
     public var disconnectGrace: Duration = .seconds(60)
-    public var pingInterval: Duration = .seconds(2)
+    /// 10×/s by default. M0 testing showed an idle iPhone's Wi-Fi naps between sparse pings
+    /// (~150 ms at a 2 s interval vs. <10 ms at 100 ms), so steady traffic keeps input instant.
+    public var pingInterval: Duration = .milliseconds(100)
     /// Round trips above this get logged.
     public static let slowRTT: TimeInterval = 0.080
 
@@ -28,8 +30,8 @@ public final class HostSession {
     public private(set) var rttStats: [PlayerID: RTTStats] = [:]
     /// How each player is connected, e.g. "peer-to-peer (awdl0)" (debug overlay).
     public private(set) var connectionPaths: [PlayerID: String] = [:]
-    /// Debug: ping 10×/s instead of every 2 s, to see whether sparse traffic inflates latency.
-    public private(set) var isFastPing = false
+    /// Ping 10×/s (default). Off = every 2 s, kept as a debug comparison.
+    public private(set) var isFastPing = true
 
     /// Input and motion from joined players, for the active game.
     @ObservationIgnored public var onInput: (@MainActor (Envelope, PlayerID) -> Void)?
@@ -165,7 +167,7 @@ public final class HostSession {
         guard let player = peerToPlayer[peer] else { return } // Must say hello first.
         switch envelope.message {
         case .pong(let pong):
-            var clock = clocks[player] ?? ClockSync()
+            var clock = clocks[player] ?? ClockSync(windowSize: 50) // ~5 s of samples at 10×/s
             clock.record(hostSend: pong.hostTime, peerTime: pong.peerTime, hostReceive: MonotonicClock.now())
             clocks[player] = clock
             if let latest = clock.latestRTT {
