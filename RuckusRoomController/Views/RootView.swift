@@ -3,6 +3,7 @@ import SwiftUI
 
 struct RootView: View {
     @State private var browser = HostBrowser()
+    @Environment(\.scenePhase) private var scenePhase
     @State private var session: ControllerSession?
     @State private var pendingHost: HostBrowser.DiscoveredHost?
 
@@ -23,6 +24,13 @@ struct RootView: View {
             }
         }
         .onAppear { browser.start() }
+        // iOS drops Bonjour and our connection while the app is in the background:
+        // start a fresh search and, if auto-reconnect gave up, rejoin on return.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            browser.restart()
+            session?.retry()
+        }
         .sheet(item: $pendingHost) { host in
             JoinSheet(hostName: host.name, name: $playerName, color: $playerColor) {
                 pendingHost = nil

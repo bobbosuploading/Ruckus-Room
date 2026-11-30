@@ -12,9 +12,12 @@ public final class HostSession {
     }
 
     public static let maxPlayers = 8
-    /// How long a disconnected player's slot (and score) is kept.
-    public var disconnectGrace: Duration = .seconds(60)
-    public var pingInterval: Duration = .seconds(2)
+    /// How long a disconnected player's slot (and score) is kept. Long enough to answer
+    /// a text or take a quick call: iOS drops the connection as soon as the app is left.
+    public var disconnectGrace: Duration = .seconds(5 * 60)
+    /// 10×/s by default. M0 testing showed an idle iPhone's Wi-Fi naps between sparse pings
+    /// (~150 ms at a 2 s interval vs. <10 ms at 100 ms), so steady traffic keeps input instant.
+    public var pingInterval: Duration = .milliseconds(100)
     /// Round trips above this get logged.
     public static let slowRTT: TimeInterval = 0.080
 
@@ -28,11 +31,14 @@ public final class HostSession {
     public private(set) var rttStats: [PlayerID: RTTStats] = [:]
     /// How each player is connected, e.g. "peer-to-peer (awdl0)" (debug overlay).
     public private(set) var connectionPaths: [PlayerID: String] = [:]
-    /// Debug: ping 10×/s instead of every 2 s, to see whether sparse traffic inflates latency.
-    public private(set) var isFastPing = false
+    /// Ping 10×/s (default). Off = every 2 s, kept as a debug comparison.
+    public private(set) var isFastPing = true
 
     /// Input and motion from joined players, for the active game.
     @ObservationIgnored public var onInput: (@MainActor (Envelope, PlayerID) -> Void)?
+    /// The layout a player gets on joining or rejoining. Nil: a "look at the TV" message.
+    /// The lobby or the running game sets this so late and returning players catch up.
+    @ObservationIgnored public var layoutForJoiningPlayer: (@MainActor (Player) -> ControllerLayout)?
 
     @ObservationIgnored private let transport: any GameTransport
     @ObservationIgnored private var peerToPlayer: [PeerID: PlayerID] = [:]
@@ -61,6 +67,22 @@ public final class HostSession {
                 self.handle(event)
             }
         }
+        do {
+            try await transport.start()
+            status = .listening
+            startPinging()
+        } catch {
+            status = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Starts listening again after the transport failed, e.g. tvOS suspended the app
+    /// (screen saver, sleep) and tore down Bonjour. Safe to call any time: does nothing
+    /// unless the session has failed. Players keep their held slots.
+    public func resume() async {
+        guard case .failed = status else { return }
+        status = .starting
+        pingTask?.cancel()
         do {
             try await transport.start()
             status = .listening
@@ -153,7 +175,13 @@ public final class HostSession {
                 print("[HostSession] Protocol error from \(peer): \(error)")
             }
         case .failed(let reason):
+            pingTask?.cancel()
             status = .failed(reason)
+            // Try once on our own; the TV app also calls `resume()` when it becomes active.
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(2))
+                await self?.resume()
+            }
         }
     }
 
@@ -165,7 +193,7 @@ public final class HostSession {
         guard let player = peerToPlayer[peer] else { return } // Must say hello first.
         switch envelope.message {
         case .pong(let pong):
-            var clock = clocks[player] ?? ClockSync()
+            var clock = clocks[player] ?? ClockSync(windowSize: 50) // ~5 s of samples at 10×/s
             clock.record(hostSend: pong.hostTime, peerTime: pong.peerTime, hostReceive: MonotonicClock.now())
             clocks[player] = clock
             if let latest = clock.latestRTT {
@@ -225,8 +253,10 @@ public final class HostSession {
         playerToPeer[playerID] = peer
         send(.welcome(Welcome(playerID: playerID, rejoinToken: token, roomName: roomName)), to: playerID)
         broadcastLobby()
-        // Until a game is running, phones just point at the TV.
-        showLayout(ControllerLayout(content: .waiting(.init(message: "You're in! Look at the TV."))), to: playerID)
+        // Until a game or the lobby says otherwise, phones just point at the TV.
+        let layout = players.first(where: { $0.id == playerID }).flatMap { layoutForJoiningPlayer?($0) }
+            ?? ControllerLayout(content: .waiting(.init(message: "You're in! Look at the TV.")))
+        showLayout(layout, to: playerID)
     }
 
     private func handleDisconnect(_ peer: PeerID) {

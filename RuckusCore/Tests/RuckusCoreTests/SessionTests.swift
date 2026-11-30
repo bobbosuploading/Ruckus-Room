@@ -33,6 +33,61 @@ struct SessionTests {
         }
     }
 
+    @Test func pingsTenTimesASecondByDefault() async throws {
+        let host = await makeHost()
+        #expect(host.isFastPing)
+        #expect(host.pingInterval == .milliseconds(100))
+
+        let phone = makePhone("Ada")
+        await phone.connect()
+        // The phone learns its round trip from the next ping, so this needs two ping cycles.
+        try await waitUntil(timeout: .seconds(2)) { phone.latestRTT != nil }
+        let player = try #require(phone.playerID)
+        #expect(host.rttStats[player] != nil)
+    }
+
+    @Test func resumesListeningAfterTransportFailure() async throws {
+        let transport = hub.makeHost()
+        let host = HostSession(transport: transport, roomName: "Test Room")
+        await host.start()
+        #expect(host.status == .listening)
+
+        transport.simulateFailure("Suspended")
+        try await waitUntil { host.status == .failed("Suspended") }
+
+        await host.resume()
+        #expect(host.status == .listening)
+        #expect(transport.startCount == 2)
+
+        // Calling it again while healthy does nothing.
+        await host.resume()
+        #expect(transport.startCount == 2)
+
+        let phone = makePhone("Ada")
+        await phone.connect()
+        try await waitUntil { phone.status == .joined }
+    }
+
+    @Test func joiningPlayerGetsTheLayoutTheHostChose() async throws {
+        let host = await makeHost()
+        host.layoutForJoiningPlayer = { player in
+            ControllerLayout(content: .bigButton(.init(label: "Buzz!", color: player.color)))
+        }
+        var taps: [PlayerID] = []
+        host.onInput = { envelope, player in
+            if case .input(let input) = envelope.message, input.value == .tap { taps.append(player) }
+        }
+
+        let phone = makePhone("Ada", color: .green)
+        await phone.connect()
+        try await waitUntil { phone.layout != nil }
+        #expect(phone.layout?.content == .bigButton(.init(label: "Buzz!", color: .green)))
+
+        phone.sendInput(.tap)
+        try await waitUntil { !taps.isEmpty }
+        #expect(taps == [try #require(phone.playerID)])
+    }
+
     @Test func secondPlayerIsNotVIP() async throws {
         let host = await makeHost()
         let ada = makePhone("Ada")

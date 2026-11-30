@@ -1,10 +1,13 @@
 import RuckusCore
 import SwiftUI
+import UIKit
 
 /// M0/M1 lobby: shows who's joined and (optionally) everyone's ping.
 struct LobbyView: View {
     let session: HostSession
+    let buzzTest: BuzzTest
     @State private var showsPingOverlay = true
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -21,9 +24,16 @@ struct LobbyView: View {
                 } else {
                     HStack(spacing: 32) {
                         ForEach(session.players) { player in
-                            PlayerTile(player: player)
+                            PlayerTile(
+                                player: player,
+                                buzz: buzzTest.lastBuzz[player.id],
+                                isFlashing: buzzTest.flashing.contains(player.id)
+                            )
                         }
                     }
+                    Text("Press Buzz! on your phone to test.")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
                 }
 
                 HStack(spacing: 40) {
@@ -44,6 +54,16 @@ struct LobbyView: View {
         }
         // Play/Pause on the Siri Remote also toggles the debug overlay.
         .onPlayPauseCommand { showsPingOverlay.toggle() }
+        // No screen saver or sleep while anyone is in the room (or being held for a rejoin):
+        // sleeping suspends the app and drops every phone.
+        .onChange(of: session.players.isEmpty, initial: true) { _, isEmpty in
+            UIApplication.shared.isIdleTimerDisabled = !isEmpty
+        }
+        // If tvOS suspended the app (empty room, screen saver, sleep), listening may have
+        // failed: start again on wake so phones can find the TV without quitting the app.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await session.resume() } }
+        }
     }
 
     @ViewBuilder private var statusLine: some View {
@@ -62,6 +82,8 @@ struct LobbyView: View {
 
 private struct PlayerTile: View {
     let player: Player
+    var buzz: BuzzTest.Buzz?
+    var isFlashing = false
 
     var body: some View {
         VStack(spacing: 12) {
@@ -74,7 +96,16 @@ private struct PlayerTile: View {
                         .foregroundStyle(.white)
                 }
                 .opacity(player.isConnected ? 1 : 0.35)
+                .scaleEffect(isFlashing ? 1.18 : 1)
+                .shadow(color: player.color.color.opacity(isFlashing ? 0.9 : 0), radius: isFlashing ? 40 : 0)
+                .animation(.easeOut(duration: 0.15), value: isFlashing)
             Text(player.name).font(.headline)
+            if let buzz {
+                Text(buzzLabel(buzz))
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(isFlashing ? .primary : .secondary)
+            }
             if player.isVIP {
                 Text("VIP").font(.caption).foregroundStyle(.yellow)
             }
@@ -82,6 +113,11 @@ private struct PlayerTile: View {
                 Text("Reconnecting…").font(.caption).foregroundStyle(.secondary)
             }
         }
+    }
+
+    private func buzzLabel(_ buzz: BuzzTest.Buzz) -> String {
+        guard let latency = buzz.latency else { return "Buzz! ×\(buzz.count)" }
+        return "Buzz: \(Int((latency * 1000).rounded())) ms ×\(buzz.count)"
     }
 }
 

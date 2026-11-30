@@ -22,11 +22,18 @@ public final class HostBrowser {
     public private(set) var problem: String?
 
     @ObservationIgnored private var browser: NWBrowser?
+    @ObservationIgnored private var restartTask: Task<Void, Never>?
+    /// Failures in a row; reset when browsing works again.
+    @ObservationIgnored private var consecutiveFailures = 0
+    /// Retries this many times silently before showing the problem.
+    static let silentRetries = 3
 
     public init() {}
 
     public func start() {
         guard browser == nil else { return }
+        restartTask?.cancel()
+        restartTask = nil
         let parameters = NWParameters()
         parameters.includePeerToPeer = true
         let browser = NWBrowser(for: .bonjour(type: RuckusService.tcpType, domain: nil), using: parameters)
@@ -43,17 +50,8 @@ public final class HostBrowser {
             }
         }
         browser.stateUpdateHandler = { [weak self] state in
-            let problem: String?
-            switch state {
-            case .failed(let error):
-                problem = "Couldn't search for TVs: \(error.localizedDescription)"
-            case .waiting:
-                problem = "Can't search for TVs. Check that Local Network access is on in Settings > Privacy > Local Network."
-            default:
-                problem = nil
-            }
             MainActor.assumeIsolated {
-                self?.problem = problem
+                self?.handle(state)
             }
         }
         browser.start(queue: .main)
@@ -61,9 +59,48 @@ public final class HostBrowser {
     }
 
     public func stop() {
+        restartTask?.cancel()
+        restartTask = nil
         browser?.cancel()
         browser = nil
         hosts = []
+    }
+
+    /// Starts a fresh browser. Call when the app returns to the foreground: iOS tears down
+    /// Bonjour while the app is suspended, and the old browser fails with DefunctConnection.
+    public func restart() {
+        browser?.cancel()
+        browser = nil
+        consecutiveFailures = 0
+        start()
+    }
+
+    private func handle(_ state: NWBrowser.State) {
+        switch state {
+        case .ready:
+            consecutiveFailures = 0
+            problem = nil
+        case .failed(let error):
+            // A failed NWBrowser never recovers; replace it after a short backoff
+            // (1 s, 2 s, 4 s, then every 8 s). Keep the last results listed meanwhile.
+            browser?.cancel()
+            browser = nil
+            consecutiveFailures += 1
+            if consecutiveFailures > Self.silentRetries {
+                problem = "Couldn't search for TVs: \(error.localizedDescription)"
+            }
+            let delay = Duration.seconds(1 << min(consecutiveFailures - 1, 3))
+            restartTask?.cancel()
+            restartTask = Task { [weak self] in
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled else { return }
+                self?.start()
+            }
+        case .waiting:
+            problem = "Can't search for TVs. Check that Local Network access is on in Settings > Privacy > Local Network."
+        default:
+            break
+        }
     }
 }
 #endif

@@ -55,7 +55,13 @@ struct GameView: View {
                 ProgressView()
             }
         case .disconnected(let reason):
-            ContentUnavailableView("Disconnected", systemImage: "wifi.slash", description: Text(reason ?? "Lost the connection to the TV."))
+            ContentUnavailableView {
+                Label("Disconnected", systemImage: "wifi.slash")
+            } description: {
+                Text(reason ?? "Lost the connection to the TV.")
+            } actions: {
+                Button("Try again") { session.retry() }
+            }
         case .kicked(let message):
             ContentUnavailableView("Removed from game", systemImage: "person.fill.xmark", description: Text(message))
         case .updateRequired:

@@ -71,7 +71,19 @@ public final class LoopbackHostTransport: GameTransport, @unchecked Sendable {
         self.continuation = continuation
     }
 
-    public func start() async throws {}
+    private let lock = NSLock()
+    private var _startCount = 0
+    /// How many times `start()` was called (tests check restarts).
+    public var startCount: Int { lock.withLock { _startCount } }
+
+    public func start() async throws {
+        lock.withLock { _startCount += 1 }
+    }
+
+    /// Simulates the listener failing, e.g. tvOS suspending the app.
+    public func simulateFailure(_ reason: String = "Simulated failure") {
+        continuation.yield(.failed(reason))
+    }
 
     public func send(_ envelope: Envelope, to peer: PeerID?) {
         guard let hub, let copy = wireCopy(envelope) else { return }
