@@ -22,3 +22,4 @@ the room: **Add bot** in the lobby).
 | 15 | Menu button in a game opens the pause menu; End game returns to the lobby | |
 
 Notes:
+- Build 4 (Nov 30): 1, 2, 5, 6, 7, 11, 12, 13 passed. 3: no ready-ups seen. 4/15: the pause menu came up but the remote couldn't move in it; leader wants to run the menus from their phone. 8: the game carried on when a phone locked (TV never noticed). 9: blocked by 8. 10: rejoined, score unclear. 14: works, but sounds too much like an old video game. All addressed in build 5.

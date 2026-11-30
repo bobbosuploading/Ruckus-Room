@@ -184,7 +184,9 @@ Exit: phone discovers TV, connects, shows live ping; results recorded.
 - [x] **Bot players:** `CompositeHostTransport` merges `LocalHostTransport` with a `LoopbackHub`; "Add bot" in the lobby and setup screens.
 - [x] Persist rejoin token in `UserDefaults` (so a full app relaunch also rejoins), keyed by host name.
 - [x] Haptic on correct/wrong. Synthesized sounds on the TV (per-color buzz, lock-in, correct, wrong, time up, game over).
-- [ ] Real devices (build 4): run `docs/M1_RESULTS.md`.
+- [x] Build 4 on devices (Nov 30): most checks passed. Fixed for build 5: a locked phone wasn't noticed (TV now drops a phone after 3 s of silence), the remote couldn't move in the pause menu, the leader couldn't run things from their phone, and the sounds were too retro.
+- [ ] Build 5 on devices: re-run checks 3, 4, 8, 9, 10, 14, 15 in `docs/M1_RESULTS.md`.
+- [ ] Next: themed trivia packs (national parks, history, movies…) and a pack picker on the setup screen.
 
 Exit: 3+ people play a full Trivia round on real devices; a phone locked mid-question rejoins with its score.
 
