@@ -1,5 +1,6 @@
 import RuckusCore
 import SwiftUI
+import UIKit
 
 /// M0/M1 lobby: shows who's joined and (optionally) everyone's ping.
 struct LobbyView: View {
@@ -44,6 +45,11 @@ struct LobbyView: View {
         }
         // Play/Pause on the Siri Remote also toggles the debug overlay.
         .onPlayPauseCommand { showsPingOverlay.toggle() }
+        // No screen saver or sleep while anyone is in the room (or being held for a rejoin):
+        // sleeping suspends the app and drops every phone.
+        .onChange(of: session.players.isEmpty, initial: true) { _, isEmpty in
+            UIApplication.shared.isIdleTimerDisabled = !isEmpty
+        }
     }
 
     @ViewBuilder private var statusLine: some View {

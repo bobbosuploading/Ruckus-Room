@@ -24,9 +24,12 @@ struct RootView: View {
             }
         }
         .onAppear { browser.start() }
-        // iOS drops Bonjour while the app is in the background; start a fresh search on return.
+        // iOS drops Bonjour and our connection while the app is in the background:
+        // start a fresh search and, if auto-reconnect gave up, rejoin on return.
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { browser.restart() }
+            guard phase == .active else { return }
+            browser.restart()
+            session?.retry()
         }
         .sheet(item: $pendingHost) { host in
             JoinSheet(hostName: host.name, name: $playerName, color: $playerColor) {

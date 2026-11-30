@@ -87,6 +87,15 @@ public final class ControllerSession {
         }
     }
 
+    /// Tries again after auto-reconnect gave up, e.g. when the app returns to the foreground
+    /// or the player taps "Try again". Rejoins as the same player while the TV still holds the slot.
+    public func retry() {
+        guard case .disconnected = status else { return }
+        reconnectTask?.cancel()
+        reconnectAttempts = 0
+        Task { await connect() }
+    }
+
     public func leave() {
         leftOnPurpose = true
         reconnectTask?.cancel()

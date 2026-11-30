@@ -134,7 +134,8 @@ Every message uses one envelope:
 
 ### Reconnects
 - The phone stores its `rejoinToken`. If the connection drops (screen locks, app switches), it auto-reconnects and resumes as the same player with the same score.
-- The host keeps a disconnected player's slot for 60 seconds before removing them.
+- The host keeps a disconnected player's slot for 5 minutes before removing them (long enough for a text or quick call).
+- The TV keeps its screen awake (no screen saver or sleep) while anyone is in the room.
 - The controller keeps the screen awake (`isIdleTimerDisabled`) while in a game.
 
 ## 6. Join flow (iPhone app)

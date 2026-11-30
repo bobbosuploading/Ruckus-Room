@@ -12,8 +12,9 @@ public final class HostSession {
     }
 
     public static let maxPlayers = 8
-    /// How long a disconnected player's slot (and score) is kept.
-    public var disconnectGrace: Duration = .seconds(60)
+    /// How long a disconnected player's slot (and score) is kept. Long enough to answer
+    /// a text or take a quick call: iOS drops the connection as soon as the app is left.
+    public var disconnectGrace: Duration = .seconds(5 * 60)
     /// 10×/s by default. M0 testing showed an idle iPhone's Wi-Fi naps between sparse pings
     /// (~150 ms at a 2 s interval vs. <10 ms at 100 ms), so steady traffic keeps input instant.
     public var pingInterval: Duration = .milliseconds(100)
