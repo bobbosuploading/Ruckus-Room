@@ -15,6 +15,10 @@ Game types, in planned order:
 4. Board mode: dice, spaces, and a minigame between rounds
 5. Murder mystery: secret roles, private clues, voting
 
+The full agreed lineup (17 games, including prompt-and-vote party games) and its build order
+are in `docs/PLAN.md` section 1a. A Family / After Dark content switch serves both family
+nights and adult parties.
+
 ## 2. Priorities (in this order)
 
 1. **Native iPhone controller with a fast, reliable connection.** Fast-paced minigames should feel instant.

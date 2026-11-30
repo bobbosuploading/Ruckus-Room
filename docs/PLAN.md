@@ -11,8 +11,7 @@ plus the decisions made while scaffolding and the risks to watch.
   model, a Network.framework transport with Bonjour and peer-to-peer enabled, an in-memory
   loopback transport, and host/controller sessions with join, VIP, rejoin tokens, auto-reconnect,
   and ping. The TV shows a lobby with a ping overlay; the phone finds TVs, joins, and shows its ping.
-- **What comes next:** run M0 on real hardware (the biggest unknown is peer-to-peer on Apple TV),
-  then build M1 (lobby polish + Trivia).
+- **What comes next:** see the game lineup in section 1a; wave 1 is milestone M2b.
 - **How you'll work:** your Mac (Sequoia 15.8, Xcode 26.x) is for editing, free compile checks
   (`make build`) and the shared-package unit tests (`make test-core`). No simulators, and it can't
   install onto iOS/tvOS 27 devices directly, so **every run of the apps goes through TestFlight**:
@@ -21,6 +20,40 @@ plus the decisions made while scaffolding and the risks to watch.
 
 > Verified on your Mac (Xcode 26.0.1, Nov 29, 2026): both apps compile and all 24 `RuckusCore`
 > tests pass, with no code changes needed.
+
+## 1a. Game lineup (agreed Nov 30, 2026)
+
+Ruckus Room should work for **family game nights and for adult parties** (friends over, drinks,
+looking for laughs). One switch on the TV picks the content: **Family** or **After Dark** (name
+not final). Every content pack gets a `rating`; After Dark adds cheekier packs on top of the
+family ones. Even in After Dark, **keep awkward relationship prompts to a minimum** (exes,
+cheating, who'd date whom): groups are often married couples. Drinking rules stay out of the app.
+
+Names below are working titles. All games are original designs; describe genres generically.
+
+| # | Game | What it is | Wave |
+|---|------|------------|------|
+| 1 | **Trivia** (Classic + Buzzer) | Multiple-choice questions; Buzzer is first-press-answers. | Built (M1) |
+| 2 | **Draw & Guess** | One player draws a word on their phone, everyone else types guesses. | Built (M2) |
+| 3 | **Face Off** | Two players answer the same funny prompt; the room votes for the best. | 1 (M2b) |
+| 4 | **Same Brain** | Everyone answers a prompt ("name a breakfast food"); score for matching the crowd. | 1 (M2b) |
+| 5 | **Who's Most Likely** | A prompt ("who'd survive longest on a desert island?"), everyone secretly votes for a player, the TV reveals the tally. | 1 (M2b) |
+| 6 | **Tap Frenzy** | Mash a big button for 10 s; most taps wins. | 2 (M3) |
+| 7 | **Marble Run** | Tilt your phone to roll your marble through a maze on the TV. | 2 (M3) |
+| 8 | **Dead Stop** | A timer counts up, then hides; stop it as close to 7.00 s as you can. | 2 (M3) |
+| 9 | **Echo** | Repeat a color sequence that grows by one each round; miss and you're out. | 2 (M3) |
+| 10 | **Hair Trigger** | Wait for GO, then tap first; tapping early knocks you out. | 2 (M3) |
+| 11 | **Hot Potato** | Flick your phone to pass the bomb; whoever holds it when it pops loses. | 2 (M3) |
+| 12 | **Head Count** | Animals stream across the TV; count only the kind asked for. | 2 (M3) |
+| 13 | **Party Board** | Roll on your phone, move around a board, random minigame (6–12) after each round. | 2 (M4) |
+| 14 | **Scribble Chain** | Draw a prompt, the next player guesses it, the next draws that guess; watch it drift. Reuses the drawing pad. | 3 (M5) |
+| 15 | **Bluff Stuff** | Everyone writes a fake answer to an obscure question, then picks the real one; score when others fall for your fake. | 3 (M5) |
+| 16 | **Odd One Out** | Everyone sees the same secret place except one player; find them before they work out where you are. | 3 (M5) |
+| 17 | **Murder Mystery** | Secret roles, private clues, discussion, final vote. | 3 (M5) |
+
+**Order:** wave 1 (prompt and voting games + the content switch) comes before the minigames
+because it reuses the existing `buttons`/`textInput` layouts and gives the most laughs per
+build. M2b is a new milestone; M3–M6 keep their old numbers so existing references stay valid.
 
 ## 2. Tech choices
 
@@ -201,10 +234,21 @@ Exit: 3+ people play a full Trivia round on real devices; a phone locked mid-que
 
 Exit: drawing appears on TV with no visible lag on peer-to-peer.
 
+### M2b: Party games, wave 1 (next)
+- [ ] Content rating switch: `rating` field on every pack (`family` default, `afterDark`), a Family / After Dark picker on the TV setup screen and the leader's phone, and existing trivia/word packs tagged `family`. Recently used prompts are avoided across launches, like trivia.
+- [ ] Prompt packs in `Content/prompts/` (Face Off and Who's Most Likely) and `Content/samebrain/`, each with family and After Dark packs. Avoid awkward relationship prompts (see section 1a).
+- [ ] `vote` layout (pick one of N options or players, optional "can't vote for yourself"); reused by M5.
+- [ ] **Face Off**: pair players, both answer on phones (`textInput`), TV shows the two answers anonymously, everyone else votes, reveal authors and score by share of votes. Odd player counts: one player answers twice or a bot fills in.
+- [ ] **Same Brain**: everyone answers, `GuessMatcher` groups matching answers, score = size of your group; TV shows the groups.
+- [ ] **Who's Most Likely**: secret vote for a player, TV reveals the tally; points for voting with the majority (no points for "winning" a prompt).
+- [ ] Bots answer and vote so 6–8 player games can be tested alone.
+
+Exit: a full round of each game with 3+ phones, in both content modes.
+
 ### M3: Fast minigames
 - [ ] UDP fast channel: host opens a UDP `NWListener` and sends its port in `welcome` (simpler than a second Bonjour service); phone sends `motion` at 30–60 Hz, latest-value-wins by `seq`. Binary encoding only if JSON shows up in profiling.
 - [ ] `bigButton` + `tilt` layouts, Core Motion on the phone, haptics.
-- [ ] 3–4 minigames: tap race, tilt marble maze, stop-the-timer, memory sequence.
+- [ ] Seven minigames (section 1a): Tap Frenzy, Marble Run, Dead Stop, Echo, Hair Trigger, Hot Potato, Head Count. Start with the first four; each is also a Party Board minigame.
 - [ ] Judge reaction games with offset-corrected timestamps (already unit-tested in `ClockSyncTests`).
 
 Exit: minigames feel instant on the target devices; reaction winner is correct with a deliberately slow phone.
@@ -213,7 +257,8 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 - [ ] Board scene (SpriteKit), dice roll from phone, spaces with events, coins/stars, random minigame after each round, winner screen.
 - [ ] Board layouts as JSON in `Content/boards/`.
 
-### M5: Murder mystery
+### M5: Party games, wave 3 + murder mystery
+- [ ] **Scribble Chain** (drawing pad + `textInput`, chained per player), **Bluff Stuff** (`textInput` + `vote`, needs an obscure-facts content pack), **Odd One Out** (`secretCard` + `vote`, places pack).
 - [ ] `secretCard` + `vote` layouts, scenario JSON schema (roles, clues per round, solution), discussion timer, final accusation and reveal.
 
 ### M6: Online mode + browser controller
