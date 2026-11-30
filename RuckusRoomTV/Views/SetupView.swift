@@ -7,29 +7,36 @@ struct SetupView: View {
     let info: GameInfo
 
     var body: some View {
+        let theme = RuckusTheme.current
         VStack(spacing: 48) {
-            Text(info.name)
-                .font(.system(size: 96, weight: .black, design: .rounded))
+            RuckusTitle(info.name, size: 110)
+                .popIn()
             Text(info.tagline)
-                .font(.title2)
-                .foregroundStyle(.secondary)
+                .font(.ruckus(36, weight: .semibold))
+                .foregroundStyle(theme.inkSecondary)
+                .multilineTextAlignment(.center)
 
-            HStack(spacing: 40) {
+            HStack(spacing: 44) {
                 ForEach(director.session.players) { player in
+                    let ready = player.isReady || player.isVIP
                     VStack(spacing: 12) {
-                        PlayerAvatar(player: player, size: 120)
+                        PlayerAvatar(player: player, size: 124, glowing: ready)
                             .overlay(alignment: .bottomTrailing) {
-                                if player.isReady || player.isVIP {
+                                if ready {
                                     Image(systemName: "checkmark.circle.fill")
-                                        .font(.system(size: 44))
-                                        .foregroundStyle(.white, .green)
+                                        .font(.system(size: 48))
+                                        .foregroundStyle(.white, theme.success)
+                                        .transition(.scale(scale: 0.2).combined(with: .opacity))
                                 }
                             }
-                        Text(player.name).font(.headline)
-                        Text(player.isVIP ? "Leader" : (player.isReady ? "Ready" : "Not ready"))
-                            .font(.caption)
-                            .foregroundStyle(player.isVIP ? .yellow : (player.isReady ? .green : .secondary))
+                            .scaleEffect(ready ? 1.06 : 1)
+                            .animation(.spring(response: 0.35, dampingFraction: 0.45), value: ready)
+                        Text(player.name).font(.ruckus(34, weight: .heavy))
+                        Text(player.isVIP ? "Leader" : (player.isReady ? "Ready!" : "Not ready"))
+                            .font(.ruckus(24, weight: .bold))
+                            .foregroundStyle(player.isVIP ? theme.highlight : (player.isReady ? theme.success : theme.inkSecondary))
                     }
+                    .popIn()
                 }
             }
 
@@ -38,19 +45,24 @@ struct SetupView: View {
                     Button(choice.label) { director.applySetupChoice(choice.id) }
                 }
             }
+            .buttonStyle(.themedPill(size: 28))
 
-            if let problem = director.problem(for: info) {
-                Text(problem).foregroundStyle(.red)
-            } else if !director.canStart(info) {
-                Text("\(info.name) needs at least \(info.minPlayers) players. Turn on debug tools in the lobby to add bots.")
-                    .foregroundStyle(.secondary)
-            } else {
-                VStack(spacing: 8) {
-                    Text("Everyone else: tap \"I'm ready!\" on your phone.")
-                    Text("\(director.leader?.name ?? "The leader") starts from their phone, or press Start.")
+            Group {
+                if let problem = director.problem(for: info) {
+                    Text(problem).foregroundStyle(theme.danger)
+                } else if !director.canStart(info) {
+                    Text("\(info.name) needs at least \(info.minPlayers) players. Turn on debug tools in the lobby to add bots.")
+                        .foregroundStyle(theme.inkSecondary)
+                } else {
+                    VStack(spacing: 8) {
+                        Text("Everyone else: tap \"I'm ready!\" on your phone.")
+                        Text("\(director.leader?.name ?? "The leader") starts from their phone, or press Start.")
+                    }
+                    .foregroundStyle(theme.inkSecondary)
                 }
-                .foregroundStyle(.secondary)
             }
+            .font(.ruckus(28, weight: .semibold))
+            .multilineTextAlignment(.center)
 
             HStack(spacing: 40) {
                 Button("Start") { director.startGame() }
@@ -61,6 +73,7 @@ struct SetupView: View {
                 }
                 Button("Back") { director.backToLobby() }
             }
+            .buttonStyle(.themedPill)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Keep the leader's "needs N players" message current as people come and go.

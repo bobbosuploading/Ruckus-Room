@@ -84,7 +84,7 @@ public final class TriviaGame: PartyGame {
     )
 
     /// Answer colors, shared by the phone buttons and the TV tiles.
-    public static let answerColors: [PlayerColor] = [.red, .blue, .yellow, .green, .purple, .orange]
+    public static let answerColors: [PlayerColor] = [.pink, .blue, .purple, .orange, .green, .teal]
 
     public let settings: Settings
     public let questions: [PreparedQuestion]

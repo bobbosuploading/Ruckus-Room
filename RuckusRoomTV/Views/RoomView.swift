@@ -9,6 +9,8 @@ struct RoomView: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
+            ThemeBackground()
+
             switch director.screen {
             case .lobby:
                 LobbyView(director: director)
@@ -28,6 +30,8 @@ struct RoomView: View {
                     .allowsHitTesting(false)
             }
         }
+        .foregroundStyle(RuckusTheme.current.ink)
+        .animation(.spring(response: 0.5, dampingFraction: 0.8), value: director.screen.animationKey)
         // Play/Pause on the Siri Remote pauses a game.
         .onPlayPauseCommand { director.togglePause() }
         // Menu/Back: in a game it opens the pause menu, in setup it goes back. In the lobby
@@ -58,21 +62,14 @@ struct RoomView: View {
     }
 }
 
-/// A player's colored circle with their initial.
-struct PlayerAvatar: View {
-    let player: Player
-    var size: CGFloat = 140
-
-    var body: some View {
-        Circle()
-            .fill(player.color.color)
-            .frame(width: size, height: size)
-            .overlay {
-                Text(String(player.name.prefix(1)).uppercased())
-                    .font(.system(size: size * 0.45, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-            }
-            .opacity(player.isConnected ? 1 : 0.35)
+private extension RoomDirector.Screen {
+    /// Changes when the TV moves between lobby, setup and a game, to animate the switch.
+    var animationKey: String {
+        switch self {
+        case .lobby: "lobby"
+        case .setup(let info): "setup-\(info.id)"
+        case .playing(let info, _): "playing-\(info.id)"
+        }
     }
 }
 
@@ -157,20 +154,23 @@ struct ScoreboardTable: View {
                 Text("Last match").frame(width: 300, alignment: .trailing)
                 Text("Overall").frame(width: 300, alignment: .trailing)
             }
-            .font(.callout.bold())
-            .foregroundStyle(.secondary)
+            .font(.ruckus(26, weight: .bold))
+            .foregroundStyle(RuckusTheme.current.inkSecondary)
             .padding(.horizontal, 28)
 
-            ForEach(rows) { player in
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, player in
                 let lastStanding = last[player.id]
                 let overallStanding = overallByID[player.id]
                 let leading = order == .overall ? overallStanding?.place == 1 : lastStanding?.place == 1
                 HStack(spacing: 24) {
                     HStack(spacing: 18) {
-                        PlayerAvatar(player: player, size: 52)
-                        Text(player.name).font(.title3)
+                        PlayerAvatar(player: player, size: 56, glowing: leading)
+                        Text(player.name).font(.ruckus(36, weight: .bold))
                         if leading {
-                            Image(systemName: "crown.fill").foregroundStyle(.yellow)
+                            Image(systemName: "crown.fill")
+                                .font(.system(size: 30))
+                                .foregroundStyle(RuckusTheme.current.highlight)
+                                .shadow(color: RuckusTheme.current.highlight.opacity(0.7), radius: 10)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -178,8 +178,9 @@ struct ScoreboardTable: View {
                     cell(overallStanding).frame(width: 300, alignment: .trailing)
                 }
                 .padding(.horizontal, 28)
-                .padding(.vertical, 8)
-                .background(.white.opacity(leading ? 0.14 : 0.06), in: RoundedRectangle(cornerRadius: 16))
+                .padding(.vertical, 10)
+                .ruckusCard(cornerRadius: 22, highlighted: leading)
+                .popIn(delay: 0.1 + Double(index) * 0.08)
             }
         }
     }
@@ -192,13 +193,13 @@ struct ScoreboardTable: View {
         HStack(spacing: 12) {
             if let standing {
                 Text(Standing.ordinal(standing.place))
-                    .foregroundStyle(standing.place == 1 ? .yellow : .secondary)
-                Text("\(standing.score)").monospacedDigit().bold()
+                    .foregroundStyle(standing.place == 1 ? RuckusTheme.current.highlight : RuckusTheme.current.inkSecondary)
+                Text("\(standing.score)").monospacedDigit().fontWeight(.black)
             } else {
-                Text("–").foregroundStyle(.secondary)
+                Text("–").foregroundStyle(RuckusTheme.current.inkSecondary)
             }
         }
-        .font(.title3)
+        .font(.ruckus(34, weight: .bold))
     }
 }
 
@@ -208,27 +209,56 @@ struct GameResultsView: View {
     let game: any PausableGame
     /// Seconds until the TV goes back to the lobby on its own.
     @State private var countdown = 30
+    @State private var celebrate = 0
 
     var body: some View {
         let standings = game.standings
         VStack(spacing: 36) {
             if let winner = standings.first {
                 let tied = standings.filter { $0.place == 1 }
-                Text(tied.count > 1 ? "It's a tie!" : "\(winner.player.name) wins!")
-                    .font(.system(size: 100, weight: .black, design: .rounded))
-                    .foregroundStyle(winner.player.color.color)
+                VStack(spacing: 12) {
+                    if tied.count == 1 {
+                        PlayerAvatar(player: winner.player, size: 150, glowing: true)
+                            .overlay(alignment: .top) {
+                                Image(systemName: "crown.fill")
+                                    .font(.system(size: 70))
+                                    .foregroundStyle(RuckusTheme.current.highlight)
+                                    .shadow(color: RuckusTheme.current.highlight.opacity(0.8), radius: 20)
+                                    .rotationEffect(.degrees(-12))
+                                    .offset(x: -40, y: -66)
+                            }
+                            .popIn()
+                    }
+                    RuckusTitle(tied.count > 1 ? "It's a tie!" : "\(winner.player.name) wins!", size: 110)
+                        .popIn(delay: 0.15)
+                        .pulse(amount: 0.03, period: 1.6)
+                }
             }
 
             ScoreboardTable(players: director.session.players, order: .lastMatch)
                 .frame(width: 1300)
 
             Text("\(director.leader?.name ?? "The leader") can play again from their phone. Back to the lobby in \(countdown) s.")
-                .foregroundStyle(.secondary)
+                .font(.ruckus(28, weight: .semibold))
+                .foregroundStyle(RuckusTheme.current.inkSecondary)
                 .monospacedDigit()
 
             HStack(spacing: 40) {
                 Button("Play again") { director.playAgain() }
                 Button("Back to games") { director.backToLobby() }
+            }
+            .buttonStyle(.themedPill)
+        }
+        .overlay {
+            ConfettiBurst(trigger: celebrate, count: 220, duration: 4)
+                .ignoresSafeArea()
+        }
+        .onAppear {
+            // A second wave a moment later keeps the party going.
+            celebrate += 1
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(2.2))
+                celebrate += 1
             }
         }
         .task {
@@ -258,24 +288,26 @@ struct GamePauseOverlay: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.7).ignoresSafeArea()
+            RuckusTheme.current.backgroundBottom.opacity(0.85).ignoresSafeArea()
             VStack(spacing: 40) {
                 if !game.waitingFor.isEmpty {
                     let names = director.session.players
                         .filter { game.waitingFor.contains($0.id) }
                         .map(\.name)
-                    Image(systemName: "wifi.slash").font(.system(size: 80)).foregroundStyle(.yellow)
-                    Text("Waiting for \(ListFormatter.localizedString(byJoining: names))…")
-                        .font(.system(size: 64, weight: .bold, design: .rounded))
+                    Image(systemName: "wifi.slash")
+                        .font(.system(size: 80))
+                        .foregroundStyle(RuckusTheme.current.highlight)
+                        .pulse(amount: 0.08)
+                    RuckusTitle("Waiting for \(ListFormatter.localizedString(byJoining: names))…", size: 64, tilt: false)
                     Text("Their phone dropped. The game carries on when they're back.")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
+                        .font(.ruckus(30, weight: .semibold))
+                        .foregroundStyle(RuckusTheme.current.inkSecondary)
                     Button(names.count == 1 ? "Skip \(names[0])" : "Skip them") { director.skipWaiting() }
+                        .buttonStyle(.themedPill)
                         .focused($focus, equals: .skipWaiting)
                 }
                 if game.isManuallyPaused {
-                    Text("Paused")
-                        .font(.system(size: 96, weight: .black, design: .rounded))
+                    RuckusTitle("Paused", size: 110)
                     HStack(spacing: 40) {
                         Button("Resume") { director.togglePause() }
                             .focused($focus, equals: .resume)
@@ -286,17 +318,18 @@ struct GamePauseOverlay: View {
                         Button("End game") { director.backToLobby() }
                             .focused($focus, equals: .endGame)
                     }
+                    .buttonStyle(.themedPill)
                     if director.debugMode {
                         Button(director.showsPingOverlay ? "Hide ping" : "Show ping") {
                             director.showsPingOverlay.toggle()
                         }
-                        .font(.callout)
+                        .buttonStyle(.themedPill(size: 24))
                         .focused($focus, equals: .ping)
                     }
                 }
                 Text("Swipe to move, click to choose. \(director.leader?.name ?? "The leader") can also use their phone.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .font(.ruckus(24, weight: .medium))
+                    .foregroundStyle(RuckusTheme.current.inkSecondary)
             }
             .padding(80)
             .focusSection()
@@ -314,5 +347,92 @@ struct GamePauseOverlay: View {
             try? await Task.sleep(for: .milliseconds(50))
             focus = game.isManuallyPaused ? .resume : (game.waitingFor.isEmpty ? nil : .skipWaiting)
         }
+    }
+}
+
+// MARK: - Theme pieces for the TV
+
+// TV-only pieces of the shared theme: focus-aware button styles for the Siri Remote.
+// Everything else (colors, cards, confetti) lives in RuckusCore's Theme folder.
+
+/// A big themed card (the game picker). Grows and glows when focused.
+struct ThemedCardButtonStyle: ButtonStyle {
+    var cornerRadius: CGFloat = 34
+
+    func makeBody(configuration: Configuration) -> some View {
+        FocusCard(configuration: configuration, cornerRadius: cornerRadius)
+    }
+
+    private struct FocusCard: View {
+        let configuration: Configuration
+        let cornerRadius: CGFloat
+        @Environment(\.isFocused) private var isFocused
+
+        var body: some View {
+            configuration.label
+                .ruckusCard(cornerRadius: cornerRadius, highlighted: isFocused)
+                .scaleEffect(configuration.isPressed ? 1.02 : (isFocused ? 1.08 : 1))
+                .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isFocused)
+                .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+        }
+    }
+}
+
+/// A rounded pill button ("Play again", "Start", "Resume"). The focused one fills with the
+/// accent color.
+struct ThemedPillButtonStyle: ButtonStyle {
+    var fontSize: CGFloat = 34
+
+    func makeBody(configuration: Configuration) -> some View {
+        FocusPill(configuration: configuration, fontSize: fontSize)
+    }
+
+    private struct FocusPill: View {
+        let configuration: Configuration
+        let fontSize: CGFloat
+        @Environment(\.isFocused) private var isFocused
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            let theme = RuckusTheme.current
+            configuration.label
+                .font(.ruckus(fontSize, weight: .heavy))
+                .foregroundStyle(isFocused ? Color.white : theme.cardInk)
+                .padding(.horizontal, fontSize * 1.1)
+                .padding(.vertical, fontSize * 0.5)
+                .background(isFocused ? AnyShapeStyle(theme.accent.gradient) : AnyShapeStyle(theme.card), in: Capsule())
+                .overlay(Capsule().strokeBorder(isFocused ? Color.white.opacity(0.8) : theme.cardStroke, lineWidth: 3))
+                .shadow(color: isFocused ? theme.accent.opacity(0.8) : .clear, radius: 24)
+                .scaleEffect(configuration.isPressed ? 1.0 : (isFocused ? 1.1 : 1))
+                .opacity(isEnabled ? 1 : 0.4)
+                .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isFocused)
+        }
+    }
+}
+
+extension ButtonStyle where Self == ThemedPillButtonStyle {
+    static var themedPill: ThemedPillButtonStyle { ThemedPillButtonStyle() }
+    static func themedPill(size: CGFloat) -> ThemedPillButtonStyle { ThemedPillButtonStyle(fontSize: size) }
+}
+
+extension ButtonStyle where Self == ThemedCardButtonStyle {
+    static var themedCard: ThemedCardButtonStyle { ThemedCardButtonStyle() }
+}
+
+/// The big intro countdown number with a bounce on each tick.
+struct CountdownNumber: View {
+    let seconds: Int
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        Text("\(seconds)")
+            .font(.ruckus(170, weight: .black))
+            .monospacedDigit()
+            .foregroundStyle(theme.highlight)
+            .shadow(color: theme.highlight.opacity(0.6), radius: 30)
+            .contentTransition(.numericText(countsDown: true))
+            .id(seconds)
+            .transition(.scale(scale: 1.6).combined(with: .opacity))
+            .animation(.spring(response: 0.35, dampingFraction: 0.5), value: seconds)
     }
 }

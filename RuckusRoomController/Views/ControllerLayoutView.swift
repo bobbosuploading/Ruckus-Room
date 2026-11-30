@@ -10,43 +10,63 @@ struct ControllerLayoutView: View {
     var body: some View {
         switch layout.content {
         case .waiting(let waiting):
-            VStack(spacing: 16) {
-                Image(systemName: "tv")
-                    .font(.system(size: 72))
+            VStack(spacing: 18) {
+                Image(systemName: "tv.fill")
+                    .font(.system(size: 76))
+                    .foregroundStyle(theme.accent2)
+                    .shadow(color: theme.accent2.opacity(0.7), radius: 18)
+                    .pulse(amount: 0.06, period: 1.6)
                 Text(waiting.message ?? "Look at the TV")
-                    .font(.title2)
+                    .font(.ruckus(26, weight: .heavy))
                     .multilineTextAlignment(.center)
+                    .foregroundStyle(theme.inkSecondary)
             }
-            .foregroundStyle(.secondary)
 
         case .buttons(let buttons):
-            VStack(spacing: 16) {
+            VStack(spacing: 14) {
                 if let prompt = buttons.prompt {
-                    Text(prompt).font(.title3).multilineTextAlignment(.center)
+                    Text(prompt)
+                        .font(.ruckus(22, weight: .heavy))
+                        .multilineTextAlignment(.center)
+                        .padding(.bottom, 4)
                 }
-                ForEach(buttons.options) { option in
+                ForEach(Array(buttons.options.enumerated()), id: \.element.id) { index, option in
                     Button {
                         send(.button(id: option.id))
                     } label: {
-                        Text(option.label)
-                            .font(.title2.bold())
-                            .frame(maxWidth: .infinity, minHeight: 72)
+                        ThemedChoiceLabel(
+                            text: option.label,
+                            color: option.color?.color ?? theme.answerColor(index),
+                            symbol: Self.symbol(for: option.id)
+                        )
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(option.color?.color ?? .accentColor)
+                    .buttonStyle(SquishButtonStyle())
+                    .popIn(delay: Double(index) * 0.05)
                 }
             }
 
         case .bigButton(let big):
+            let color = big.color?.color ?? theme.danger
             Button {
                 send(.tap)
             } label: {
                 Text(big.label)
-                    .font(.system(size: 48, weight: .black))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .font(.ruckus(60, weight: .black))
+                    .minimumScaleFactor(0.5)
+                    .padding(30)
+                    .frame(width: 280, height: 280)
+                    .background(Circle().fill(color.gradient))
+                    .overlay(Circle().strokeBorder(.white.opacity(0.25), lineWidth: 10))
+                    .overlay(Circle().strokeBorder(.black.opacity(0.18), lineWidth: 14).mask(alignment: .bottom) {
+                        Rectangle().frame(height: 40)
+                    })
+                    .foregroundStyle(.white)
+                    .shadow(color: color.opacity(0.8), radius: 40)
+                    .contentShape(Circle())
+                    .pulse(amount: 0.03, period: 1.1)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(big.color?.color ?? .red)
+            .buttonStyle(SquishButtonStyle(pressedScale: 0.88))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
         case .textInput(let input):
             TextInputView(input: input, layoutID: layout.id, send: send)
@@ -58,11 +78,25 @@ struct ControllerLayoutView: View {
 
         default:
             // tilt (M3), vote / secretCard (M5).
+            // New layout kinds should use the Theme helpers (ruckusTile, ThemedChoiceLabel, Font.ruckus).
             ContentUnavailableView(
                 "Not supported yet",
                 systemImage: "hammer",
                 description: Text("This controller doesn't know the \"\(layout.content.kind.rawValue)\" layout yet.")
             )
+        }
+    }
+
+    private var theme: RuckusTheme { .current }
+
+    /// Small symbols on well-known buttons; anything else gets none.
+    static func symbol(for id: String) -> String? {
+        switch id {
+        case "ready": "hand.thumbsup.fill"
+        case "start", "playAgain", "resume": "play.fill"
+        case "endGame": "stop.fill"
+        case "buzz": "bolt.fill"
+        default: id.hasPrefix("game-") ? "gamecontroller.fill" : nil
         }
     }
 }
@@ -80,24 +114,29 @@ private struct TextInputView: View {
     var body: some View {
         VStack(spacing: 18) {
             Text(input.prompt)
-                .font(.title3.bold())
+                .font(.ruckus(22, weight: .heavy))
                 .multilineTextAlignment(.center)
             if let hint = input.hint, !hint.isEmpty {
                 Text(hint)
                     .font(.system(size: 30, weight: .heavy, design: .monospaced))
+                    .foregroundStyle(RuckusTheme.current.highlight)
                     .lineLimit(2)
                     .minimumScaleFactor(0.4)
             }
             if let feedback = input.feedback {
                 Text(feedback)
-                    .font(.headline)
-                    .foregroundStyle(.orange)
+                    .font(.ruckus(18, weight: .heavy))
+                    .foregroundStyle(RuckusTheme.current.warning)
                     .multilineTextAlignment(.center)
+                    .popIn()
+                    .id(feedback)
             }
             HStack(spacing: 10) {
                 TextField(input.placeholder ?? "Type here", text: $text)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.title3)
+                    .font(.ruckus(20, weight: .bold))
+                    .padding(.horizontal, 16)
+                    .frame(height: 52)
+                    .ruckusCard(cornerRadius: 16, highlighted: isFocused)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .submitLabel(.send)
@@ -108,11 +147,13 @@ private struct TextInputView: View {
                     }
                 Button(action: submit) {
                     Image(systemName: "paperplane.fill")
-                        .font(.title3)
-                        .frame(width: 44, height: 36)
+                        .font(.system(size: 22, weight: .bold))
+                        .frame(width: 56, height: 52)
+                        .ruckusTile(RuckusTheme.current.accent, cornerRadius: 16)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(SquishButtonStyle())
                 .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
+                .opacity(text.trimmingCharacters(in: .whitespaces).isEmpty ? 0.5 : 1)
             }
         }
         .onAppear { isFocused = true }
@@ -156,7 +197,7 @@ private struct DrawPadView: View {
         VStack(spacing: 14) {
             if let prompt = pad.prompt {
                 Text(prompt)
-                    .font(.title2.bold())
+                    .font(.ruckus(24, weight: .black))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .minimumScaleFactor(0.6)
@@ -172,7 +213,8 @@ private struct DrawPadView: View {
                 }
                 .background(.white)
                 .clipShape(RoundedRectangle(cornerRadius: 18))
-                .overlay(RoundedRectangle(cornerRadius: 18).stroke(.secondary.opacity(0.4)))
+                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(RuckusTheme.current.accent2.opacity(0.7), lineWidth: 3))
+                .shadow(color: RuckusTheme.current.accent2.opacity(0.4), radius: 14)
                 .contentShape(Rectangle())
                 .gesture(
                     DragGesture(minimumDistance: 0, coordinateSpace: .local)
@@ -191,11 +233,11 @@ private struct DrawPadView: View {
                             tapped(action.id)
                         } label: {
                             Text(action.label)
-                                .font(.headline)
-                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .font(.ruckus(18, weight: .heavy))
+                                .frame(maxWidth: .infinity, minHeight: 46)
+                                .ruckusTile(action.color?.color ?? RuckusTheme.current.cardStroke, cornerRadius: 16)
                         }
-                        .buttonStyle(.bordered)
-                        .tint(action.color?.color ?? .accentColor)
+                        .buttonStyle(SquishButtonStyle())
                     }
                 }
             }
@@ -216,7 +258,9 @@ private struct DrawPadView: View {
                     .fill(Color(hex: hex))
                     .frame(width: 30, height: 30)
                     .overlay(Circle().stroke(.secondary.opacity(0.5), lineWidth: 1))
-                    .overlay(Circle().stroke(Color.accentColor, lineWidth: hex == penColor ? 3 : 0).padding(-4))
+                    .overlay(Circle().stroke(RuckusTheme.current.accent, lineWidth: hex == penColor ? 3 : 0).padding(-4))
+                    .scaleEffect(hex == penColor ? 1.15 : 1)
+                    .animation(.spring(response: 0.25, dampingFraction: 0.5), value: penColor)
                     .onTapGesture { color = hex }
             }
             Divider().frame(height: 30)
@@ -282,5 +326,45 @@ private struct DrawPadView: View {
         default: break
         }
         send(.button(id: id))
+    }
+}
+
+// MARK: - Theme pieces for the phone
+
+// Phone-only pieces of the shared theme. Colors, tiles and confetti live in RuckusCore.
+
+/// Squishes down when pressed and springs back: makes every tap feel physical.
+struct SquishButtonStyle: ButtonStyle {
+    var pressedScale: CGFloat = 0.94
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? pressedScale : 1)
+            .brightness(configuration.isPressed ? -0.06 : 0)
+            .animation(.spring(response: 0.22, dampingFraction: 0.5), value: configuration.isPressed)
+    }
+}
+
+/// A big colored answer/choice button in the theme's tile style.
+struct ThemedChoiceLabel: View {
+    let text: String
+    let color: Color
+    var symbol: String?
+
+    var body: some View {
+        HStack(spacing: 14) {
+            if let symbol {
+                Image(systemName: symbol).font(.system(size: 22, weight: .black))
+            }
+            Text(text)
+                .font(.ruckus(26, weight: .black))
+                .multilineTextAlignment(.leading)
+                .lineLimit(2)
+                .minimumScaleFactor(0.6)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 22)
+        .frame(maxWidth: .infinity, minHeight: 72)
+        .ruckusTile(color, cornerRadius: 24)
     }
 }
