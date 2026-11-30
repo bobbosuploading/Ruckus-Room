@@ -19,6 +19,7 @@ the room: turn on **Debug tools** in the lobby, then **Add bot**).
 | 12 | **Buzzer Trivia**: first press wins even on the slower phone; wrong answer locks you out and costs 250 | |
 | 13 | Leader handoff: crown menu on the leader's phone → pick a player; TV and phones show the new leader | |
 | 14 | Sounds: correct, wrong, time up, game over are audible and not annoying | |
+| 16 | Setup: change Topic and Difficulty from the TV and from the leader's phone; questions match (History, National Parks, General Knowledge) | |
 | 15 | Menu button in a game opens the pause menu; End game returns to the lobby | |
 
 Notes:

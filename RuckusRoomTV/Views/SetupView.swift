@@ -33,6 +33,11 @@ struct SetupView: View {
                 }
             }
 
+            HStack(spacing: 40) {
+                Button("Topic: \(director.topicName)") { director.cycleTopic() }
+                Button("Difficulty: \(director.difficulty.name)") { director.cycleDifficulty() }
+            }
+
             if let problem = director.contentProblem {
                 Text(problem).foregroundStyle(.red)
             } else if !director.canStart(info) {

@@ -1,6 +1,7 @@
 {
   "id": "general-1",
   "title": "General Knowledge 1",
+  "topic": "General Knowledge",
   "questions": [
     {"id": "g1", "prompt": "How many continents are there?", "answers": ["Five", "Six", "Seven", "Eight"], "correct": 2, "category": "Geography"},
     {"id": "g2", "prompt": "What is the capital of Canada?", "answers": ["Toronto", "Ottawa", "Vancouver", "Montreal"], "correct": 1, "category": "Geography"},

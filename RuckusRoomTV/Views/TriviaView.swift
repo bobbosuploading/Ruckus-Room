@@ -45,7 +45,7 @@ private struct IntroView: View {
                 .font(.title2)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
-            Text("\(game.questions.count) questions")
+            Text([game.settings.subtitle, "\(game.questions.count) questions"].compactMap { $0 }.joined(separator: " · "))
                 .font(.title3)
                 .foregroundStyle(.secondary)
             Text("\(Int(game.phaseTimeLeft.rounded(.up)))")

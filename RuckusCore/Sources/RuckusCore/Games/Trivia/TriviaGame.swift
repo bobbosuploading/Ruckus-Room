@@ -32,6 +32,8 @@ public final class TriviaGame: PartyGame {
         public var buzzWindow: TimeInterval
         public var buzzCorrectPoints: Int
         public var wrongBuzzPenalty: Int
+        /// Shown on the intro screen, e.g. "History · Hard".
+        public var subtitle: String?
 
         public init(
             mode: Mode = .everyone,
@@ -42,7 +44,8 @@ public final class TriviaGame: PartyGame {
             revealTime: TimeInterval = 7,
             buzzWindow: TimeInterval = 0.15,
             buzzCorrectPoints: Int = 1000,
-            wrongBuzzPenalty: Int = 250
+            wrongBuzzPenalty: Int = 250,
+            subtitle: String? = nil
         ) {
             self.mode = mode
             self.questionCount = questionCount
@@ -53,6 +56,7 @@ public final class TriviaGame: PartyGame {
             self.buzzWindow = buzzWindow
             self.buzzCorrectPoints = buzzCorrectPoints
             self.wrongBuzzPenalty = wrongBuzzPenalty
+            self.subtitle = subtitle
         }
     }
 

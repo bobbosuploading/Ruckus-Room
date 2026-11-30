@@ -265,6 +265,27 @@ struct TriviaContentTests {
         #expect(TriviaPack.loadAll(from: Self.contentDirectory).count == files.count)
     }
 
+    @Test func pickingHonorsTopicAndDifficulty() {
+        let history = TriviaPack(id: "h", title: "History 1", topic: "History", questions: (0..<9).map {
+            TriviaQuestion(id: "q\($0)", prompt: "H\($0)", answers: ["a", "b"], correct: 0, difficulty: $0 % 3 + 1)
+        })
+        let parks = TriviaPack(id: "p", title: "Parks", questions: (0..<5).map {
+            TriviaQuestion(id: "q\($0)", prompt: "P\($0)", answers: ["a", "b"], correct: 0)
+        })
+        #expect(TriviaPack.topics(in: [parks, history]) == ["History", "Parks"])
+
+        var rng = SeededGenerator(seed: 5)
+        let hard = PreparedQuestion.pick(from: [history, parks], count: 3, topic: "History", difficulty: .hard, using: &rng)
+        #expect(hard.count == 3)
+        #expect(hard.allSatisfy { $0.key.hasPrefix("h/") })
+        let hardKeys = Set(["h/q2", "h/q5", "h/q8"])
+        #expect(Set(hard.map(\.key)) == hardKeys)
+
+        // Not enough hard ones: fills with the nearest difficulty (medium) before easy.
+        let more = PreparedQuestion.pick(from: [history], count: 6, topic: "History", difficulty: .hard, using: &rng)
+        #expect(Set(more.map(\.key)) == hardKeys.union(["h/q1", "h/q4", "h/q7"]))
+    }
+
     @Test func pickingShufflesAnswersAndAvoidsRecentQuestions() {
         let pack = TriviaPack(id: "p", title: "P", questions: (0..<6).map {
             TriviaQuestion(id: "q\($0)", prompt: "Q\($0)", answers: ["a\($0)", "b", "c", "d"], correct: 0)

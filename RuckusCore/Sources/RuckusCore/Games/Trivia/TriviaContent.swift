@@ -4,12 +4,24 @@ import Foundation
 public struct TriviaPack: Codable, Sendable, Equatable {
     public var id: String
     public var title: String
+    /// What players pick on the setup screen, e.g. "History". Packs sharing a topic are
+    /// pooled. Defaults to the title.
+    public var topic: String?
     public var questions: [TriviaQuestion]
 
-    public init(id: String, title: String, questions: [TriviaQuestion]) {
+    public init(id: String, title: String, topic: String? = nil, questions: [TriviaQuestion]) {
         self.id = id
         self.title = title
+        self.topic = topic
         self.questions = questions
+    }
+
+    public var topicName: String { topic ?? title }
+
+    /// Every topic across packs, in a stable order.
+    public static func topics(in packs: [TriviaPack]) -> [String] {
+        var seen: Set<String> = []
+        return packs.map(\.topicName).filter { seen.insert($0).inserted }.sorted()
     }
 
     /// Problems that would break a game: bad answer counts, out-of-range `correct`, duplicate ids.
@@ -29,6 +41,9 @@ public struct TriviaPack: Codable, Sendable, Equatable {
             }
             if Set(question.answers).count != question.answers.count {
                 problems.append("\(id)/\(question.id): repeated answer")
+            }
+            if let difficulty = question.difficulty, !(1...3).contains(difficulty) {
+                problems.append("\(id)/\(question.id): difficulty must be 1, 2 or 3")
             }
             if question.prompt.trimmingCharacters(in: .whitespaces).isEmpty {
                 problems.append("\(id)/\(question.id): empty prompt")
@@ -68,13 +83,32 @@ public struct TriviaQuestion: Codable, Sendable, Equatable {
     /// Index into `answers`.
     public var correct: Int
     public var category: String?
+    /// 1 easy, 2 medium, 3 hard. Missing means easy.
+    public var difficulty: Int?
 
-    public init(id: String, prompt: String, answers: [String], correct: Int, category: String? = nil) {
+    public init(id: String, prompt: String, answers: [String], correct: Int, category: String? = nil, difficulty: Int? = nil) {
         self.id = id
         self.prompt = prompt
         self.answers = answers
         self.correct = correct
         self.category = category
+        self.difficulty = difficulty
+    }
+
+    public var level: Int { difficulty ?? 1 }
+}
+
+/// The difficulty players choose on the setup screen.
+public enum TriviaDifficulty: Int, Sendable, CaseIterable {
+    case mixed = 0, easy = 1, medium = 2, hard = 3
+
+    public var name: String {
+        switch self {
+        case .mixed: "Mixed"
+        case .easy: "Easy"
+        case .medium: "Medium"
+        case .hard: "Hard"
+        }
     }
 }
 
@@ -89,18 +123,41 @@ public struct PreparedQuestion: Sendable, Equatable {
 
     public var correctAnswer: String { answers[correctIndex] }
 
-    /// Picks `count` questions from all packs, preferring ones not in `recentlyUsed`
-    /// (so "Play again" doesn't repeat), and shuffles each question's answers.
+    /// Picks `count` questions from the packs (all topics if `topic` is nil), and shuffles each
+    /// question's answers. Prefers, in order: questions not in `recentlyUsed` (so "Play again"
+    /// doesn't repeat), then the chosen difficulty, then the nearest one, so a small pack
+    /// still fills a game.
     public static func pick(
         from packs: [TriviaPack],
         count: Int,
+        topic: String? = nil,
+        difficulty: TriviaDifficulty = .mixed,
         avoiding recentlyUsed: Set<String> = [],
         using rng: inout SeededGenerator
     ) -> [PreparedQuestion] {
-        let all = packs.flatMap { pack in pack.questions.map { (key: "\(pack.id)/\($0.id)", question: $0) } }
-        let fresh = all.filter { !recentlyUsed.contains($0.key) }.shuffled(using: &rng)
-        let used = all.filter { recentlyUsed.contains($0.key) }.shuffled(using: &rng)
-        return (fresh + used).prefix(count).map { entry in
+        let chosen = packs.filter { topic == nil || $0.topicName == topic }
+        // A question without its own category shows its pack's topic on the TV.
+        let all = chosen.flatMap { pack in
+            pack.questions.map { question in
+                var question = question
+                question.category = question.category ?? pack.topicName
+                return (key: "\(pack.id)/\(question.id)", question: question)
+            }
+        }
+        func rank(_ entry: (key: String, question: TriviaQuestion)) -> Int {
+            let used = recentlyUsed.contains(entry.key) ? 10 : 0
+            let distance = difficulty == .mixed ? 0 : abs(entry.question.level - difficulty.rawValue)
+            return used + distance
+        }
+        // Shuffle first, then a stable sort by rank keeps the order random within each rank.
+        let ordered = all.shuffled(using: &rng)
+            .enumerated()
+            .sorted { a, b in
+                let ra = rank(a.element), rb = rank(b.element)
+                return ra != rb ? ra < rb : a.offset < b.offset
+            }
+            .map(\.element)
+        return ordered.prefix(count).map { entry in
             let order = Array(entry.question.answers.indices).shuffled(using: &rng)
             return PreparedQuestion(
                 key: entry.key,

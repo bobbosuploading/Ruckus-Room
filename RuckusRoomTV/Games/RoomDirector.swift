@@ -36,6 +36,14 @@ final class RoomDirector {
     /// Set when no trivia pack could be loaded from the app bundle.
     private(set) var contentProblem: String?
 
+    /// Trivia topic for the next game; nil mixes every topic. Remembered on the TV.
+    var topic: String? = UserDefaults.standard.string(forKey: "triviaTopic") {
+        didSet { UserDefaults.standard.set(topic, forKey: "triviaTopic") }
+    }
+    var difficulty = TriviaDifficulty(rawValue: UserDefaults.standard.integer(forKey: "triviaDifficulty")) ?? .mixed {
+        didSet { UserDefaults.standard.set(difficulty.rawValue, forKey: "triviaDifficulty") }
+    }
+
     let session: HostSession
     let buzzTest: BuzzTest
 
@@ -53,6 +61,8 @@ final class RoomDirector {
         let triviaFolder = Bundle.main.resourceURL?.appendingPathComponent("Content/trivia")
         packs = triviaFolder.map(TriviaPack.loadAll(from:)) ?? []
         if packs.isEmpty { contentProblem = "No trivia questions found in the app." }
+        topics = TriviaPack.topics(in: packs)
+        if let saved = topic, !topics.contains(saved) { topic = nil }
 
         // Installed before listening starts, so the first phone already gets the right screen.
         session.layoutForJoiningPlayer = { [weak self] player in
@@ -64,6 +74,24 @@ final class RoomDirector {
         session.onLeaderChanged = { [weak self] in
             self?.refreshLayouts()
         }
+    }
+
+    /// Every trivia topic in the bundled packs.
+    let topics: [String]
+
+    var topicName: String { topic ?? "Mix of everything" }
+
+    func cycleTopic() {
+        let choices: [String?] = [nil] + topics
+        let index = choices.firstIndex(where: { $0 == topic }) ?? 0
+        topic = choices[(index + 1) % choices.count]
+        refreshLeaderLayout()
+    }
+
+    func cycleDifficulty() {
+        let all = TriviaDifficulty.allCases
+        difficulty = all[((all.firstIndex(of: difficulty) ?? 0) + 1) % all.count]
+        refreshLeaderLayout()
     }
 
     var leader: Player? { session.players.first(where: \.isVIP) }
@@ -141,18 +169,26 @@ final class RoomDirector {
 
     private func start(_ info: GameInfo) {
         var rng = SeededGenerator()
-        let allKeys = Set(packs.flatMap { pack in pack.questions.map { "\(pack.id)/\($0.id)" } })
-        // Once nearly everything has been asked, start the rotation over.
+        let topicPacks = packs.filter { topic == nil || $0.topicName == topic }
+        let allKeys = Set(topicPacks.flatMap { pack in pack.questions.map { "\(pack.id)/\($0.id)" } })
+        // Once nearly everything in this topic has been asked, start its rotation over.
         if allKeys.subtracting(recentQuestions).count < Self.questionsPerGame {
-            recentQuestions = []
+            recentQuestions.subtract(allKeys)
         }
-        let questions = PreparedQuestion.pick(from: packs, count: Self.questionsPerGame, avoiding: recentQuestions, using: &rng)
+        let questions = PreparedQuestion.pick(
+            from: packs,
+            count: Self.questionsPerGame,
+            topic: topic,
+            difficulty: difficulty,
+            avoiding: recentQuestions,
+            using: &rng
+        )
         guard !questions.isEmpty else { return }
         recentQuestions.formUnion(questions.map(\.key))
 
         let mode: TriviaGame.Mode = info.id == TriviaGame.buzzInfo.id ? .buzzIn : .everyone
         let game = TriviaGame(
-            settings: .init(mode: mode, questionCount: Self.questionsPerGame),
+            settings: .init(mode: mode, questionCount: Self.questionsPerGame, subtitle: "\(topicName) · \(difficulty.name)"),
             questions: questions,
             context: self
         )
@@ -216,6 +252,8 @@ final class RoomDirector {
         case .setup:
             switch buttonID {
             case "start" where isLeader: startGame()
+            case "cycleTopic" where isLeader: cycleTopic()
+            case "cycleDifficulty" where isLeader: cycleDifficulty()
             case "lobby" where isLeader: backToLobby()
             case "ready", "unready":
                 session.setReady(buttonID == "ready", for: player)
@@ -280,8 +318,10 @@ final class RoomDirector {
                         ? "\(info.name)\nStart when you're ready."
                         : "\(info.name)\n\(readyCount) of \(others.count) ready. Start when everyone's ready.")
                     : "\(info.name) needs at least \(info.minPlayers) players."
-                return ControllerLayout(id: "setup-leader", content: .buttons(.init(prompt: prompt, options: [
+                return ControllerLayout(id: "setup-leader-\(topicName)-\(difficulty.rawValue)", content: .buttons(.init(prompt: prompt, options: [
                     .init(id: "start", label: "Start \(info.name)", color: .green),
+                    .init(id: "cycleTopic", label: "Topic: \(topicName)", color: .blue),
+                    .init(id: "cycleDifficulty", label: "Difficulty: \(difficulty.name)", color: .purple),
                     .init(id: "lobby", label: "Back to games"),
                 ])))
             }
