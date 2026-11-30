@@ -38,6 +38,8 @@ public final class HostSession {
     @ObservationIgnored public var onInput: (@MainActor (Envelope, PlayerID) -> Void)?
     /// The layout a player gets on joining or rejoining. Nil: a "look at the TV" message.
     /// The lobby or the running game sets this so late and returning players catch up.
+    /// Called after the leader changes hands, so the TV can refresh the leader's controls.
+    @ObservationIgnored public var onLeaderChanged: (@MainActor () -> Void)?
     @ObservationIgnored public var layoutForJoiningPlayer: (@MainActor (Player) -> ControllerLayout)?
 
     @ObservationIgnored private let transport: any GameTransport
@@ -148,6 +150,36 @@ public final class HostSession {
         removePlayer(player)
     }
 
+    /// Replaces every player's score (missing players get 0) and tells the phones.
+    public func setScores(_ scores: [PlayerID: Int]) {
+        for index in players.indices {
+            players[index].score = scores[players[index].id] ?? 0
+        }
+        broadcastLobby()
+    }
+
+    public func setReady(_ ready: Bool, for player: PlayerID) {
+        guard let index = players.firstIndex(where: { $0.id == player }), players[index].isReady != ready else { return }
+        players[index].isReady = ready
+        broadcastLobby()
+    }
+
+    public func clearReady() {
+        guard players.contains(where: \.isReady) else { return }
+        for index in players.indices { players[index].isReady = false }
+        broadcastLobby()
+    }
+
+    /// Makes `player` the leader (VIP). Also used by the TV itself.
+    public func makeLeader(_ player: PlayerID) {
+        guard players.contains(where: { $0.id == player }) else { return }
+        for index in players.indices {
+            players[index].isVIP = players[index].id == player
+        }
+        broadcastLobby()
+        onLeaderChanged?()
+    }
+
     /// Converts a phone timestamp to host time using that phone's clock offset.
     /// Use this, not arrival order, to judge buzz-ins and reaction games.
     public func hostTime(of envelope: Envelope, from player: PlayerID) -> TimeInterval? {
@@ -211,6 +243,10 @@ public final class HostSession {
             removePlayer(player)
         case .input, .motion:
             onInput?(envelope, player)
+        case .setLeader(let request):
+            // Only the current leader can hand the role on.
+            guard players.first(where: { $0.id == player })?.isVIP == true, request.playerID != player else { return }
+            makeLeader(request.playerID)
         default:
             break
         }
@@ -295,6 +331,7 @@ public final class HostSession {
             players[next].isVIP = true
         }
         broadcastLobby()
+        if wasVIP { onLeaderChanged?() }
     }
 
     private func broadcastLobby() {

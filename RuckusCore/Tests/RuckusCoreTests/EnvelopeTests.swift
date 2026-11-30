@@ -19,6 +19,7 @@ struct EnvelopeTests {
         .pong(Pong(id: 9, hostTime: 100.5, peerTime: 4200.25)),
         .kick(Kick(reason: .roomFull, message: "Full")),
         .bye(Bye(reason: nil)),
+        .setLeader(SetLeader(playerID: PlayerID("p2"))),
     ]
 
     @Test("Every message type survives a round trip", arguments: EnvelopeTests.sampleMessages)

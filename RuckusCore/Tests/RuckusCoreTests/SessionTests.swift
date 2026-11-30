@@ -112,6 +112,65 @@ struct SessionTests {
         #expect(host.players.first?.isVIP == true)
     }
 
+    @Test func leaderCanHandTheRoleToAnotherPlayer() async throws {
+        let host = await makeHost()
+        var changes = 0
+        host.onLeaderChanged = { changes += 1 }
+        let ada = makePhone("Ada")
+        let bo = makePhone("Bo", color: .red)
+        await ada.connect()
+        await bo.connect()
+        try await waitUntil { host.players.count == 2 && bo.lobby?.players.count == 2 }
+        let boID = try #require(bo.playerID)
+        let adaID = try #require(ada.playerID)
+        #expect(ada.isLeader)
+
+        // Only the leader can do it: Bo's request for himself is ignored.
+        bo.makeLeader(boID)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(host.players.first { $0.isVIP }?.id == adaID)
+
+        ada.makeLeader(boID)
+        try await waitUntil { bo.isLeader && !ada.isLeader }
+        #expect(host.players.map(\.isVIP) == [false, true])
+        #expect(changes == 1)
+    }
+
+    @Test func scoresAndReadyStatesReachPhones() async throws {
+        let host = await makeHost()
+        let ada = makePhone("Ada")
+        await ada.connect()
+        try await waitUntil { ada.playerID != nil }
+        let id = try #require(ada.playerID)
+        host.setScores([id: 870])
+        host.setReady(true, for: id)
+        try await waitUntil { ada.lobby?.players.first?.score == 870 && ada.lobby?.players.first?.isReady == true }
+        host.clearReady()
+        try await waitUntil { ada.lobby?.players.first?.isReady == false }
+    }
+
+    @Test func botsJoinThroughACompositeTransport() async throws {
+        let botHub = LoopbackHub()
+        let composite = CompositeHostTransport([hub.makeHost(), botHub.makeHost()])
+        let host = HostSession(transport: composite, roomName: "Test Room")
+        await host.start()
+
+        let human = makePhone("Ada")
+        await human.connect()
+        let bot = BotPlayer(name: "Robo", color: .green, hub: botHub, seed: 1)
+        await bot.join()
+        try await waitUntil { host.players.count == 2 && human.lobby?.players.count == 2 && bot.session.layout != nil }
+
+        // Messages to each player go out on the transport they came from.
+        let botID = try #require(bot.session.playerID)
+        host.showLayout(ControllerLayout(id: "only-bot", content: .waiting(.init())), to: botID)
+        try await waitUntil { bot.session.layout?.id == "only-bot" }
+        #expect(human.layout?.id != "only-bot")
+
+        bot.leave()
+        try await waitUntil { host.players.count == 1 }
+    }
+
     @Test func reconnectsAfterDropAsSamePlayer() async throws {
         let host = await makeHost()
         let hub = self.hub
