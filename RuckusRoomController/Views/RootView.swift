@@ -97,12 +97,10 @@ private struct JoinSheet: View {
                     .textInputAutocapitalization(.words)
                     .submitLabel(.join)
                     .onSubmit { if canJoin { onJoin() } }
-                Picker("Color", selection: $color) {
-                    ForEach(PlayerColor.allCases, id: \.self) { color in
-                        Label(color.rawValue.capitalized, systemImage: "circle.fill")
-                            .foregroundStyle(color.color)
-                            .tag(color)
-                    }
+                // Swatches, not a menu Picker: iOS menus draw every symbol in one tint,
+                // so the colors all showed up white.
+                Section("Color") {
+                    ColorSwatches(selection: $color)
                 }
             }
             .navigationTitle(hostName)
@@ -117,5 +115,36 @@ private struct JoinSheet: View {
 
     private var canJoin: Bool {
         !name.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+}
+
+private struct ColorSwatches: View {
+    @Binding var selection: PlayerColor
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 14) {
+            ForEach(PlayerColor.allCases, id: \.self) { color in
+                Button {
+                    selection = color
+                } label: {
+                    Circle()
+                        .fill(color.color)
+                        .frame(width: 44, height: 44)
+                        .overlay {
+                            if color == selection {
+                                Image(systemName: "checkmark")
+                                    .font(.headline.weight(.bold))
+                                    .foregroundStyle(.white)
+                                    .shadow(radius: 1)
+                            }
+                        }
+                        .overlay(Circle().strokeBorder(.white, lineWidth: color == selection ? 3 : 0))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(color.rawValue.capitalized)
+                .accessibilityAddTraits(color == selection ? .isSelected : [])
+            }
+        }
+        .padding(.vertical, 6)
     }
 }
