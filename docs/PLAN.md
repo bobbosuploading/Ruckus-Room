@@ -57,12 +57,12 @@ Names below are working titles. All games are original designs; describe genres 
 | 17 | **Murder Mystery** | Secret roles, private clues, discussion, final vote. | 3 (M5) |
 | 18 | **Charades** | The actor's phone shows a secret word; act it out while the room guesses out loud; the actor taps who got it. Teams or free-for-all. | 3 (M5) |
 | 19 | **Wolves & Villagers** (working title) | Classic hidden-role game: secret roles on phones, wolves pick a target at night, everyone discusses and votes by day. TV narrates. | 3 (M5) |
-| 20 | **Farkle** | Push-your-luck dice: roll 6, keep scorers, bank or risk it. Dice on TV, keep/bank/roll on phone. | 4 (M4b) |
-| 21 | **Pass the Chips** | Left/center/right chip-passing dice game; pure luck, quick laughs. (Original name; don't use the "LCR" brand.) | 4 (M4b) |
-| 22 | **Pachisi** | Traditional race board game: roll, move pieces home, land on others to send them back. Generic name only. | 4 (M4b) |
-| 23 | **Dominoes** | Point scoring ("all fives" style: score when open ends total a multiple of 5) plus pips left in opponents' hands; target score chosen by players (100 / 150 / 200 / 250). Tiles in hand on the phone. | 4 (M4b) |
-| 24 | **Bingo** | TV calls numbers, each phone is your card (auto-mark optional); patterns selectable. | 4 (M4b) |
-| 25 | **Crazy Eights** | Match suit or rank, eights wild, first out wins; multi-round with points. Hand on the phone. | 4 (M4b) |
+| 20 | **Farkle** | Push-your-luck dice: roll 6, keep scorers, bank or risk it. Dice on TV, keep/bank/roll on phone. | 4 (M5b) |
+| 21 | **Pass the Chips** | Left/center/right chip-passing dice game; pure luck, quick laughs. (Original name; don't use the "LCR" brand.) | 4 (M5b) |
+| 22 | **Pachisi** | Traditional race board game: roll, move pieces home, land on others to send them back. Generic name only. | 4 (M5b) |
+| 23 | **Dominoes** | Point scoring ("all fives" style: score when open ends total a multiple of 5) plus pips left in opponents' hands; target score chosen by players (100 / 150 / 200 / 250). Tiles in hand on the phone. | 4 (M5b) |
+| 24 | **Bingo** | TV calls numbers, each phone is your card (auto-mark optional); patterns selectable. | 4 (M5b) |
+| 25 | **Crazy Eights** | Match suit or rank, eights wild, first out wins; multi-round with points. Hand on the phone. | 4 (M5b) |
 
 **Order:** wave 1 (prompt and voting games + the content switch) comes before the minigames
 because it reuses the existing `buttons`/`textInput` layouts and gives the most laughs per
@@ -270,15 +270,15 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 - [ ] Board scene (SpriteKit), dice roll from phone, spaces with events, coins/stars, random minigame after each round, winner screen.
 - [ ] Board layouts as JSON in `Content/boards/`.
 
-### M4b: Classic games (public domain)
-- [ ] Shared pieces: dice roller on the TV (rolls decided by the host's seeded RNG), a `hand` layout (cards or domino tiles on the phone, tap to play, playable ones highlighted), a host-side card deck/shuffler, and an end-of-round score sheet with a target score the players pick.
-- [ ] Farkle, Pass the Chips, Bingo, Crazy Eights, Dominoes, Pachisi (Pachisi reuses the M4 board scene).
-- [ ] Rules: use traditional, public-domain games only, under generic names with our own art. Never use brand names (e.g. LCR, Parcheesi, Uno, Yahtzee). No poker or other simulated gambling (it would raise the whole app to 17+).
-
 ### M5: Party games, wave 3 + murder mystery
 - [ ] **Charades** (`secretCard` for the actor, "Got it" picks the guesser) and **Wolves & Villagers** (`secretCard` + night-action `vote` + day `vote`, TV narrates). Both reuse the murder-mystery layouts.
 - [ ] **Scribble Chain** (drawing pad + `textInput`, chained per player), **Bluff Stuff** (`textInput` + `vote`, needs an obscure-facts content pack), **Odd One Out** (`secretCard` + `vote`, places pack).
 - [ ] `secretCard` + `vote` layouts, scenario JSON schema (roles, clues per round, solution), discussion timer, final accusation and reveal.
+
+### M5b: Classic games (public domain)
+- [ ] Shared pieces: dice roller on the TV (rolls decided by the host's seeded RNG), a `hand` layout (cards or domino tiles on the phone, tap to play, playable ones highlighted), a host-side card deck/shuffler, and an end-of-round score sheet with a target score the players pick.
+- [ ] Farkle, Pass the Chips, Bingo, Crazy Eights, Dominoes, Pachisi (Pachisi reuses the M4 board scene).
+- [ ] Rules: use traditional, public-domain games only, under generic names with our own art. Never use brand names (e.g. LCR, Parcheesi, Uno, Yahtzee). No poker or other simulated gambling (it would raise the whole app to 17+).
 
 ### M6: Online mode + browser controller
 - [ ] `relay/`: Cloudflare Worker + one Durable Object per room, 4-letter codes, forwards envelopes only.
