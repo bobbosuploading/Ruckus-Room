@@ -7,15 +7,22 @@ struct LobbyView: View {
     private var session: HostSession { director.session }
 
     var body: some View {
-        VStack(spacing: 44) {
+        VStack(spacing: hasScores ? 28 : 44) {
             Text("Ruckus Room")
-                .font(.system(size: 96, weight: .black, design: .rounded))
+                .font(.system(size: hasScores ? 64 : 96, weight: .black, design: .rounded))
 
             statusLine
 
             if session.players.isEmpty {
                 Text("Open Ruckus Room on your iPhone to join.")
                     .font(.title2)
+                    .foregroundStyle(.secondary)
+            } else if hasScores {
+                // After a match: everyone's places, last match and overall.
+                ScoreboardTable(players: session.players)
+                    .frame(width: 1300)
+                Text("\(director.leader?.name ?? "The leader") picks the next game on their phone, or use the remote.")
+                    .font(.title3)
                     .foregroundStyle(.secondary)
             } else {
                 HStack(spacing: 32) {
@@ -75,6 +82,10 @@ struct LobbyView: View {
             .font(.callout)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var hasScores: Bool {
+        session.players.contains { $0.totalScore != nil }
     }
 
     @ViewBuilder private var statusLine: some View {

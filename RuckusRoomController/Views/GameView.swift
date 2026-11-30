@@ -102,23 +102,32 @@ struct GameView: View {
     }
 }
 
-/// Everyone's last game and running total, best total first.
+/// Everyone's place and score in the last match and overall, best overall first.
 private struct Scoreboard: View {
     let players: [Player]
     let me: PlayerID?
 
     var body: some View {
-        let sorted = players.sorted { ($0.totalScore ?? 0) > ($1.totalScore ?? 0) }
+        let finished = players.filter { $0.totalScore != nil }
+        let last = Dictionary(uniqueKeysWithValues: Standing.rank(finished, scores: scores(\.lastGameScore, finished)).map { ($0.id, $0) })
+        let overall = Standing.rank(finished, scores: scores(\.totalScore, finished))
         VStack(spacing: 8) {
             HStack {
                 Text("Scores").font(.headline)
                 Spacer()
-                Text("Last game").frame(width: 90, alignment: .trailing)
-                Text("Total").frame(width: 80, alignment: .trailing)
+                Text("Last match").frame(width: 100, alignment: .trailing)
+                Text("Overall").frame(width: 100, alignment: .trailing)
             }
             .font(.caption)
             .foregroundStyle(.secondary)
-            ForEach(sorted) { player in
+            if overall.isEmpty {
+                Text("Scores show up after the first game.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            ForEach(overall) { standing in
+                let player = standing.player
                 HStack {
                     Circle().fill(player.color.color).frame(width: 12, height: 12)
                     Text(player.name)
@@ -128,13 +137,22 @@ private struct Scoreboard: View {
                         Image(systemName: "crown.fill").font(.caption2).foregroundStyle(.yellow)
                     }
                     Spacer()
-                    Text(player.lastGameScore.map(String.init) ?? "–").frame(width: 90, alignment: .trailing)
-                    Text(player.totalScore.map(String.init) ?? "–").frame(width: 80, alignment: .trailing)
+                    Text(label(last[player.id])).frame(width: 100, alignment: .trailing)
+                    Text(label(standing)).frame(width: 100, alignment: .trailing)
                 }
                 .font(.subheadline.monospacedDigit())
             }
         }
         .padding()
         .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func scores(_ key: KeyPath<Player, Int?>, _ players: [Player]) -> [PlayerID: Int] {
+        Dictionary(uniqueKeysWithValues: players.map { ($0.id, $0[keyPath: key] ?? 0) })
+    }
+
+    private func label(_ standing: Standing?) -> String {
+        guard let standing else { return "–" }
+        return "\(Standing.ordinal(standing.place)) · \(standing.score)"
     }
 }

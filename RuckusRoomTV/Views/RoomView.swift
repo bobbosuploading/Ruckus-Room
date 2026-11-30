@@ -129,3 +129,71 @@ struct PingOverlay: View {
         return .green
     }
 }
+
+/// Everyone's place and score in the last match and overall (all matches since the TV app
+/// opened). Shown on the results screen and in the lobby.
+struct ScoreboardTable: View {
+    enum Order { case lastMatch, overall }
+
+    let players: [Player]
+    var order: Order = .overall
+
+    var body: some View {
+        let finished = players.filter { $0.totalScore != nil }
+        let last = Dictionary(uniqueKeysWithValues: Standing.rank(finished, scores: scores(\.lastGameScore, finished)).map { ($0.id, $0) })
+        let overall = Standing.rank(finished, scores: scores(\.totalScore, finished))
+        let overallByID = Dictionary(uniqueKeysWithValues: overall.map { ($0.id, $0) })
+        let rows: [Player] = order == .overall
+            ? overall.map(\.player)
+            : finished.sorted { (last[$0.id]?.place ?? 99) < (last[$1.id]?.place ?? 99) }
+
+        VStack(spacing: 12) {
+            HStack(spacing: 24) {
+                Text("Player").frame(maxWidth: .infinity, alignment: .leading)
+                Text("Last match").frame(width: 300, alignment: .trailing)
+                Text("Overall").frame(width: 300, alignment: .trailing)
+            }
+            .font(.callout.bold())
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 28)
+
+            ForEach(rows) { player in
+                let lastStanding = last[player.id]
+                let overallStanding = overallByID[player.id]
+                let leading = order == .overall ? overallStanding?.place == 1 : lastStanding?.place == 1
+                HStack(spacing: 24) {
+                    HStack(spacing: 18) {
+                        PlayerAvatar(player: player, size: 52)
+                        Text(player.name).font(.title3)
+                        if leading {
+                            Image(systemName: "crown.fill").foregroundStyle(.yellow)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    cell(lastStanding).frame(width: 300, alignment: .trailing)
+                    cell(overallStanding).frame(width: 300, alignment: .trailing)
+                }
+                .padding(.horizontal, 28)
+                .padding(.vertical, 8)
+                .background(.white.opacity(leading ? 0.14 : 0.06), in: RoundedRectangle(cornerRadius: 16))
+            }
+        }
+    }
+
+    private func scores(_ key: KeyPath<Player, Int?>, _ players: [Player]) -> [PlayerID: Int] {
+        Dictionary(uniqueKeysWithValues: players.map { ($0.id, $0[keyPath: key] ?? 0) })
+    }
+
+    private func cell(_ standing: Standing?) -> some View {
+        HStack(spacing: 12) {
+            if let standing {
+                Text(Standing.ordinal(standing.place))
+                    .foregroundStyle(standing.place == 1 ? .yellow : .secondary)
+                Text("\(standing.score)").monospacedDigit().bold()
+            } else {
+                Text("–").foregroundStyle(.secondary)
+            }
+        }
+        .font(.title3)
+    }
+}

@@ -50,7 +50,10 @@ final class RoomDirector {
     @ObservationIgnored let tones = TonePlayer()
     @ObservationIgnored private let botHub: LoopbackHub
     @ObservationIgnored private let packs: [TriviaPack]
-    @ObservationIgnored private var recentQuestions: Set<String> = []
+    /// Questions asked recently, kept across app launches so the next session doesn't repeat them.
+    @ObservationIgnored private var recentQuestions = Set(UserDefaults.standard.stringArray(forKey: "recentTriviaQuestions") ?? []) {
+        didSet { UserDefaults.standard.set(Array(recentQuestions), forKey: "recentTriviaQuestions") }
+    }
     @ObservationIgnored private var tickTask: Task<Void, Never>?
 
     init(session: HostSession, botHub: LoopbackHub) {

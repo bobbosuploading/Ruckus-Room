@@ -238,43 +238,40 @@ private struct PlayerStrip: View {
 private struct ResultsView: View {
     let director: RoomDirector
     let game: TriviaGame
+    /// Seconds until the TV goes back to the lobby on its own.
+    @State private var countdown = 30
 
     var body: some View {
         let standings = game.standings
-        VStack(spacing: 40) {
+        VStack(spacing: 36) {
             if let winner = standings.first {
                 let tied = standings.filter { $0.place == 1 }
                 Text(tied.count > 1 ? "It's a tie!" : "\(winner.player.name) wins!")
-                    .font(.system(size: 110, weight: .black, design: .rounded))
+                    .font(.system(size: 100, weight: .black, design: .rounded))
                     .foregroundStyle(winner.player.color.color)
             }
 
-            VStack(spacing: 16) {
-                ForEach(standings) { standing in
-                    HStack(spacing: 28) {
-                        Text(Standing.ordinal(standing.place))
-                            .font(.title2.bold())
-                            .frame(width: 100, alignment: .leading)
-                            .foregroundStyle(standing.place == 1 ? .yellow : .secondary)
-                        PlayerAvatar(player: standing.player, size: 64)
-                        Text(standing.player.name).font(.title2)
-                        Spacer()
-                        Text("\(standing.score)")
-                            .font(.title2.bold().monospacedDigit())
-                    }
-                    .padding(.horizontal, 32)
-                    .padding(.vertical, 12)
-                    .background(.white.opacity(standing.place == 1 ? 0.14 : 0.06), in: RoundedRectangle(cornerRadius: 18))
-                }
-            }
-            .frame(width: 1100)
+            ScoreboardTable(players: director.session.players, order: .lastMatch)
+                .frame(width: 1300)
 
-            Text("\(director.leader?.name ?? "The leader") can play again from their phone.")
+            Text("\(director.leader?.name ?? "The leader") can play again from their phone. Back to the lobby in \(countdown) s.")
                 .foregroundStyle(.secondary)
+                .monospacedDigit()
 
             HStack(spacing: 40) {
                 Button("Play again") { director.playAgain() }
                 Button("Back to games") { director.backToLobby() }
+            }
+        }
+        .task {
+            while countdown > 0 {
+                try? await Task.sleep(for: .seconds(1))
+                if Task.isCancelled { return }
+                countdown -= 1
+            }
+            // Still on this results screen: head back to the lobby (scores stay up there).
+            if case .trivia(let current) = director.screen, current === game {
+                director.backToLobby()
             }
         }
     }
