@@ -69,6 +69,9 @@ Games outside 2–12: Draw & Guess, Face Off, Same Brain, Who's Most Likely, Hot
 Pass the Chips 3–12; Scribble Chain, Odd One Out, Charades 4–12; Wolves & Villagers 6–12;
 Murder Mystery 4–10; Marble Run, Party Board, Crazy Eights 2–8; Pachisi 2–6; Dominoes 2–4.
 Set these as each game's `minPlayers`/`maxPlayers`; the TV greys out games that don't fit the room.
+With **Debug tools** on (the existing lobby toggle, which also works in TestFlight builds), every
+game is selectable at any player count, including 1. Each game must still start and finish
+without crashing when short-handed (e.g. no voters in Face Off just skips the vote); bots can fill seats.
 
 **Order:** wave 1 (prompt and voting games + the content switch) comes before the minigames
 because it reuses the existing `buttons`/`textInput` layouts and gives the most laughs per
