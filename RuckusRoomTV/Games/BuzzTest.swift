@@ -33,7 +33,9 @@ final class BuzzTest {
     }
 
     func handle(_ envelope: Envelope, from player: PlayerID) {
-        guard case .input(let input) = envelope.message, input.value == .tap else { return }
+        // The leader's lobby screen has a "Test my buzzer" button instead of the big button.
+        guard case .input(let input) = envelope.message,
+              input.value == .tap || input.value == .button(id: "buzz") else { return }
         let received = MonotonicClock.now()
         let latency = session.hostTime(of: envelope, from: player).map { max(0, received - $0) }
         lastBuzz[player] = Buzz(latency: latency, count: (lastBuzz[player]?.count ?? 0) + 1)

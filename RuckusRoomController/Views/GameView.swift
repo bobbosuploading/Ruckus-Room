@@ -56,6 +56,11 @@ struct GameView: View {
                     .foregroundStyle(.yellow)
             }
             Spacer()
+            if let me = session.lobby?.players.first(where: { $0.id == session.playerID }), me.score != 0 {
+                Text("\(me.score) pts")
+                    .font(.headline)
+                    .monospacedDigit()
+            }
             if let rtt = session.latestRTT {
                 Text("\(Int((rtt * 1000).rounded())) ms")
                     .monospacedDigit()

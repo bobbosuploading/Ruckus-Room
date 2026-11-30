@@ -39,8 +39,11 @@ struct SetupView: View {
                 Text("\(info.name) needs at least \(info.minPlayers) players. Add a bot to try it alone.")
                     .foregroundStyle(.secondary)
             } else {
-                Text("\(director.leader?.name ?? "The leader") can start from their phone, or press Start.")
-                    .foregroundStyle(.secondary)
+                VStack(spacing: 8) {
+                    Text("Everyone else: tap \"I'm ready!\" on your phone.")
+                    Text("\(director.leader?.name ?? "The leader") starts from their phone, or press Start.")
+                }
+                .foregroundStyle(.secondary)
             }
 
             HStack(spacing: 40) {

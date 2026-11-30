@@ -171,6 +171,31 @@ struct SessionTests {
         try await waitUntil { host.players.count == 1 }
     }
 
+    @Test func silentPhoneIsTreatedAsDroppedThenRejoins() async throws {
+        let host = HostSession(transport: hub.makeHost(), roomName: "Test Room")
+        host.unresponsiveTimeout = .milliseconds(300)
+        await host.start()
+        let hub = self.hub
+        let latest = TransportBox()
+        let phone = ControllerSession(name: "Ada", color: .blue, appVersion: "test") {
+            let transport = hub.makeClient()
+            latest.transport = transport
+            return transport
+        }
+        await phone.connect()
+        try await waitUntil { phone.status == .joined }
+        let originalID = try #require(phone.playerID)
+
+        // Locked phone: the connection stays open, but it stops answering pings.
+        latest.transport?.isMuted = true
+        try await waitUntil(timeout: .seconds(2)) { host.players.first?.isConnected == false }
+        #expect(host.players.count == 1, "Slot is held")
+
+        // The TV closed the dead connection, so the phone reconnects as the same player.
+        try await waitUntil(timeout: .seconds(4)) { phone.status == .joined && host.players.first?.isConnected == true }
+        #expect(phone.playerID == originalID)
+    }
+
     @Test func reconnectsAfterDropAsSamePlayer() async throws {
         let host = await makeHost()
         let hub = self.hub

@@ -12,11 +12,13 @@ struct TriviaView: View {
             case .notStarted, .intro:
                 IntroView(game: game)
                     // Something has to hold focus for the remote's Play/Pause and Menu to arrive.
-                    // Released while paused so focus moves to the pause menu.
+                    // Released while paused so focus can move to the pause menu.
                     .focusable(!game.isPaused)
+                    .disabled(game.isPaused)
             case .question, .reveal:
                 QuestionView(game: game, players: director.session.players)
                     .focusable(!game.isPaused)
+                    .disabled(game.isPaused)
             case .finished:
                 ResultsView(director: director, game: game)
             }
@@ -282,6 +284,12 @@ private struct PauseOverlay: View {
     let director: RoomDirector
     let game: TriviaGame
 
+    private enum Control: Hashable {
+        case skipWaiting, resume, skipQuestion, endGame, ping
+    }
+
+    @FocusState private var focus: Control?
+
     var body: some View {
         ZStack {
             Color.black.opacity(0.7).ignoresSafeArea()
@@ -297,27 +305,46 @@ private struct PauseOverlay: View {
                         .font(.title3)
                         .foregroundStyle(.secondary)
                     Button(names.count == 1 ? "Skip \(names[0])" : "Skip them") { director.skipWaiting() }
+                        .focused($focus, equals: .skipWaiting)
                 }
                 if game.isManuallyPaused {
                     Text("Paused")
                         .font(.system(size: 96, weight: .black, design: .rounded))
                     HStack(spacing: 40) {
                         Button("Resume") { director.togglePause() }
+                            .focused($focus, equals: .resume)
                         if game.phase == .question {
                             Button("Skip question") { director.skipQuestion() }
+                                .focused($focus, equals: .skipQuestion)
                         }
                         Button("End game") { director.backToLobby() }
+                            .focused($focus, equals: .endGame)
                     }
                     Button(director.showsPingOverlay ? "Hide ping" : "Show ping") {
                         director.showsPingOverlay.toggle()
                     }
                     .font(.callout)
-                    Text("Play/Pause on the remote also resumes.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+                    .focused($focus, equals: .ping)
                 }
+                Text("Swipe to move, click to choose. \(director.leader?.name ?? "The leader") can also use their phone.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
             .padding(80)
+            .focusSection()
+        }
+        // Put focus on a button as soon as the menu appears (and when its buttons change),
+        // or the remote has nothing to move.
+        .onAppear { moveFocusIn() }
+        .onChange(of: game.isManuallyPaused) { moveFocusIn() }
+        .onChange(of: game.waitingFor) { moveFocusIn() }
+    }
+
+    private func moveFocusIn() {
+        Task { @MainActor in
+            // Let the buttons exist before focusing one.
+            try? await Task.sleep(for: .milliseconds(50))
+            focus = game.isManuallyPaused ? .resume : (game.waitingFor.isEmpty ? nil : .skipWaiting)
         }
     }
 }

@@ -18,6 +18,10 @@ public final class HostSession {
     /// 10×/s by default. M0 testing showed an idle iPhone's Wi-Fi naps between sparse pings
     /// (~150 ms at a 2 s interval vs. <10 ms at 100 ms), so steady traffic keeps input instant.
     public var pingInterval: Duration = .milliseconds(100)
+    /// A connected phone that sends nothing (not even a pong) for this long is treated as
+    /// dropped. A locked iPhone stops answering at once, but its connection can look open to
+    /// the TV for much longer, so games would otherwise carry on without noticing.
+    public var unresponsiveTimeout: Duration = .seconds(3)
     /// Round trips above this get logged.
     public static let slowRTT: TimeInterval = 0.080
 
@@ -48,6 +52,7 @@ public final class HostSession {
     @ObservationIgnored private var rejoinTokens: [String: PlayerID] = [:]
     @ObservationIgnored private var clocks: [PlayerID: ClockSync] = [:]
     @ObservationIgnored private var rttHistories: [PlayerID: RTTHistory] = [:]
+    @ObservationIgnored private var lastHeard: [PlayerID: TimeInterval] = [:]
     @ObservationIgnored private var removalTasks: [PlayerID: Task<Void, Never>] = [:]
     @ObservationIgnored private var eventTask: Task<Void, Never>?
     @ObservationIgnored private var pingTask: Task<Void, Never>?
@@ -223,6 +228,7 @@ public final class HostSession {
             return
         }
         guard let player = peerToPlayer[peer] else { return } // Must say hello first.
+        lastHeard[player] = MonotonicClock.now()
         switch envelope.message {
         case .pong(let pong):
             var clock = clocks[player] ?? ClockSync(windowSize: 50) // ~5 s of samples at 10×/s
@@ -287,6 +293,7 @@ public final class HostSession {
 
         peerToPlayer[peer] = playerID
         playerToPeer[playerID] = peer
+        lastHeard[playerID] = MonotonicClock.now()
         send(.welcome(Welcome(playerID: playerID, rejoinToken: token, roomName: roomName)), to: playerID)
         broadcastLobby()
         // Until a game or the lobby says otherwise, phones just point at the TV.
@@ -320,6 +327,7 @@ public final class HostSession {
         players.removeAll { $0.id == playerID }
         rejoinTokens = rejoinTokens.filter { $0.value != playerID }
         clocks[playerID] = nil
+        lastHeard[playerID] = nil
         rtt[playerID] = nil
         rttHistories[playerID] = nil
         rttStats[playerID] = nil
@@ -340,6 +348,19 @@ public final class HostSession {
 
     // MARK: Ping
 
+    private func dropUnresponsivePlayers() {
+        let now = MonotonicClock.now()
+        // Never stricter than three missed pings, so the slow 2 s ping mode doesn't drop anyone.
+        let limit = max(unresponsiveTimeout.seconds, 3 * pingInterval.seconds)
+        for player in players where player.isConnected {
+            guard let heard = lastHeard[player.id], now - heard > limit,
+                  let peer = playerToPeer[player.id] else { continue }
+            print("[HostSession] No reply from \(player.name) for \(Int(now - heard)) s: treating as dropped")
+            transport.disconnect(peer)
+            handleDisconnect(peer)
+        }
+    }
+
     private func startPinging() {
         let interval = pingInterval
         pingTask = Task { [weak self] in
@@ -351,6 +372,7 @@ public final class HostSession {
     }
 
     private func sendPings() {
+        dropUnresponsivePlayers()
         for player in players where player.isConnected {
             if let peer = playerToPeer[player.id], let path = transport.pathSummary(for: peer),
                connectionPaths[player.id] != path {
@@ -360,5 +382,13 @@ public final class HostSession {
             let ping = Ping(id: nextPingID, hostTime: MonotonicClock.now(), lastRTT: clocks[player.id]?.latestRTT)
             send(.ping(ping), to: player.id)
         }
+    }
+}
+
+extension Duration {
+    /// This duration in seconds, as a `TimeInterval`.
+    var seconds: TimeInterval {
+        let parts = components
+        return TimeInterval(parts.seconds) + TimeInterval(parts.attoseconds) / 1e18
     }
 }

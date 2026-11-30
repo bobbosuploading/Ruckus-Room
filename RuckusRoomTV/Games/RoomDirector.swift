@@ -155,12 +155,28 @@ final class RoomDirector {
 
     private func startTicking(_ game: TriviaGame) {
         stopTicking()
-        tickTask = Task { [weak game] in
+        tickTask = Task { [weak self, weak game] in
+            var lastPauseState = ""
             while !Task.isCancelled, let game, !game.isFinished {
                 game.tick(now: MonotonicClock.now())
+                // The leader's pause menu depends on who we're waiting for: keep it current.
+                let pauseState = Self.pauseState(of: game)
+                if pauseState != lastPauseState {
+                    lastPauseState = pauseState
+                    self?.refreshLeaderLayout()
+                }
                 try? await Task.sleep(for: .milliseconds(50))
             }
         }
+    }
+
+    private static func pauseState(of game: TriviaGame) -> String {
+        "\(game.isPaused) \(game.isManuallyPaused) \(game.waitingFor.map(\.rawValue).sorted())"
+    }
+
+    private func refreshLeaderLayout() {
+        guard let leader, leader.isConnected else { return }
+        session.showLayout(layout(for: leader), to: leader.id)
     }
 
     private func stopTicking() {
@@ -179,7 +195,14 @@ final class RoomDirector {
 
         switch screen {
         case .lobby:
-            buzzTest.handle(envelope, from: player)
+            if isLeader, let buttonID, buttonID.hasPrefix("game-"),
+               let info = Self.games.first(where: { "game-\($0.id)" == buttonID }) {
+                choose(info)
+            } else if isLeader, buttonID == "addBot" {
+                addBot()
+            } else {
+                buzzTest.handle(envelope, from: player)
+            }
 
         case .setup:
             switch buttonID {
@@ -190,11 +213,21 @@ final class RoomDirector {
                 if let updated = session.players.first(where: { $0.id == player }) {
                     session.showLayout(layout(for: updated), to: player)
                 }
+                refreshLeaderLayout()
             default: break
             }
 
         case .trivia(let game):
-            if game.isFinished {
+            if game.isPaused, !game.isFinished, isLeader, let buttonID {
+                switch buttonID {
+                case "resume": game.setPaused(false, now: MonotonicClock.now())
+                case "skipWaiting": skipWaiting()
+                case "skipQuestion": skipQuestion()
+                case "endGame": backToLobby()
+                default: break
+                }
+                refreshLeaderLayout()
+            } else if game.isFinished {
                 switch buttonID {
                 case "playAgain" where isLeader: playAgain()
                 case "lobby" where isLeader: backToLobby()
@@ -209,12 +242,25 @@ final class RoomDirector {
     func layout(for player: Player) -> ControllerLayout {
         switch screen {
         case .lobby:
-            return BuzzTest.layout(for: player)
+            guard player.isVIP else { return BuzzTest.layout(for: player) }
+            var options = Self.games.map { ControllerLayout.Option(id: "game-\($0.id)", label: $0.name, color: .green) }
+            options.append(.init(id: "buzz", label: "Test my buzzer", color: player.color))
+            if session.players.count < HostSession.maxPlayers {
+                options.append(.init(id: "addBot", label: "Add a bot"))
+            }
+            return ControllerLayout(id: "lobby-leader", content: .buttons(.init(
+                prompt: "You're the leader. Pick a game:",
+                options: options
+            )))
 
         case .setup(let info):
             if player.isVIP {
+                let others = session.players.filter { !$0.isVIP && $0.isConnected }
+                let readyCount = others.filter(\.isReady).count
                 let prompt = canStart(info)
-                    ? "\(info.name)\nStart when everyone's ready."
+                    ? (others.isEmpty
+                        ? "\(info.name)\nStart when you're ready."
+                        : "\(info.name)\n\(readyCount) of \(others.count) ready. Start when everyone's ready.")
                     : "\(info.name) needs at least \(info.minPlayers) players."
                 return ControllerLayout(id: "setup-leader", content: .buttons(.init(prompt: prompt, options: [
                     .init(id: "start", label: "Start \(info.name)", color: .green),
@@ -233,6 +279,25 @@ final class RoomDirector {
             )))
 
         case .trivia(let game):
+            if player.isVIP, game.isPaused, !game.isFinished {
+                var options: [ControllerLayout.Option] = []
+                var prompt = "Paused"
+                if !game.waitingFor.isEmpty {
+                    let names = session.players.filter { game.waitingFor.contains($0.id) }.map(\.name)
+                    let list = ListFormatter.localizedString(byJoining: names)
+                    prompt = "Waiting for \(list) to reconnect…"
+                    options.append(.init(id: "skipWaiting", label: "Skip \(list)", color: .orange))
+                }
+                if game.isManuallyPaused {
+                    options.append(.init(id: "resume", label: "Resume", color: .green))
+                }
+                if game.phase == .question {
+                    options.append(.init(id: "skipQuestion", label: "Skip question"))
+                }
+                options.append(.init(id: "endGame", label: "End game", color: .red))
+                let signature = options.map(\.id).joined(separator: "-")
+                return ControllerLayout(id: "pause-leader-\(signature)", content: .buttons(.init(prompt: prompt, options: options)))
+            }
             guard game.isFinished, player.isVIP else { return game.layout(for: player) }
             var prompt = "Game over!"
             if case .waiting(let waiting) = game.layout(for: player).content, let message = waiting.message {
@@ -257,8 +322,8 @@ extension RoomDirector: GameContext {
 
     func showLayout(_ layout: ControllerLayout, to player: PlayerID) {
         // Route through `layout(for:)` so the leader keeps their controls on the results screen.
-        if case .trivia(let game) = screen, game.isFinished,
-           let info = session.players.first(where: { $0.id == player }) {
+        if case .trivia(let game) = screen, game.isFinished || game.isPaused,
+           let info = session.players.first(where: { $0.id == player }), info.isVIP {
             session.showLayout(self.layout(for: info), to: player)
         } else {
             session.showLayout(layout, to: player)
