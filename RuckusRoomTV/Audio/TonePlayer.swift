@@ -23,14 +23,32 @@ final class TonePlayer {
     /// A touch of room sound so it doesn't sound like an old game console.
     private let reverb = AVAudioUnitReverb()
 
-    /// The lobby loop gets its own voice, kept well under the game sounds and conversation.
+    /// Background loops, rendered once each the first time they're wanted.
+    enum MusicTrack: Sendable {
+        /// Laid-back groove for the lobby and game setup.
+        case lobby
+        /// Bouncy, faster loop for board games (Pachisi).
+        case boardGame
+
+        /// Volume relative to the game sounds: background, not a party playlist. The board
+        /// game loop sits a little lower so dice and knockouts cut through.
+        var volume: Float {
+            switch self {
+            case .lobby: 0.3
+            case .boardGame: 0.24
+            }
+        }
+    }
+
+    /// Music gets its own voice, kept well under the game sounds and conversation.
     private let musicNode = AVAudioPlayerNode()
-    private var musicBuffer: AVAudioPCMBuffer?
-    private var isRenderingMusic = false
-    private var wantsMusic = false
+    private var musicBuffers: [MusicTrack: AVAudioPCMBuffer] = [:]
+    private var renderingMusic: Set<MusicTrack> = []
+    /// The loop that should be playing (nil for silence).
+    private var wantedTrack: MusicTrack?
+    /// The loop scheduled on `musicNode`.
+    private var playingTrack: MusicTrack?
     private var musicFade: Task<Void, Never>?
-    /// Music volume relative to the game sounds: background, not a party playlist.
-    private static let musicVolume: Float = 0.3
 
     init(voiceCount: Int = 6) {
         format = AVAudioFormat(standardFormatWithSampleRate: Synth.sampleRate, channels: 1)!
@@ -112,6 +130,61 @@ final class TonePlayer {
                 Note(start: 1.07, duration: 1.10, frequency: 392.00, timbre: .brass, volume: 0.2),
                 Note(start: 1.07, duration: 1.20, frequency: 2093.00, timbre: .bell, volume: 0.2),
             ]) }
+        case .diceRoll:
+            // Dice rattling in a cup, tumbling across the table, and settling: wood clicks
+            // that slow down, with a little shaker grit and a final thunk.
+            playBuffer("diceRoll") { player in
+                var notes: [Note] = []
+                var t = 0.0
+                var gap = 0.035
+                let pitches = [1900.0, 1500, 2300, 1700, 2100, 1300, 2500, 1600]
+                for i in 0..<16 {
+                    notes.append(Note(start: t, duration: 0.06, frequency: pitches[i % pitches.count], timbre: .wood, volume: 0.22 - Double(i) * 0.006))
+                    if i % 3 == 0 { notes.append(Note(start: t, duration: 0.05, frequency: 1, timbre: .shaker, volume: 0.12)) }
+                    t += gap
+                    gap *= 1.13
+                }
+                notes.append(Note(start: t + 0.03, duration: 0.12, frequency: 420, endFrequency: 260, timbre: .wood, volume: 0.32))
+                notes.append(Note(start: t + 0.03, duration: 0.14, frequency: 160, endFrequency: 90, timbre: .pop, volume: 0.35))
+                return player.render(notes)
+            }
+        case .diceShake:
+            // Dice clattering in a cupped hand: a quick handful of clicks and grit.
+            playBuffer("diceShake") { $0.render([
+                Note(start: 0.00, duration: 0.05, frequency: 2100, timbre: .wood, volume: 0.16),
+                Note(start: 0.04, duration: 0.05, frequency: 1600, timbre: .wood, volume: 0.13),
+                Note(start: 0.07, duration: 0.06, frequency: 1, timbre: .shaker, volume: 0.14),
+                Note(start: 0.11, duration: 0.05, frequency: 2400, timbre: .wood, volume: 0.15),
+                Note(start: 0.16, duration: 0.05, frequency: 1800, timbre: .wood, volume: 0.12),
+                Note(start: 0.19, duration: 0.06, frequency: 1, timbre: .shaker, volume: 0.12),
+            ]) }
+        case .knockout:
+            // CRASH (a low boom with a burst of noise), a slide whistle as the piece flies
+            // home, and a bonk when it lands in its yard.
+            playBuffer("knockout") { player in
+                var notes: [Note] = [
+                    Note(start: 0, duration: 0.45, frequency: 220, endFrequency: 38, timbre: .pop, volume: 0.9),
+                    Note(start: 0, duration: 0.3, frequency: 140, endFrequency: 60, timbre: .brass, volume: 0.25),
+                ]
+                for i in 0..<10 {
+                    notes.append(Note(start: Double(i) * 0.022, duration: 0.08, frequency: 1, timbre: .shaker, volume: 0.5 - Double(i) * 0.04))
+                }
+                notes.append(Note(start: 0.35, duration: 0.85, frequency: 1800, endFrequency: 300, timbre: .whistle, volume: 0.28))
+                notes.append(Note(start: 1.22, duration: 0.2, frequency: 260, endFrequency: 110, timbre: .pop, volume: 0.6))
+                notes.append(Note(start: 1.22, duration: 0.12, frequency: 900, timbre: .wood, volume: 0.2))
+                return player.render(notes)
+            }
+        case .surprise:
+            // A rising whoosh and a sparkly "ta-da!".
+            playBuffer("surprise") { $0.render([
+                Note(start: 0, duration: 0.4, frequency: 400, endFrequency: 1600, timbre: .whistle, volume: 0.22),
+                Note(start: 0.38, duration: 0.25, frequency: 1318.51, timbre: .bell, volume: 0.24),
+                Note(start: 0.46, duration: 0.25, frequency: 1567.98, timbre: .bell, volume: 0.24),
+                Note(start: 0.54, duration: 0.9, frequency: 2093.00, timbre: .bell, volume: 0.3),
+                Note(start: 0.54, duration: 0.6, frequency: 523.25, timbre: .brass, volume: 0.22),
+                Note(start: 0.54, duration: 0.6, frequency: 659.25, timbre: .brass, volume: 0.18),
+                Note(start: 0.54, duration: 0.6, frequency: 783.99, timbre: .brass, volume: 0.18),
+            ]) }
         case .countdown(let secondsLeft):
             // A wood-block "tock" each second; the last three are higher, with a soft ping.
             if secondsLeft > 3 {
@@ -131,43 +204,52 @@ final class TonePlayer {
         play(.buzz(color))
     }
 
-    // MARK: Lobby music
+    // MARK: Music
 
-    /// Fades the lobby loop in or out. The loop is rendered once, off the main thread, the
-    /// first time it's wanted. Safe to call again after the app comes back from the background.
+    /// The lobby loop on or off (kept for callers that only know about the lobby).
     func setMusicPlaying(_ on: Bool) {
-        wantsMusic = on
-        guard on else {
+        setMusic(on ? .lobby : nil)
+    }
+
+    /// Fades to `track`, or out with nil. Each loop is rendered once, off the main thread, the
+    /// first time it's wanted. Safe to call again after the app comes back from the background.
+    func setMusic(_ track: MusicTrack?) {
+        wantedTrack = track
+        guard let track else {
             fadeMusic(to: 0, over: 1.2, thenStop: true)
             return
         }
-        guard let buffer = musicBuffer else {
-            renderMusicIfNeeded()
+        guard let buffer = musicBuffers[track] else {
+            renderMusicIfNeeded(track)
             return
         }
         // After a trip to the background the engine was stopped: start the loop over.
         let wasRunning = engine.isRunning
         guard startIfNeeded() else { return }
-        if !wasRunning || !musicNode.isPlaying {
+        if !wasRunning || !musicNode.isPlaying || playingTrack != track {
             musicNode.volume = 0
             musicNode.stop()
             musicNode.scheduleBuffer(buffer, at: nil, options: .loops)
             musicNode.play()
+            playingTrack = track
         }
-        fadeMusic(to: Self.musicVolume, over: 2)
+        fadeMusic(to: track.volume, over: 2)
     }
 
-    private func renderMusicIfNeeded() {
-        guard !isRenderingMusic else { return }
-        isRenderingMusic = true
+    private func renderMusicIfNeeded(_ track: MusicTrack) {
+        guard !renderingMusic.contains(track) else { return }
+        renderingMusic.insert(track)
         Task { [weak self] in
             let samples = await Task.detached(priority: .utility) {
-                Synth.render(LobbyMusic.notes(), loopLength: LobbyMusic.length)
+                switch track {
+                case .lobby: Synth.render(LobbyMusic.notes(), loopLength: LobbyMusic.length)
+                case .boardGame: Synth.render(BoardGameMusic.notes(), loopLength: BoardGameMusic.length)
+                }
             }.value
             guard let self else { return }
-            isRenderingMusic = false
-            musicBuffer = makeBuffer(samples)
-            if wantsMusic { setMusicPlaying(true) }
+            renderingMusic.remove(track)
+            musicBuffers[track] = makeBuffer(samples)
+            if wantedTrack == track { setMusic(track) }
         }
     }
 
@@ -182,7 +264,10 @@ final class TonePlayer {
                 if Task.isCancelled { return }
                 node.volume = from + (target - from) * Float(step) / Float(steps)
             }
-            if thenStop, self?.wantsMusic == false { node.stop() }
+            if thenStop, self?.wantedTrack == nil {
+                node.stop()
+                self?.playingTrack = nil
+            }
         }
     }
 
@@ -433,6 +518,69 @@ enum LobbyMusic {
             // A soft bell on each chord in bars 9–12.
             if (8..<12).contains(bar), let top = chord.last {
                 add(time(bar: bar, beat: 0), 2, frequency(midi: top + 12), .bell, 0.06)
+            }
+        }
+        return notes
+    }
+}
+
+/// The board games' background loop: an original, bouncy tune (F, Dm, B♭, C at 124 BPM,
+/// 8 bars, about 15 s) on marimba and bass with claps, shaker and a little bell call-and-
+/// answer. Busier than the lobby loop so a board game feels like a game, but kept under the
+/// dice and knockout sounds. Composed for Ruckus Room and synthesized in the app.
+enum BoardGameMusic {
+    static let bpm = 124.0
+    static let bars = 8
+    static let beat = 60 / bpm
+    static let length = Double(bars * 4) * beat
+
+    /// Bass root and chord tones per bar (MIDI), two bars per chord.
+    static let progression: [(root: Int, chord: [Int])] = [
+        (41, [65, 69, 72]), // F   (F A C)
+        (38, [62, 65, 69]), // Dm  (D F A)
+        (46, [62, 65, 70]), // Bb  (D F Bb)
+        (48, [64, 67, 72]), // C   (E G C)
+    ]
+    /// Marimba hook, the same rhythm every bar on the chord's notes: (beat, chord tone index, octave up).
+    static let hook: [(Double, Int, Int)] = [(0, 0, 1), (0.5, 1, 1), (1, 2, 1), (1.75, 1, 1), (2.5, 2, 1), (3, 0, 2), (3.5, 2, 1)]
+    /// A bell answer on the second bar of each chord: (beat, MIDI offset from the chord's top note).
+    static let answer: [(Double, Int)] = [(2, 12), (2.5, 7), (3, 12), (3.5, 14)]
+
+    static func frequency(midi: Int) -> Double {
+        440 * pow(2, Double(midi - 69) / 12)
+    }
+
+    nonisolated static func notes() -> [Synth.Note] {
+        var notes: [Synth.Note] = []
+        func add(_ bar: Int, _ beatInBar: Double, _ beats: Double, _ frequency: Double, _ timbre: Synth.Timbre, _ volume: Double, glideTo: Double? = nil) {
+            let start = (Double(bar * 4) + beatInBar) * beat
+            notes.append(Synth.Note(start: start, duration: beats * beat, frequency: frequency, endFrequency: glideTo, timbre: timbre, volume: volume))
+        }
+        for bar in 0..<bars {
+            let (root, chord) = progression[(bar / 2) % progression.count]
+            // Bouncy bass: root on the beat, fifth on the "and".
+            for b in 0..<4 {
+                add(bar, Double(b), 0.45, frequency(midi: root), .pluck, 0.34)
+                add(bar, Double(b) + 0.5, 0.3, frequency(midi: root + 7), .pluck, 0.18)
+            }
+            for (b, tone, octave) in hook {
+                add(bar, b, 0.45, frequency(midi: chord[tone] + 12 * (octave - 1)), .pluck, 0.2)
+            }
+            if bar % 2 == 1, let top = chord.last {
+                for (b, offset) in answer { add(bar, b, 0.5, frequency(midi: top + offset - 12), .bell, 0.07) }
+            }
+            // Kick on every beat, clap (wood + noise) on 2 and 4, shaker sixteenths.
+            for b in 0..<4 { add(bar, Double(b), 0.2 / beat, 120, .pop, 0.5, glideTo: 48) }
+            for b in [1.0, 3] {
+                add(bar, b, 0.08 / beat, 1200, .wood, 0.12)
+                add(bar, b, 0.1 / beat, 1, .shaker, 0.16)
+            }
+            for sixteenth in 0..<16 {
+                add(bar, Double(sixteenth) / 4, 0.06 / beat, 1, .shaker, sixteenth % 2 == 0 ? 0.05 : 0.08)
+            }
+            // A slide-whistle swoop into the top of the loop, on the last beat.
+            if bar == bars - 1 {
+                add(bar, 3, 0.9, 600, .whistle, 0.08, glideTo: 1400)
             }
         }
         return notes
