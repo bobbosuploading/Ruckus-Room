@@ -236,6 +236,15 @@ as "Kid mode" on the lobby tile) and refreshes that player's screen. What it doe
 New games should check `player.kid` and make things easier where it fits (fewer options,
 no penalties, simpler prompts).
 
+**Kid-friendly batch (Dec 1, 2026, for the next test build):** a **Kids** trivia topic (80
+easy questions) and a **Kids** drawing-word topic (62 simple words), both `inMix: false`; and
+three no-reading minigames pulled forward from M3: **Tap Frenzy** (3 rounds of 10 s mashing;
+kids' taps count 1.5×), **Echo** (everyone repeats a growing color sequence at once; kids get
+3 lives, grown-ups 1), and **Hot Potato** (holder taps PASS, it goes to a random player, pops
+at a hidden 8–22 s; survivors score, kids a bit more). Hot Potato uses a PASS button instead of
+the planned flick so it works in the browser too. Their TV screens live at the end of
+`RoomView.swift` so no project regeneration was needed.
+
 ## 4. Milestones
 
 Each milestone ends with the spec's rule: tested on real devices with at least 2 phones.

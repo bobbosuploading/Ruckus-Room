@@ -20,6 +20,12 @@ struct RoomView: View {
                 TriviaView(director: director, game: game)
             case .playing(_, let game as DrawingGame):
                 DrawingView(director: director, game: game)
+            case .playing(_, let game as TapFrenzyGame):
+                MinigameScreen(director: director, game: game) { TapFrenzyStage(game: game) }
+            case .playing(_, let game as EchoGame):
+                MinigameScreen(director: director, game: game) { EchoStage(game: game) }
+            case .playing(_, let game as HotPotatoGame):
+                MinigameScreen(director: director, game: game) { HotPotatoStage(game: game) }
             case .playing(let info, _):
                 Text("\(info.name) isn't on this TV yet.")
             }
@@ -439,5 +445,243 @@ struct CountdownNumber: View {
             .id(seconds)
             .transition(.scale(scale: 1.6).combined(with: .opacity))
             .animation(.spring(response: 0.35, dampingFraction: 0.5), value: seconds)
+    }
+}
+
+// MARK: - Minigames (Tap Frenzy, Echo, Hot Potato)
+// Kept in this file so adding them needed no project regeneration.
+
+/// Shared frame for the quick games: the game's stage, results when it's over, pause menu.
+struct MinigameScreen<Stage: View>: View {
+    let director: RoomDirector
+    let game: any PausableGame
+    @ViewBuilder let stage: () -> Stage
+
+    var body: some View {
+        ZStack {
+            if game.isFinished {
+                GameResultsView(director: director, game: game)
+            } else {
+                stage()
+                    // Something has to hold focus for the remote's Play/Pause and Menu to arrive.
+                    .focusable(!game.isPaused)
+                    .disabled(game.isPaused)
+            }
+            if game.isPaused {
+                GamePauseOverlay(director: director, game: game)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Title, how to play, and the intro countdown.
+private struct MinigameIntro: View {
+    let info: GameInfo
+    let howTo: String
+    let seconds: Int
+
+    var body: some View {
+        VStack(spacing: 40) {
+            RuckusTitle(info.name, size: 130).popIn()
+            Text(howTo)
+                .font(.ruckus(40, weight: .semibold))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(RuckusTheme.current.inkSecondary)
+            CountdownNumber(seconds: seconds)
+        }
+        .padding(.horizontal, 140)
+    }
+}
+
+struct TapFrenzyStage: View {
+    let game: TapFrenzyGame
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        switch game.phase {
+        case .notStarted, .intro:
+            MinigameIntro(info: TapFrenzyGame.info, howTo: "When the big button shows up on your phone,\ntap it as fast as you can!", seconds: Int(game.timeLeft.rounded(.up)))
+        case .ready:
+            VStack(spacing: 30) {
+                RuckusPill("Round \(game.round) of \(game.settings.rounds)")
+                RuckusTitle("Fingers ready…", size: 100)
+                CountdownNumber(seconds: Int(game.timeLeft.rounded(.up)))
+            }
+        case .tapping, .reveal, .finished:
+            let players = game.players
+            let best = max(1, players.map { game.roundTaps[$0.id] ?? 0 }.max() ?? 1)
+            VStack(spacing: 34) {
+                HStack {
+                    RuckusTitle(game.phase == .tapping ? "TAP TAP TAP!" : "Time's up!", size: 90)
+                    Spacer()
+                    if game.phase == .tapping {
+                        ThemedTimerRing(fraction: game.timeLeft / game.settings.tapTime, seconds: Int(game.timeLeft.rounded(.up)), size: 120)
+                    }
+                }
+                VStack(spacing: 18) {
+                    ForEach(players) { player in
+                        let taps = game.roundTaps[player.id] ?? 0
+                        HStack(spacing: 24) {
+                            PlayerAvatar(player: player, size: 70)
+                            Text(player.name).font(.ruckus(34, weight: .heavy)).frame(width: 260, alignment: .leading).lineLimit(1)
+                            GeometryReader { proxy in
+                                Capsule()
+                                    .fill(player.color.color.gradient)
+                                    .frame(width: max(24, proxy.size.width * Double(taps) / Double(best)))
+                                    .shadow(color: player.color.color.opacity(0.7), radius: 12)
+                                    .animation(.spring(response: 0.25, dampingFraction: 0.7), value: taps)
+                            }
+                            .frame(height: 46)
+                            Text(game.phase == .reveal ? "\(taps)  +\(game.roundPoints[player.id] ?? 0)" : "\(taps)")
+                                .font(.ruckus(40, weight: .black).monospacedDigit())
+                                .frame(width: 220, alignment: .trailing)
+                        }
+                    }
+                }
+                .padding(36)
+                .ruckusCard()
+                if game.phase == .reveal, players.contains(where: \.kid) {
+                    Text("Kid mode taps count 1.5×")
+                        .font(.ruckus(26, weight: .semibold))
+                        .foregroundStyle(theme.inkSecondary)
+                }
+            }
+            .padding(.horizontal, 120)
+        }
+    }
+}
+
+struct EchoStage: View {
+    let game: EchoGame
+
+    var body: some View {
+        switch game.phase {
+        case .notStarted, .intro:
+            MinigameIntro(info: EchoGame.info, howTo: "Watch the colors light up here,\nthen tap them back in the same order on your phone!", seconds: Int(game.timeLeft.rounded(.up)))
+        default:
+            HStack(spacing: 80) {
+                pads
+                VStack(alignment: .leading, spacing: 26) {
+                    RuckusPill("Round \(game.round) · \(game.sequence.count) colors")
+                    Text(headline)
+                        .font(.ruckus(54, weight: .black))
+                    if game.phase == .repeating {
+                        ThemedTimerBar(fraction: game.timeLeft / max(1, game.settings.baseInputTime + game.settings.inputTimePerStep * Double(game.sequence.count)))
+                            .frame(width: 600)
+                    }
+                    VStack(alignment: .leading, spacing: 14) {
+                        ForEach(game.players) { player in
+                            HStack(spacing: 18) {
+                                PlayerAvatar(player: player, size: 56)
+                                Text(player.name).font(.ruckus(32, weight: .heavy)).frame(width: 240, alignment: .leading).lineLimit(1)
+                                Text(String(repeating: "❤️", count: max(0, game.lives[player.id] ?? 0)))
+                                    .font(.system(size: 26))
+                                    .frame(width: 120, alignment: .leading)
+                                Text(status(player.id)).font(.ruckus(30, weight: .heavy))
+                            }
+                            .opacity(game.isOut(player.id) && game.progress[player.id] == nil ? 0.4 : 1)
+                        }
+                    }
+                }
+                .frame(width: 760, alignment: .leading)
+            }
+        }
+    }
+
+    private var headline: String {
+        switch game.phase {
+        case .showing: "Watch!"
+        case .repeating: "Your turn! Tap it back."
+        case .roundEnd: "Round over"
+        default: ""
+        }
+    }
+
+    private func status(_ id: PlayerID) -> String {
+        switch game.progress[id] {
+        case .done: "✓ Got it"
+        case .missed: "✗ Oops"
+        case .working(let step): game.phase == .repeating ? "\(step) / \(game.sequence.count)" : ""
+        case nil: game.isOut(id) ? "Out" : ""
+        }
+    }
+
+    private var pads: some View {
+        let lit = game.litPad
+        return LazyVGrid(columns: [GridItem(.fixed(300), spacing: 30), GridItem(.fixed(300), spacing: 30)], spacing: 30) {
+            ForEach(EchoGame.pads.indices, id: \.self) { index in
+                let color = EchoGame.pads[index].color
+                RoundedRectangle(cornerRadius: 44)
+                    .fill(color.gradient)
+                    .frame(width: 300, height: 300)
+                    .brightness(lit == index ? 0.25 : -0.25)
+                    .saturation(lit == index ? 1.2 : 0.55)
+                    .scaleEffect(lit == index ? 1.08 : 1)
+                    .shadow(color: color.opacity(lit == index ? 1 : 0), radius: 50)
+                    .overlay(RoundedRectangle(cornerRadius: 44).strokeBorder(.white.opacity(lit == index ? 0.9 : 0.15), lineWidth: 8))
+                    .animation(.easeOut(duration: 0.12), value: lit)
+            }
+        }
+    }
+}
+
+struct HotPotatoStage: View {
+    let game: HotPotatoGame
+
+    var body: some View {
+        switch game.phase {
+        case .notStarted, .intro:
+            MinigameIntro(info: HotPotatoGame.info, howTo: "Got the potato? Tap PASS on your phone, fast!\nDon't be holding it when it pops!", seconds: Int(game.timeLeft.rounded(.up)))
+        default:
+            VStack(spacing: 60) {
+                RuckusPill("Round \(game.round) of \(game.settings.rounds)")
+                RuckusTitle(title, size: 100)
+                HStack(spacing: 40) {
+                    ForEach(game.players) { player in
+                        VStack(spacing: 14) {
+                            ZStack {
+                                if player.id == game.holder {
+                                    potato.offset(y: -10)
+                                }
+                            }
+                            .frame(height: 130)
+                            PlayerAvatar(player: player, size: 120, glowing: player.id == game.holder)
+                            Text(player.name).font(.ruckus(30, weight: .heavy)).lineLimit(1)
+                            Text("\(game.scores[player.id] ?? 0)")
+                                .font(.ruckus(28, weight: .bold).monospacedDigit())
+                                .foregroundStyle(RuckusTheme.current.inkSecondary)
+                        }
+                        .frame(width: 180)
+                    }
+                }
+                .animation(.spring(response: 0.25, dampingFraction: 0.55), value: game.holder)
+            }
+        }
+    }
+
+    private var title: String {
+        switch game.phase {
+        case .ready: "Get ready…"
+        case .passing: "Pass it!"
+        case .popped: "POP!"
+        default: ""
+        }
+    }
+
+    /// Jitters harder as the round goes on; a burst once it pops.
+    @ViewBuilder private var potato: some View {
+        if game.phase == .popped {
+            Text("💥").font(.system(size: 120)).popIn()
+        } else {
+            TimelineView(.animation) { context in
+                let t = context.date.timeIntervalSinceReferenceDate
+                let shake = 4 + 22 * game.heat
+                Text("🥔")
+                    .font(.system(size: 110))
+                    .rotationEffect(.degrees(sin(t * (12 + 30 * game.heat)) * shake))
+                    .offset(x: cos(t * 23) * shake * 0.4)
+            }
+        }
     }
 }

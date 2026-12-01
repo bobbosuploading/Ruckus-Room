@@ -7,16 +7,25 @@ public struct WordPack: Codable, Sendable, Equatable {
     /// What players pick on the setup screen, e.g. "Animals". Packs sharing a topic are
     /// pooled. Defaults to the title.
     public var topic: String?
+    /// False keeps the pack out of "Mix of everything" (e.g. the Kids packs); it's only
+    /// played when its topic is picked. Missing means true.
+    public var inMix: Bool?
     public var words: [DrawingWord]
 
-    public init(id: String, title: String, topic: String? = nil, words: [DrawingWord]) {
+    public init(id: String, title: String, topic: String? = nil, inMix: Bool? = nil, words: [DrawingWord]) {
         self.id = id
         self.title = title
         self.topic = topic
+        self.inMix = inMix
         self.words = words
     }
 
     public var topicName: String { topic ?? title }
+
+    /// Whether this pack is played for `topic` (nil: "Mix of everything").
+    public func isPlayed(for topic: String?) -> Bool {
+        topic == nil ? inMix != false : topicName == topic
+    }
 
     /// Every topic across packs, in a stable order.
     public static func topics(in packs: [WordPack]) -> [String] {
@@ -116,7 +125,7 @@ public struct PreparedWord: Sendable, Equatable {
     ) -> [PreparedWord] {
         var seen: Set<String> = []
         let all = packs
-            .filter { topic == nil || $0.topicName == topic }
+            .filter { $0.isPlayed(for: topic) }
             .flatMap { pack in
                 pack.words.map {
                     PreparedWord(key: "\(pack.id)/\($0.word)", word: $0.word, alternates: $0.alternates ?? [], level: $0.level)

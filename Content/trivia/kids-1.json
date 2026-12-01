@@ -1,0 +1,528 @@
+{
+  "id": "kids-1",
+  "title": "Kids 1",
+  "topic": "Kids",
+  "inMix": false,
+  "questions": [
+    {
+      "id": "k1",
+      "prompt": "What sound does a cow make?",
+      "answers": [
+        "Moo",
+        "Oink",
+        "Quack",
+        "Baa"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "k2",
+      "prompt": "What color is a banana when it's ready to eat?",
+      "answers": [
+        "Yellow",
+        "Blue",
+        "Purple",
+        "Black"
+      ],
+      "correct": 0,
+      "category": "Food",
+      "difficulty": 1
+    },
+    {
+      "id": "k3",
+      "prompt": "How many legs does a spider have?",
+      "answers": [
+        "Eight",
+        "Six",
+        "Four",
+        "Ten"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "k4",
+      "prompt": "Which animal is the tallest in the world?",
+      "answers": [
+        "Giraffe",
+        "Elephant",
+        "Horse",
+        "Lion"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "k5",
+      "prompt": "What do bees make?",
+      "answers": [
+        "Honey",
+        "Milk",
+        "Bread",
+        "Juice"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "k6",
+      "prompt": "How many days are in a week?",
+      "answers": [
+        "Seven",
+        "Five",
+        "Ten",
+        "Six"
+      ],
+      "correct": 0,
+      "category": "Numbers",
+      "difficulty": 1
+    },
+    {
+      "id": "k7",
+      "prompt": "What do you get if you mix red and white paint?",
+      "answers": [
+        "Pink",
+        "Green",
+        "Blue",
+        "Brown"
+      ],
+      "correct": 0,
+      "category": "Colors",
+      "difficulty": 1
+    },
+    {
+      "id": "k8",
+      "prompt": "What do you get if you mix blue and yellow paint?",
+      "answers": [
+        "Green",
+        "Orange",
+        "Purple",
+        "Pink"
+      ],
+      "correct": 0,
+      "category": "Colors",
+      "difficulty": 1
+    },
+    {
+      "id": "k9",
+      "prompt": "Which of these lives in the ocean?",
+      "answers": [
+        "Octopus",
+        "Squirrel",
+        "Camel",
+        "Owl"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "k10",
+      "prompt": "What do caterpillars turn into?",
+      "answers": [
+        "Butterflies",
+        "Frogs",
+        "Birds",
+        "Snails"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "k11",
+      "prompt": "What is frozen water called?",
+      "answers": [
+        "Ice",
+        "Steam",
+        "Sand",
+        "Mud"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 1
+    },
+    {
+      "id": "k12",
+      "prompt": "Which season comes after winter?",
+      "answers": [
+        "Spring",
+        "Summer",
+        "Fall",
+        "Winter again"
+      ],
+      "correct": 0,
+      "category": "Seasons",
+      "difficulty": 1
+    },
+    {
+      "id": "k13",
+      "prompt": "What shape has three sides?",
+      "answers": [
+        "Triangle",
+        "Square",
+        "Circle",
+        "Rectangle"
+      ],
+      "correct": 0,
+      "category": "Shapes",
+      "difficulty": 1
+    },
+    {
+      "id": "k14",
+      "prompt": "How many wheels does a bicycle have?",
+      "answers": [
+        "Two",
+        "Three",
+        "Four",
+        "One"
+      ],
+      "correct": 0,
+      "category": "Numbers",
+      "difficulty": 1
+    },
+    {
+      "id": "k15",
+      "prompt": "What is a baby dog called?",
+      "answers": [
+        "Puppy",
+        "Kitten",
+        "Calf",
+        "Chick"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "k16",
+      "prompt": "What is a baby cat called?",
+      "answers": [
+        "Kitten",
+        "Puppy",
+        "Cub",
+        "Foal"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "k17",
+      "prompt": "Which planet do we live on?",
+      "answers": [
+        "Earth",
+        "Mars",
+        "Jupiter",
+        "The Moon"
+      ],
+      "correct": 0,
+      "category": "Space",
+      "difficulty": 1
+    },
+    {
+      "id": "k18",
+      "prompt": "What do plants need to grow?",
+      "answers": [
+        "Sunlight and water",
+        "Candy",
+        "Toys",
+        "Television"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 1
+    },
+    {
+      "id": "k19",
+      "prompt": "Which animal says 'quack'?",
+      "answers": [
+        "Duck",
+        "Dog",
+        "Cat",
+        "Pig"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "k20",
+      "prompt": "What color is the sky on a sunny day?",
+      "answers": [
+        "Blue",
+        "Green",
+        "Red",
+        "Orange"
+      ],
+      "correct": 0,
+      "category": "Colors",
+      "difficulty": 1
+    },
+    {
+      "id": "k21",
+      "prompt": "How many fingers are on one hand?",
+      "answers": [
+        "Five",
+        "Four",
+        "Six",
+        "Ten"
+      ],
+      "correct": 0,
+      "category": "Numbers",
+      "difficulty": 1
+    },
+    {
+      "id": "k22",
+      "prompt": "What do you call a house for a bird?",
+      "answers": [
+        "Nest",
+        "Den",
+        "Hive",
+        "Barn"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "k23",
+      "prompt": "Which fruit is red and often has a stem on top?",
+      "answers": [
+        "Cherry",
+        "Banana",
+        "Lemon",
+        "Grape"
+      ],
+      "correct": 0,
+      "category": "Food",
+      "difficulty": 1
+    },
+    {
+      "id": "k24",
+      "prompt": "What do you wear on your feet?",
+      "answers": [
+        "Shoes",
+        "Gloves",
+        "Hats",
+        "Scarves"
+      ],
+      "correct": 0,
+      "category": "Everyday",
+      "difficulty": 1
+    },
+    {
+      "id": "k25",
+      "prompt": "Which animal has a very long trunk?",
+      "answers": [
+        "Elephant",
+        "Zebra",
+        "Monkey",
+        "Kangaroo"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "k26",
+      "prompt": "What comes out of a cloud when it rains?",
+      "answers": [
+        "Water",
+        "Sand",
+        "Milk",
+        "Leaves"
+      ],
+      "correct": 0,
+      "category": "Weather",
+      "difficulty": 1
+    },
+    {
+      "id": "k27",
+      "prompt": "What is 2 + 2?",
+      "answers": [
+        "4",
+        "3",
+        "5",
+        "22"
+      ],
+      "correct": 0,
+      "category": "Numbers",
+      "difficulty": 1
+    },
+    {
+      "id": "k28",
+      "prompt": "Which animal hops and carries its baby in a pouch?",
+      "answers": [
+        "Kangaroo",
+        "Bear",
+        "Giraffe",
+        "Penguin"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "k29",
+      "prompt": "What do you use to brush your teeth?",
+      "answers": [
+        "Toothbrush",
+        "Fork",
+        "Comb",
+        "Spoon"
+      ],
+      "correct": 0,
+      "category": "Everyday",
+      "difficulty": 1
+    },
+    {
+      "id": "k30",
+      "prompt": "Which of these is a vegetable?",
+      "answers": [
+        "Carrot",
+        "Cookie",
+        "Cheese",
+        "Candy"
+      ],
+      "correct": 0,
+      "category": "Food",
+      "difficulty": 1
+    },
+    {
+      "id": "k31",
+      "prompt": "What color are most leaves in summer?",
+      "answers": [
+        "Green",
+        "Purple",
+        "White",
+        "Blue"
+      ],
+      "correct": 0,
+      "category": "Nature",
+      "difficulty": 1
+    },
+    {
+      "id": "k32",
+      "prompt": "Which bird can't fly but is a great swimmer?",
+      "answers": [
+        "Penguin",
+        "Eagle",
+        "Parrot",
+        "Robin"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "k33",
+      "prompt": "What do cows give us to drink?",
+      "answers": [
+        "Milk",
+        "Orange juice",
+        "Lemonade",
+        "Hot chocolate"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "k34",
+      "prompt": "Which shape is round like a ball?",
+      "answers": [
+        "Circle",
+        "Square",
+        "Triangle",
+        "Star"
+      ],
+      "correct": 0,
+      "category": "Shapes",
+      "difficulty": 1
+    },
+    {
+      "id": "k35",
+      "prompt": "What do you call the person who flies an airplane?",
+      "answers": [
+        "Pilot",
+        "Chef",
+        "Farmer",
+        "Dentist"
+      ],
+      "correct": 0,
+      "category": "Jobs",
+      "difficulty": 1
+    },
+    {
+      "id": "k36",
+      "prompt": "Where does a fish live?",
+      "answers": [
+        "In water",
+        "In a tree",
+        "In the sky",
+        "Under a bed"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "k37",
+      "prompt": "What is the opposite of hot?",
+      "answers": [
+        "Cold",
+        "Big",
+        "Fast",
+        "Happy"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 1
+    },
+    {
+      "id": "k38",
+      "prompt": "How many eyes do people have?",
+      "answers": [
+        "Two",
+        "One",
+        "Three",
+        "Four"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 1
+    },
+    {
+      "id": "k39",
+      "prompt": "What do you call a group of stars that makes a picture in the sky?",
+      "answers": [
+        "Constellation",
+        "Rainbow",
+        "Puddle",
+        "Volcano"
+      ],
+      "correct": 0,
+      "category": "Space",
+      "difficulty": 1
+    },
+    {
+      "id": "k40",
+      "prompt": "Which animal is known for changing its color?",
+      "answers": [
+        "Chameleon",
+        "Cow",
+        "Dog",
+        "Horse"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    }
+  ]
+}
