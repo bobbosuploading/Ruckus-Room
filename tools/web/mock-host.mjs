@@ -92,7 +92,7 @@ const demos = {
   pieces: { kind: "buttons", prompt: "You rolled 6! Which piece?", options: [
     { id: "piece-0", label: "Piece 1: bump Bo!", color: "red", badge: "1", badgeStyle: "piece" },
     { id: "piece-2", label: "Piece 3: come out", color: "red", badge: "3", badgeStyle: "piece" }] },
-  roll: (p) => ({ kind: "bigButton", label: "Roll!", color: p.color, shape: "die" }),
+  roll: (p) => ({ kind: "bigButton", label: "Roll!", color: p.color, shape: "die", pressID: "shake", shakeToTap: true, heldLabel: "Let go!" }),
   bigButton: (p) => ({ kind: "bigButton", label: "Buzz!", color: p.color }),
   textInput: { kind: "textInput", prompt: "Guess the drawing! (type menu to go back)", placeholder: "Your guess", maxLength: 30, hint: "_ _ _ _ _" },
   kidGuess: { kind: "textInput", prompt: "What is Ada drawing? Tap it or type it.", placeholder: "Spell it how it sounds", maxLength: 30, hint: "C _ _",
@@ -127,7 +127,7 @@ function onInput(pid, env) {
   switch (v.kind) {
     case "tap": send(pid, "haptic", { style: "success" }); p.score += 100; lobby(); toMenu(pid, 1500); break;
     case "button":
-      if (v.id === "undo" || v.id === "clear") return;
+      if (v.id === "undo" || v.id === "clear" || v.id === "shake") return; // shake: hold-to-roll began, the tap follows
       if (v.id === "done" || v.id === "playAgain" || v.id === "toggleMusic" || v.id.startsWith("game-")) return toMenu(pid, 200);
       send(pid, "haptic", { style: v.id === "b" ? "success" : "fail" });
       if (v.id === "b") { p.score += 250; lobby(); }

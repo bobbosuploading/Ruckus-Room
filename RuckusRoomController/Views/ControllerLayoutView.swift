@@ -1,3 +1,4 @@
+@preconcurrency import CoreMotion
 import RuckusCore
 import SwiftUI
 
@@ -27,33 +28,21 @@ struct ControllerLayoutView: View {
 
         case .bigButton(let big):
             let color = big.color?.color ?? theme.danger
-            Button {
-                send(.tap)
-            } label: {
-                switch big.shape ?? .circle {
-                case .circle:
-                    Text(big.label)
-                        .font(.ruckus(60, weight: .black))
-                        .minimumScaleFactor(0.5)
-                        .padding(30)
-                        .frame(width: 280, height: 280)
-                        .background(Circle().fill(color.gradient))
-                        .overlay(Circle().strokeBorder(.white.opacity(0.25), lineWidth: 10))
-                        .overlay(Circle().strokeBorder(.black.opacity(0.18), lineWidth: 14).mask(alignment: .bottom) {
-                            Rectangle().frame(height: 40)
-                        })
-                        .foregroundStyle(.white)
-                        .shadow(color: color.opacity(0.8), radius: 40)
-                        .contentShape(Circle())
-                        .pulse(amount: 0.03, period: 1.1)
-                case .die:
-                    // The TV's die: white, with a rim in the side's color.
-                    DieFace(label: big.label, color: color)
+            if let pressID = big.pressID {
+                // Hold to shake the dice on the TV, let go to roll (or shake the phone).
+                HoldBigButton(big: big, pressID: pressID, color: color, send: send)
+                    .id(layout.id)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                Button {
+                    send(.tap)
+                } label: {
+                    BigButtonFace(big: big, label: big.label, color: color)
                         .pulse(amount: 0.03, period: 1.1)
                 }
+                .buttonStyle(SquishButtonStyle(pressedScale: 0.88))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .buttonStyle(SquishButtonStyle(pressedScale: 0.88))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
         case .textInput(let input):
             TextInputView(input: input, layoutID: layout.id, send: send)
@@ -208,6 +197,131 @@ struct ChoiceBadge: View {
 }
 
 /// Pachisi's Roll! button, drawn like the die on the TV: white, rimmed in the side's color.
+/// The look of a `bigButton`: a glowing circle, or the TV's die.
+private struct BigButtonFace: View {
+    let big: ControllerLayout.BigButton
+    let label: String
+    let color: Color
+
+    var body: some View {
+        switch big.shape ?? .circle {
+        case .circle:
+            Text(label)
+                .font(.ruckus(60, weight: .black))
+                .minimumScaleFactor(0.5)
+                .padding(30)
+                .frame(width: 280, height: 280)
+                .background(Circle().fill(color.gradient))
+                .overlay(Circle().strokeBorder(.white.opacity(0.25), lineWidth: 10))
+                .overlay(Circle().strokeBorder(.black.opacity(0.18), lineWidth: 14).mask(alignment: .bottom) {
+                    Rectangle().frame(height: 40)
+                })
+                .foregroundStyle(.white)
+                .shadow(color: color.opacity(0.8), radius: 40)
+                .contentShape(Circle())
+        case .die:
+            // The TV's die: white, with a rim in the side's color.
+            DieFace(label: label, color: color)
+        }
+    }
+}
+
+/// A big button you hold (Pachisi's Roll!): finger down sends `pressID` and the TV's die
+/// starts tumbling; lifting the finger sends `.tap` and rolls. With `shakeToTap`, shaking the
+/// phone does the same: shaking starts the tumble, stopping rolls.
+private struct HoldBigButton: View {
+    let big: ControllerLayout.BigButton
+    let pressID: String
+    let color: Color
+    let send: (InputValue) -> Void
+
+    @State private var isHeld = false
+    /// Already rolled with this layout (a new layout gets a fresh view via `.id`).
+    @State private var isDone = false
+    @State private var shake = ShakeDetector()
+
+    var body: some View {
+        TimelineView(.animation(paused: !isHeld)) { context in
+            let wobble = isHeld ? sin(context.date.timeIntervalSinceReferenceDate * 28) * 9 : 0
+            BigButtonFace(big: big, label: isHeld ? (big.heldLabel ?? big.label) : big.label, color: color)
+                .rotationEffect(.degrees(wobble))
+                .scaleEffect(isHeld ? 0.92 : 1)
+                .pulse(!isHeld, amount: 0.03, period: 1.1)
+        }
+        .animation(.spring(response: 0.22, dampingFraction: 0.5), value: isHeld)
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in begin() }
+                .onEnded { _ in end() }
+        )
+        .onAppear {
+            guard big.shakeToTap == true else { return }
+            shake.start(onStart: { begin() }, onStop: { end() })
+        }
+        .onDisappear { shake.stop() }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { begin(); end() }
+    }
+
+    private func begin() {
+        guard !isHeld, !isDone else { return }
+        isHeld = true
+        send(.button(id: pressID))
+        Haptics.play(.medium)
+    }
+
+    private func end() {
+        guard isHeld, !isDone else { return }
+        isHeld = false
+        isDone = true
+        send(.tap)
+        Haptics.play(.heavy)
+    }
+}
+
+/// Notices the phone being shaken (like shaking dice in your hand), from the accelerometer.
+@MainActor
+@Observable
+final class ShakeDetector {
+    /// Acceleration beyond gravity, in g, that counts as a shake.
+    static let threshold = 1.3
+    /// Shaking stops once there's been no shake for this long.
+    static let settleTime: TimeInterval = 0.45
+
+    @ObservationIgnored private let motion = CMMotionManager()
+    @ObservationIgnored private var isShaking = false
+    @ObservationIgnored private var lastShake: TimeInterval = 0
+
+    func start(onStart: @escaping @MainActor () -> Void, onStop: @escaping @MainActor () -> Void) {
+        guard motion.isDeviceMotionAvailable, !motion.isDeviceMotionActive else { return }
+        motion.deviceMotionUpdateInterval = 1.0 / 50
+        motion.startDeviceMotionUpdates(to: .main) { [weak self] data, _ in
+            guard let data else { return }
+            let a = data.userAcceleration
+            let magnitude = (a.x * a.x + a.y * a.y + a.z * a.z).squareRoot()
+            let now = data.timestamp
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if magnitude > Self.threshold {
+                    self.lastShake = now
+                    if !self.isShaking {
+                        self.isShaking = true
+                        onStart()
+                    }
+                } else if self.isShaking, now - self.lastShake > Self.settleTime {
+                    self.isShaking = false
+                    onStop()
+                }
+            }
+        }
+    }
+
+    func stop() {
+        motion.stopDeviceMotionUpdates()
+        isShaking = false
+    }
+}
+
 private struct DieFace: View {
     let label: String
     let color: Color

@@ -60,7 +60,7 @@ private struct PachisiIntroView: View {
         VStack(spacing: 36) {
             RuckusTitle(PachisiGame.info.name, size: 130)
                 .popIn()
-            Text("Tap Roll! on your phone when it's your turn, then pick a piece to move.\nRace them all home to the middle. Land on someone to bump them back to the start!\nA 6 rolls again. Star squares are safe. Land on a ? for a surprise!")
+            Text("Hold the die on your phone (or shake it!) and let go to roll, then pick a piece.\nRace them all home to the middle. Land on someone to bump them back to the start!\nA 6 rolls again. Star squares are safe. Land on a ? for a surprise!")
                 .font(.ruckus(34, weight: .semibold))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(theme.inkSecondary)
@@ -374,7 +374,7 @@ private struct PachisiTurnPanel: View {
                 .transition(.scale(scale: 0.8).combined(with: .opacity))
             }
 
-            DieView(value: game.die, rollCount: game.rollCount, color: game.currentSide?.color.color ?? theme.accent)
+            DieView(value: game.die, rollCount: game.rollCount, color: game.currentSide?.color.color ?? theme.accent, shaking: game.isShakingDice)
                 .frame(height: 220)
 
             Text(message)
@@ -414,7 +414,8 @@ private struct PachisiTurnPanel: View {
     private func turnLine(_ side: PachisiGame.Side) -> String {
         switch game.phase {
         case .rolling:
-            return game.roller == nil ? "Rolling for \(side.name)…" : "\(name(game.roller)), tap Roll!"
+            if game.roller == nil { return "Rolling for \(side.name)…" }
+            return game.isShakingDice ? "Shake, shake, shake… let go!" : "\(name(game.roller)), hold the die and let go!"
         case .choosing:
             return "\(name(game.roller)), pick a piece!"
         default:
@@ -450,19 +451,35 @@ private struct DieView: View {
     let value: Int?
     let rollCount: Int
     let color: Color
+    /// Someone's holding Roll!: tumble through random faces until they let go.
+    var shaking = false
 
     var body: some View {
+        if shaking {
+            TimelineView(.periodic(from: .now, by: 0.09)) { context in
+                let tick = Int(context.date.timeIntervalSinceReferenceDate / 0.09)
+                face(value: tick % 6 + 1)
+                    .rotationEffect(.degrees(Double((tick * 37) % 50) - 25))
+                    .offset(x: CGFloat((tick * 13) % 21) - 10, y: CGFloat((tick * 7) % 17) - 8)
+                    .scaleEffect(1.08)
+            }
+        } else {
+            face(value: value)
+                .opacity(value == nil ? 0.35 : 1)
+                .rotationEffect(.degrees(Double(rollCount) * 360))
+                .scaleEffect(value == nil ? 0.85 : 1)
+                .animation(.spring(response: 0.6, dampingFraction: 0.55), value: rollCount)
+        }
+    }
+
+    private func face(value: Int?) -> some View {
         let size: CGFloat = 200
-        RoundedRectangle(cornerRadius: 40)
+        return RoundedRectangle(cornerRadius: 40)
             .fill(.white)
             .overlay(RoundedRectangle(cornerRadius: 40).strokeBorder(color, lineWidth: 10))
-            .overlay { pips(size: size) }
+            .overlay { pips(value: value, size: size) }
             .frame(width: size, height: size)
             .shadow(color: color.opacity(0.7), radius: 30)
-            .opacity(value == nil ? 0.35 : 1)
-            .rotationEffect(.degrees(Double(rollCount) * 360))
-            .scaleEffect(value == nil ? 0.85 : 1)
-            .animation(.spring(response: 0.6, dampingFraction: 0.55), value: rollCount)
     }
 
     /// Pip spots on a 3 × 3 grid for each face.
@@ -475,7 +492,7 @@ private struct DieView: View {
         6: [(0, 0), (2, 0), (0, 1), (2, 1), (0, 2), (2, 2)],
     ]
 
-    @ViewBuilder private func pips(size: CGFloat) -> some View {
+    @ViewBuilder private func pips(value: Int?, size: CGFloat) -> some View {
         if let value, let spots = Self.faces[value] {
             let step = size * 0.27
             ZStack {

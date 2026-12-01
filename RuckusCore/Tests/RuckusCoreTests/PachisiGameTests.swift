@@ -441,4 +441,54 @@ struct PachisiGameTests {
         #expect(game.surpriseRevealed)
         #expect(context.sounds.contains(.surprise))
     }
+
+    // MARK: Hold to roll
+
+    @Test func rollButtonIsHoldToRollWithShake() {
+        let context = FakeContext(["Ada", "Bo"])
+        let game = makeGame(context)
+        game.start(now: 1000)
+        game.tick(now: 1005)
+        guard case .bigButton(let button) = context.layouts[context.id("Ada")]?.content else {
+            Issue.record("Ada should get the Roll! die")
+            return
+        }
+        #expect(button.pressID == "shake")
+        #expect(button.shakeToTap == true)
+        #expect(button.heldLabel == "Let go!")
+    }
+
+    @Test func holdingShakesTheDiceUntilLetGo() {
+        let context = FakeContext(["Ada", "Bo"])
+        let game = makeGame(context)
+        game.riggedRoll = { _ in 2 }
+        game.start(now: 1000)
+        game.tick(now: 1005)
+        press(game, context, "Ada", "shake", at: 1005.5)
+        #expect(game.isShakingDice)
+        #expect(game.die == nil)
+        game.tick(now: 1006)
+        game.tick(now: 1006.5)
+        #expect(context.sounds.filter { $0 == .diceShake }.count >= 3, "Rattles every \(PachisiGame.rattleInterval) s")
+        // Bo can't shake Ada's dice.
+        press(game, context, "Bo", "shake", at: 1006.6)
+        tapRoll(game, context, at: 1007)
+        #expect(!game.isShakingDice)
+        #expect(game.die == 2)
+        #expect(context.sounds.contains(.diceRoll))
+    }
+
+    @Test func diceRollThemselvesIfHeldTooLong() {
+        let context = FakeContext(["Ada", "Bo"])
+        let game = makeGame(context)
+        game.start(now: 1000)
+        game.tick(now: 1005)
+        press(game, context, "Ada", "shake", at: 1005)
+        game.tick(now: 1010)
+        #expect(game.die == nil)
+        game.tick(now: 1011.1)
+        #expect(game.die != nil, "Held for 6 s: the dice roll")
+        #expect(!game.isShakingDice)
+    }
 }
+

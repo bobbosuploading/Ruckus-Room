@@ -148,6 +148,16 @@ final class TonePlayer {
                 notes.append(Note(start: t + 0.03, duration: 0.14, frequency: 160, endFrequency: 90, timbre: .pop, volume: 0.35))
                 return player.render(notes)
             }
+        case .diceShake:
+            // Dice clattering in a cupped hand: a quick handful of clicks and grit.
+            playBuffer("diceShake") { $0.render([
+                Note(start: 0.00, duration: 0.05, frequency: 2100, timbre: .wood, volume: 0.16),
+                Note(start: 0.04, duration: 0.05, frequency: 1600, timbre: .wood, volume: 0.13),
+                Note(start: 0.07, duration: 0.06, frequency: 1, timbre: .shaker, volume: 0.14),
+                Note(start: 0.11, duration: 0.05, frequency: 2400, timbre: .wood, volume: 0.15),
+                Note(start: 0.16, duration: 0.05, frequency: 1800, timbre: .wood, volume: 0.12),
+                Note(start: 0.19, duration: 0.06, frequency: 1, timbre: .shaker, volume: 0.12),
+            ]) }
         case .knockout:
             // CRASH (a low boom with a burst of noise), a slide whistle as the piece flies
             // home, and a bonk when it lands in its yard.

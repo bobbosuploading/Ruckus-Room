@@ -45,6 +45,8 @@ public final class PachisiGame: PausableGame {
         public var knockoutTime: TimeInterval
         /// How long the TV shows which surprise came up before it happens.
         public var surpriseTime: TimeInterval
+        /// Longest the roller can hold (or shake) the dice before they roll by themselves.
+        public var maxShakeTime: TimeInterval
         /// Shown on the intro screen, e.g. "2 pieces each".
         public var subtitle: String?
 
@@ -63,6 +65,7 @@ public final class PachisiGame: PausableGame {
             surprises: Bool = true,
             knockoutTime: TimeInterval = 2.4,
             surpriseTime: TimeInterval = 2.4,
+            maxShakeTime: TimeInterval = 6,
             subtitle: String? = nil
         ) {
             self.piecesPerSide = piecesPerSide
@@ -79,6 +82,7 @@ public final class PachisiGame: PausableGame {
             self.surprises = surprises
             self.knockoutTime = knockoutTime
             self.surpriseTime = surpriseTime
+            self.maxShakeTime = maxShakeTime
             self.subtitle = subtitle
         }
     }
@@ -198,6 +202,9 @@ public final class PachisiGame: PausableGame {
     public private(set) var surpriseSquares: Set<Int> = []
     /// The surprise showing right now.
     public private(set) var surprise: Surprise?
+    /// The roller is holding Roll! (or shaking their phone): the TV's die tumbles and rattles
+    /// until they let go.
+    public private(set) var isShakingDice = false
     /// Counts knockouts, so the TV can shake and flash each one.
     public private(set) var knockoutCount = 0
     /// Times each piece was knocked out, per side (the TV spins a piece as it flies home).
@@ -225,6 +232,10 @@ public final class PachisiGame: PausableGame {
     /// The move in progress came from a surprise (it can't trigger another).
     @ObservationIgnored private var moveIsSurprise = false
     @ObservationIgnored private var surpriseSoundPlayed = false
+    @ObservationIgnored private var shakeStartedAt: TimeInterval = 0
+    @ObservationIgnored private var nextRattleAt: TimeInterval = 0
+    /// How often the rattle repeats while the dice are being shaken.
+    static let rattleInterval: TimeInterval = 0.3
     /// Tests pick the surprise.
     @ObservationIgnored var riggedSurprise: Surprise?
     /// Tests load the dice: given the side rolling, returns the roll.
@@ -336,6 +347,11 @@ public final class PachisiGame: PausableGame {
         gameTime = clock.time(at: now)
         guard !isPaused else { return }
         let t = gameTime
+        // Shaking the dice: rattle (and buzz the roller's phone) until they let go.
+        if phase == .rolling, isShakingDice {
+            if t - shakeStartedAt >= settings.maxShakeTime { return roll(at: t) }
+            if t >= nextRattleAt { rattle(at: t) }
+        }
         // After a knockout on a "?" square, the surprise sound waits for the surprise card.
         if phase == .surprise, !surpriseSoundPlayed, phaseEndsAt - t <= settings.surpriseTime + 0.01 {
             surpriseSoundPlayed = true
@@ -371,6 +387,12 @@ public final class PachisiGame: PausableGame {
         guard case .input(let input) = envelope.message, !isPaused, player == roller else { return }
         let t = clock.time(at: now)
         switch input.value {
+        case .button(id: "shake") where phase == .rolling && input.layoutID == rollLayoutID:
+            // Finger down on Roll! (or the phone started shaking): shake until they let go.
+            guard !isShakingDice else { return }
+            isShakingDice = true
+            shakeStartedAt = t
+            rattle(at: t)
         case .tap where phase == .rolling && input.layoutID == rollLayoutID:
             roll(at: t)
         case .button(let id) where phase == .choosing && input.layoutID == chooseLayoutID:
@@ -423,6 +445,7 @@ public final class PachisiGame: PausableGame {
         pendingMove = nil
         movingPiece = nil
         surprise = nil
+        isShakingDice = false
         bonusRoll = false
         moveIsSurprise = false
         if !again { lastEvent = nil }
@@ -455,6 +478,7 @@ public final class PachisiGame: PausableGame {
     }
 
     private func roll(at t: TimeInterval) {
+        isShakingDice = false
         let value = riggedRoll.map { min(max($0(turnSide), 1), 6) } ?? Int.random(in: 1...6, using: &rng)
         die = value
         rollCount += 1
@@ -479,6 +503,12 @@ public final class PachisiGame: PausableGame {
             phaseEndsAt = t + settings.chooseTime
         }
         broadcastLayouts()
+    }
+
+    private func rattle(at t: TimeInterval) {
+        nextRattleAt = t + Self.rattleInterval
+        context?.play(.diceShake)
+        if let roller { context?.playHaptic(.light, for: roller) }
     }
 
     private func startMove(_ move: Move, at t: TimeInterval, fromSurprise: Bool = false) {
@@ -733,6 +763,7 @@ public final class PachisiGame: PausableGame {
             // A teammate rolls (or picks) instead.
             waitingFor = []
             self.roller = stand
+            isShakingDice = false
             turnNumber += 1
             broadcastLayouts()
         } else if players[roller] == nil {
@@ -821,7 +852,14 @@ public final class PachisiGame: PausableGame {
                 let again = lastEvent == .rollAgain(side: turnSide)
                 return ControllerLayout(
                     id: rollLayoutID,
-                    content: .bigButton(.init(label: again ? "Roll again!" : "Roll!", color: side.color, shape: .die)),
+                    content: .bigButton(.init(
+                        label: again ? "Roll again!" : "Roll!",
+                        color: side.color,
+                        shape: .die,
+                        pressID: "shake",
+                        shakeToTap: true,
+                        heldLabel: "Let go!"
+                    )),
                     hapticOnShow: .medium
                 )
             }

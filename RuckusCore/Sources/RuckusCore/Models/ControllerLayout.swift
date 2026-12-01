@@ -120,11 +120,24 @@ public struct ControllerLayout: Codable, Sendable, Equatable, Identifiable {
         public var color: PlayerColor?
         /// Nil means `.circle`. Added after build 11; older phones show a circle.
         public var shape: BigButtonShape?
+        /// Hold-to-act (Pachisi's Roll!): when set, the phone sends `.button(id: pressID)` the
+        /// moment a finger goes down and `.tap` when it lifts, instead of `.tap` on touch-down.
+        /// Older phones send `.tap` alone, which still works. Added after build 11.
+        public var pressID: String?
+        /// The iPhone app also treats shaking the phone like holding the button: `pressID` when
+        /// the shaking starts, `.tap` when it stops. Browsers ignore it (motion needs a
+        /// permission prompt). Added after build 11.
+        public var shakeToTap: Bool?
+        /// Shown while the button is held or the phone is shaking, e.g. "Let go!".
+        public var heldLabel: String?
 
-        public init(label: String, color: PlayerColor? = nil, shape: BigButtonShape? = nil) {
+        public init(label: String, color: PlayerColor? = nil, shape: BigButtonShape? = nil, pressID: String? = nil, shakeToTap: Bool? = nil, heldLabel: String? = nil) {
             self.label = label
             self.color = color
             self.shape = shape
+            self.pressID = pressID
+            self.shakeToTap = shakeToTap
+            self.heldLabel = heldLabel
         }
     }
 

@@ -36,6 +36,8 @@ public enum GameSound: Sendable, Equatable {
     case countdown(secondsLeft: Int)
     /// Dice rattling and landing (board and dice games).
     case diceRoll
+    /// A short rattle, repeated while someone shakes the dice before rolling.
+    case diceShake
     /// A piece knocked back to its start: crash, then a whistle as it flies home.
     case knockout
     /// A surprise square: a rising "ta-da".

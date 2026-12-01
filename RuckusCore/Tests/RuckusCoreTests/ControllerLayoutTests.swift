@@ -16,6 +16,7 @@ struct ControllerLayoutTests {
         .buttons(.init(prompt: "Tap them back", options: [.init(id: "pad-0", label: "Red", color: .red)], columns: 2, style: .pads)),
         .bigButton(.init(label: "TAP!", color: .red)),
         .bigButton(.init(label: "Roll!", color: .blue, shape: .die)),
+        .bigButton(.init(label: "Roll!", color: .green, shape: .die, pressID: "shake", shakeToTap: true, heldLabel: "Let go!")),
         .textInput(.init(prompt: "Your guess", placeholder: "Type here", maxLength: 30)),
         .drawCanvas(.init(prompt: "Draw: lighthouse", palette: ["#000000", "#FF3B30"])),
         .drawCanvas(.init(prompt: "Draw: cat", palette: ["#000000"], actions: [.init(id: "undo", label: "Undo")], strokes: [
