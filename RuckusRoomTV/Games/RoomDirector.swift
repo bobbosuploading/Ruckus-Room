@@ -84,6 +84,8 @@ final class RoomDirector {
 
     @ObservationIgnored let tones = TonePlayer()
     @ObservationIgnored private let botHub: LoopbackHub
+    /// The browser controller's server, for the join link on the lobby.
+    @ObservationIgnored let web: WebHostTransport?
     @ObservationIgnored private let packs: [TriviaPack]
     @ObservationIgnored private let wordPacks: [WordPack]
     /// Words drawn recently, kept across launches so the next session doesn't repeat them.
@@ -96,9 +98,10 @@ final class RoomDirector {
     }
     @ObservationIgnored private var tickTask: Task<Void, Never>?
 
-    init(session: HostSession, botHub: LoopbackHub) {
+    init(session: HostSession, botHub: LoopbackHub, web: WebHostTransport? = nil) {
         self.session = session
         self.botHub = botHub
+        self.web = web
         buzzTest = BuzzTest(session: session, tones: tones)
 
         let triviaFolder = Bundle.main.resourceURL?.appendingPathComponent("Content/trivia")
@@ -176,6 +179,10 @@ final class RoomDirector {
 
     var leader: Player? { session.players.first(where: \.isVIP) }
     var connectedCount: Int { session.players.filter(\.isConnected).count }
+
+    /// The address phones open to play in the browser, e.g. "http://192.168.1.23:8080/".
+    /// Nil when the TV isn't on a local network (then the lobby shows the app invite only).
+    var webJoinLink: String? { web?.joinURL?.absoluteString }
 
     /// Why a game can't be played at all (its content is missing), if so.
     func problem(for info: GameInfo) -> String? {

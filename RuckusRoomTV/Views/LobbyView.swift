@@ -16,8 +16,11 @@ struct LobbyView: View {
             statusLine
 
             if session.players.isEmpty {
-                ControllerInviteCard()
-                    .popIn(delay: 0.1)
+                // Re-read every few seconds: the TV's address can change (joined Wi-Fi late).
+                TimelineView(.periodic(from: .now, by: 5)) { _ in
+                    ControllerInviteCard(webLink: director.webJoinLink)
+                }
+                .popIn(delay: 0.1)
             } else if hasScores {
                 // After a match: everyone's places, last match and overall.
                 ScoreboardTable(players: session.players)
@@ -85,7 +88,9 @@ struct LobbyView: View {
         // Once people are in, keep a small code in the corner for anyone arriving late.
         .overlay(alignment: .topLeading) {
             if !session.players.isEmpty {
-                ControllerInviteBadge()
+                TimelineView(.periodic(from: .now, by: 5)) { _ in
+                    ControllerInviteBadge(webLink: director.webJoinLink)
+                }
                     .padding(.leading, 40)
                     .padding(.top, 20)
                     .transition(.opacity)
@@ -216,24 +221,37 @@ enum ControllerInvite {
         link.replacingOccurrences(of: "https://", with: "")
     }
 
-    /// The link as a QR code, one pixel per module (scale it up with `.interpolation(.none)`).
-    /// Made once: the lobby redraws often.
-    static let qrCode: CGImage? = {
+    /// Without the scheme or trailing slash, for showing on screen.
+    static func display(_ link: String) -> String {
+        var text = link.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: "")
+        if text.hasSuffix("/") { text.removeLast() }
+        return text
+    }
+
+    /// A link as a QR code, one pixel per module (scale it up with `.interpolation(.none)`).
+    /// Cached: the lobby redraws often, and the browser link rarely changes.
+    static func qrCode(for text: String) -> CGImage? {
+        if let cached = qrCache[text] { return cached }
         let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(link.utf8)
+        filter.message = Data(text.utf8)
         filter.correctionLevel = "M"
-        guard let output = filter.outputImage else { return nil }
-        return CIContext().createCGImage(output, from: output.extent)
-    }()
+        guard let output = filter.outputImage,
+              let image = CIContext().createCGImage(output, from: output.extent) else { return nil }
+        qrCache[text] = image
+        return image
+    }
+
+    private static var qrCache: [String: CGImage] = [:]
 }
 
 /// The QR code on a white square (phone cameras need the light quiet zone around it).
 private struct InviteQRCode: View {
+    let link: String
     let size: CGFloat
 
     var body: some View {
         Group {
-            if let image = ControllerInvite.qrCode {
+            if let image = ControllerInvite.qrCode(for: link) {
                 Image(decorative: image, scale: 1)
                     .resizable()
                     .interpolation(.none)
@@ -248,16 +266,19 @@ private struct InviteQRCode: View {
         .frame(width: size, height: size)
         .padding(size * 0.08)
         .background(.white, in: RoundedRectangle(cornerRadius: size * 0.08, style: .continuous))
-        .accessibilityLabel("QR code for \(ControllerInvite.displayLink)")
+        .accessibilityLabel("QR code for \(ControllerInvite.display(link))")
     }
 }
 
-/// The empty lobby's join instructions: scan for the controller app, then open it.
+/// The empty lobby's join instructions. With the browser controller running, one code opens
+/// it on any phone (the page links iPhone players to the app); otherwise, scan for the app.
 private struct ControllerInviteCard: View {
+    let webLink: String?
+
     var body: some View {
         let theme = RuckusTheme.current
         HStack(spacing: 56) {
-            InviteQRCode(size: 300)
+            InviteQRCode(link: webLink ?? ControllerInvite.link, size: 300)
                 .shadow(color: theme.accent2.opacity(0.6), radius: 28)
 
             VStack(alignment: .leading, spacing: 22) {
@@ -270,12 +291,24 @@ private struct ControllerInviteCard: View {
                     Text("Grab your phone!")
                         .font(.ruckus(54, weight: .black))
                 }
-                step(1, "Scan the code with your iPhone camera to get the controller app.")
-                step(2, "Open Ruckus Room on your phone to join.")
-                Text(ControllerInvite.displayLink)
-                    .font(.ruckus(30, weight: .heavy).monospaced())
-                    .foregroundStyle(theme.highlight)
-                    .padding(.top, 6)
+                if let webLink {
+                    step(1, "Scan with any phone's camera to play in the browser. No app needed.")
+                    step(2, "Be on the same Wi-Fi as this TV. iPhone? The app is a bit quicker: it's linked on the page.")
+                    Text(ControllerInvite.display(webLink))
+                        .font(.ruckus(34, weight: .heavy).monospaced())
+                        .foregroundStyle(theme.highlight)
+                        .padding(.top, 6)
+                    Text("Have the app already? Just open Ruckus Room on your phone.")
+                        .font(.ruckus(24, weight: .semibold))
+                        .foregroundStyle(theme.cardInkSecondary)
+                } else {
+                    step(1, "Scan the code with your iPhone camera to get the controller app.")
+                    step(2, "Open Ruckus Room on your phone to join.")
+                    Text(ControllerInvite.displayLink)
+                        .font(.ruckus(30, weight: .heavy).monospaced())
+                        .foregroundStyle(theme.highlight)
+                        .padding(.top, 6)
+                }
             }
             .frame(maxWidth: 760, alignment: .leading)
         }
@@ -301,14 +334,16 @@ private struct ControllerInviteCard: View {
 
 /// A small corner reminder for latecomers once the room has players.
 private struct ControllerInviteBadge: View {
+    let webLink: String?
+
     var body: some View {
         let theme = RuckusTheme.current
         HStack(spacing: 18) {
-            InviteQRCode(size: 120)
+            InviteQRCode(link: webLink ?? ControllerInvite.link, size: 120)
             VStack(alignment: .leading, spacing: 6) {
                 Text("New player?")
                     .font(.ruckus(26, weight: .black))
-                Text("Scan for the app")
+                Text(webLink.map { ControllerInvite.display($0) } ?? "Scan for the app")
                     .font(.ruckus(22, weight: .semibold))
                     .foregroundStyle(theme.cardInkSecondary)
             }

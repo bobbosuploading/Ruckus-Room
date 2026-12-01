@@ -64,6 +64,13 @@ struct SetupView: View {
             .font(.ruckus(28, weight: .semibold))
             .multilineTextAlignment(.center)
 
+            if info.isFastReaction {
+                Label("Fast-reaction game: the iPhone app is a bit quicker than playing in the browser.", systemImage: "bolt.fill")
+                    .font(.ruckus(24, weight: .semibold))
+                    .foregroundStyle(theme.warning)
+                    .multilineTextAlignment(.center)
+            }
+
             HStack(spacing: 40) {
                 Button("Start") { director.startGame() }
                     .disabled(!director.canStart(info))

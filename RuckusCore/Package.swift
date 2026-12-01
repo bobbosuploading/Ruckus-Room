@@ -12,7 +12,11 @@ let package = Package(
         .library(name: "RuckusCore", targets: ["RuckusCore"]),
     ],
     targets: [
-        .target(name: "RuckusCore"),
+        .target(
+            name: "RuckusCore",
+            // The browser controller page the TV serves (see WebController.swift).
+            resources: [.copy("Web/controller.html")]
+        ),
         .testTarget(name: "RuckusCoreTests", dependencies: ["RuckusCore"]),
     ]
 )

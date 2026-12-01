@@ -211,6 +211,14 @@ Code map (`RuckusCore/Sources/RuckusCore/`):
    plain `switch`. Inputs echo the `layoutID` so the host can ignore taps on stale screens.
 7. **Bundle ID prefix and Team ID** live in `Config/Shared.xcconfig`, not scattered in the project.
 
+## 3a. Browser controller (added Nov 30, 2026)
+
+Android phones (and iPhones without TestFlight) join from the browser: the TV serves a
+self-contained web page and a WebSocket on its local network (`WebHostTransport`, port 8080),
+and the lobby QR code opens that page. Same envelopes, same `ControllerLayout`s, same clock
+sync, so every game works in the browser without extra code. Details and testing steps:
+`docs/WEB_CONTROLLER.md`.
+
 ## 4. Milestones
 
 Each milestone ends with the spec's rule: tested on real devices with at least 2 phones.
@@ -290,11 +298,24 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 - [ ] Farkle, Pass the Chips, Bingo, Crazy Eights, Dominoes, Pachisi (Pachisi reuses the M4 board scene).
 - [ ] Rules: use traditional, public-domain games only, under generic names with our own art. Never use brand names (e.g. LCR, Parcheesi, Uno, Yahtzee). No poker or other simulated gambling (it would raise the whole app to 17+).
 
-### M6: Online mode + browser controller
-- [ ] `relay/`: Cloudflare Worker + one Durable Object per room, 4-letter codes, forwards envelopes only.
-- [ ] `RelayTransport` (URLSessionWebSocketTask) conforming to `GameTransport`.
-- [ ] `web/`: static controller rendering the same `ControllerLayout` JSON; QR join on TV; touch fallback for tilt.
-- [ ] "Join with code" in the iOS app.
+### M6: Remote play (after App Store launch, as the first big free update)
+Decided Nov 30, 2026: launch without remote play, then ship it as a free update (a selling
+point and a second launch moment; Apple likes featuring SharePlay). The local browser
+controller shipped early (section 3a), so the relay serves the same page remotely.
+- [ ] **SharePlay** (GroupActivities): start Ruckus Room from a FaceTime call on Apple TV;
+      remote households join from their own Apple TV, iPhone or iPad. A `SharePlayTransport`
+      conforming to `GameTransport`; each household's screen mirrors the host's TV view.
+      Apple-only, and free to run (Apple's servers).
+- [ ] **Relay** for remote Android/browser players: `relay/` Cloudflare Worker + one Durable
+      Object per room, 4-letter codes, forwards envelopes only. `RelayTransport`
+      (URLSessionWebSocketTask) on the TV; the existing `controller.html` connects to the relay.
+- [ ] "Join with code" in the iOS app and on the web page.
+- [ ] Remote players are a beat behind: per-game handicap or "remote-friendly" tag (drawing,
+      voting and trivia fine; buzzer games need allowance).
+- [ ] **No subscription.** Relay cost is est. ~$5 / $90 / $900 a month at 1k / 20k / 200k
+      online parties (about half a cent per party; research/costs-and-features.md, Nov 29), so the
+      one-time price covers it. If usage spikes, cap remote party length rather than add
+      in-app purchases (keeps the Apple Arcade door open). Re-check prices before building.
 
 ## 5. Risks and mitigations
 

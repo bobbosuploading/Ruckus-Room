@@ -16,7 +16,8 @@ Shared logic lives in the `RuckusCore` Swift package. Swift 6 language mode, iOS
 - **Game code talks to `GameTransport` / `HostSession`, never to sockets.**
 - **Phones render `ControllerLayout`s generically.** Prefer adding a layout kind over adding
   game-specific screens to the controller app. Any new kind needs: model + Codable in
-  `ControllerLayout.swift`, a round-trip test, and a renderer in `ControllerLayoutView.swift`.
+  `ControllerLayout.swift`, a round-trip test, a renderer in `ControllerLayoutView.swift`, and a
+  renderer in the browser controller (`RuckusCore/Sources/RuckusCore/Web/controller.html`; see `docs/WEB_CONTROLLER.md`).
 - **Protocol changes:** add fields as optionals to stay compatible. Bump
   `Envelope.protocolVersion` only for breaking changes. `hello`, `welcome`, and `kick` must never
   change shape. Every message type needs a case in `EnvelopeTests.sampleMessages`.

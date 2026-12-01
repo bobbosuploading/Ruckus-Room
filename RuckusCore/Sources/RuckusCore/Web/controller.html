@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#12072B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Ruckus Room</title>
+<!--
+  Ruckus Room browser controller. Served by the Apple TV (WebHostTransport) to phones on the
+  same Wi-Fi. Self-contained on purpose: no internet needed, nothing to download.
+  It renders ControllerLayouts generically, like the iPhone app's ControllerLayoutView.
+  New layout kind? Add a renderer to `renderers` below. Preview: node tools/web/mock-host.mjs
+-->
+<style>
+  :root {
+    --bg-top: #2A1263; --bg-bottom: #12072B; --glow: #5B21D6;
+    --ink: #FFFFFF; --ink2: #C9B8F5; --ink-on-highlight: #1B0B3A;
+    --accent: #FF3EA5; --accent2: #22E1FF; --highlight: #FFE14D;
+    --success: #2ED47A; --danger: #FF4D6D; --warning: #FFB020;
+    --card: #2A1560; --card-stroke: #5B3BB0; --track: rgba(255,255,255,.14);
+    --font: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg-bottom);
+    background-image:
+      radial-gradient(120% 55% at 50% -10%, color-mix(in srgb, var(--glow) 70%, transparent), transparent 70%),
+      linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+    background-attachment: fixed;
+    color: var(--ink); font-family: var(--font); font-weight: 800;
+    overscroll-behavior: none; -webkit-user-select: none; user-select: none;
+    touch-action: manipulation; -webkit-text-size-adjust: 100%;
+  }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+  button:disabled { opacity: .45; cursor: default; }
+  input { font: inherit; -webkit-user-select: text; user-select: text; }
+  [hidden] { display: none !important; }
+
+  #app { min-height: 100dvh; display: flex; flex-direction: column; padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
+  #screen { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 12px 0; }
+
+  /* Status bar */
+  #bar { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  #bar .name { font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 38vw; }
+  #bar .spacer { flex: 1; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none;
+    font-size: 16px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35);
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,.18), 0 0 12px var(--glowc, transparent); }
+  .crown { color: var(--highlight); filter: drop-shadow(0 0 6px rgba(255,225,77,.6)); }
+  .pill { background: var(--highlight); color: var(--ink-on-highlight); border-radius: 999px; padding: 4px 11px; font-size: 15px; font-weight: 900; white-space: nowrap; }
+  .ping { white-space: nowrap; font-size: 13px; color: var(--ink2); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ping.slow { color: var(--danger); }
+  .chip { font-size: 14px; font-weight: 800; padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1.5px solid var(--card-stroke); white-space: nowrap; }
+  .chip.danger { color: var(--danger); }
+
+  /* Title */
+  .title { text-align: center; font-size: clamp(44px, 14vw, 64px); font-weight: 900; letter-spacing: -.5px; line-height: 1;
+    text-shadow: 0 0 18px rgba(255,62,165,.85), 3px 3px 0 var(--accent2), 0 0 40px rgba(34,225,255,.45); margin: 8px 0 4px; }
+  .sub { text-align: center; color: var(--ink2); font-size: 18px; font-weight: 700; }
+  .prompt { text-align: center; font-size: 23px; line-height: 1.2; font-weight: 900; overflow-wrap: anywhere; }
+  .muted { color: var(--ink2); font-weight: 700; }
+
+  /* Cards and tiles */
+  .card { background: color-mix(in srgb, var(--card) 92%, transparent); border: 2px solid var(--card-stroke); border-radius: 22px; padding: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .tile { --c: var(--accent); position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 70px; padding: 12px 20px;
+    border-radius: 24px; color: #fff; text-align: left; font-size: 24px; font-weight: 900; line-height: 1.15; overflow-wrap: anywhere;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 80%, #000));
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -5px 0 rgba(0,0,0,.2), 0 0 22px color-mix(in srgb, var(--c) 55%, transparent);
+    text-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .18s cubic-bezier(.3,1.6,.5,1), filter .18s; }
+  .tile .sym { font-size: 20px; width: 24px; text-align: center; flex: none; }
+  .tile.small { min-height: 48px; font-size: 18px; justify-content: center; border-radius: 16px; padding: 8px 12px; }
+  .press:active, .press.down { transform: scale(.94); filter: brightness(.92); }
+  .tile.chosen { outline: 4px solid #fff; outline-offset: 3px; }
+  .pop { animation: pop .38s cubic-bezier(.3,1.5,.5,1) both; }
+  @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .shake { animation: shake .45s; }
+  @keyframes shake { 20%,60% { transform: translateX(-12px); } 40%,80% { transform: translateX(12px); } }
+
+  /* Waiting */
+  .tv { width: 92px; height: 92px; margin: 0 auto; color: var(--accent2); filter: drop-shadow(0 0 16px rgba(34,225,255,.7)); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.06); } }
+  .waiting-msg { text-align: center; font-size: 26px; color: var(--ink2); font-weight: 900; line-height: 1.2; }
+
+  /* Big button */
+  .big-wrap { display: grid; place-items: center; padding: 10px 0; }
+  .big { --c: var(--danger); width: min(78vw, 46vh, 320px); aspect-ratio: 1; border-radius: 50%; color: #fff; font-size: clamp(36px, 13vw, 60px); font-weight: 900;
+    background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 70%, #fff), var(--c) 60%, color-mix(in srgb, var(--c) 75%, #000));
+    box-shadow: inset 0 0 0 10px rgba(255,255,255,.22), inset 0 -14px 0 rgba(0,0,0,.18), 0 0 46px color-mix(in srgb, var(--c) 80%, transparent);
+    text-shadow: 0 2px 4px rgba(0,0,0,.35); animation: pulse 1.1s ease-in-out infinite; padding: 24px; overflow-wrap: anywhere; line-height: 1.05; }
+  .big.down { transform: scale(.88); animation: none; filter: brightness(.9); }
+
+  /* Text input */
+  .hint { text-align: center; font: 900 30px/1.2 ui-monospace, "SF Mono", Menlo, monospace; color: var(--highlight); letter-spacing: 2px; overflow-wrap: anywhere; }
+  .feedback { text-align: center; font-size: 18px; color: var(--warning); }
+  .entry { display: flex; gap: 10px; }
+  .entry .field { flex: 1; }
+  .field { min-width: 0; height: 54px; flex: none; border-radius: 16px; padding: 0 16px; font-size: 20px; font-weight: 800; color: #fff;
+    background: var(--card); border: 2px solid var(--card-stroke); outline: none; }
+  .field:focus { border-color: var(--accent); box-shadow: 0 0 14px rgba(255,62,165,.45); }
+  .field::placeholder { color: color-mix(in srgb, var(--ink2) 70%, transparent); }
+  .send { --c: var(--accent); width: 60px; height: 54px; border-radius: 16px; font-size: 22px; flex: none; justify-content: center; padding: 0; }
+
+  /* Drawing pad */
+  .pad-wrap { position: relative; width: 100%; aspect-ratio: 1; max-height: 56vh; margin: 0 auto; }
+  canvas.pad { width: 100%; height: 100%; display: block; background: #fff; border-radius: 18px; touch-action: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent2) 70%, transparent), 0 0 14px rgba(34,225,255,.4); }
+  .swatches { display: flex; justify-content: center; gap: 6px; }
+  .swatch { flex: 0 1 38px; aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
+  .swatch.sel { transform: scale(1.12); box-shadow: 0 0 0 3px var(--bg-bottom), 0 0 0 6px var(--accent); }
+  .widths { display: flex; justify-content: center; gap: 18px; }
+  .width { width: 44px; height: 34px; border-radius: 999px; display: grid; place-items: center; }
+  .width.sel { background: rgba(255,255,255,.14); }
+  .width i { display: block; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); }
+  .actions { display: flex; gap: 12px; }
+
+  /* Secret card */
+  .secret { text-align: center; min-height: 200px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+  .secret h2 { margin: 0; font-size: 28px; color: var(--highlight); }
+  .secret p { margin: 0; font-size: 22px; line-height: 1.3; overflow-wrap: anywhere; }
+
+  /* Scoreboard */
+  table.scores { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  table.scores th { color: var(--ink2); font-size: 12px; text-align: right; font-weight: 800; padding-bottom: 6px; }
+  table.scores th:first-child { text-align: left; font-size: 18px; color: #fff; font-weight: 900; }
+  table.scores td { padding: 4px 0; text-align: right; white-space: nowrap; }
+  table.scores td:first-child { text-align: left; white-space: normal; }
+  table.scores .me { font-weight: 900; }
+  .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; margin-right: 6px; }
+
+  /* Join screen */
+  .form { display: flex; flex-direction: column; gap: 16px; }
+  .label { font-size: 15px; color: var(--ink2); font-weight: 800; margin-bottom: -6px; }
+  .colors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; justify-items: center; }
+  .color { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; color: #fff;
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,.18); transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
+  .color.sel { transform: scale(1.1); box-shadow: 0 0 0 3px #fff, 0 0 16px var(--glowc); }
+  .join { --c: var(--accent); justify-content: center; font-size: 26px; }
+  .app-card { display: flex; gap: 12px; align-items: center; font-size: 16px; font-weight: 700; color: var(--ink2); line-height: 1.3; }
+  .app-card a { color: var(--accent2); font-weight: 900; text-decoration: none; white-space: nowrap; }
+  .tip { font-size: 14px; color: var(--ink2); font-weight: 700; text-align: center; line-height: 1.35; }
+
+  /* Sheets and overlays */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(10,4,25,.6); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
+  .sheet { width: 100%; max-width: 560px; background: var(--bg-top); border-radius: 24px 24px 0 0; padding: 18px 16px max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; animation: up .25s ease-out; }
+  @keyframes up { from { transform: translateY(40%); opacity: 0; } }
+  .spinner { width: 46px; height: 46px; margin: 0 auto; border-radius: 50%; border: 5px solid var(--track); border-top-color: var(--accent2); animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .center { text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .big-icon { font-size: 60px; }
+  #confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 30; }
+  #confetti i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translate3d(var(--dx), 110vh, 0) rotate(var(--r)); } }
+  #nosleep { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="bar" hidden></header>
+  <main id="screen"></main>
+  <section id="board" hidden></section>
+</div>
+<div id="confetti"></div>
+<video id="nosleep" muted playsinline loop preload="auto" src="data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMrbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAlV0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHNbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABeG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAThzdGJsAAAAuHN0c2QAAAAAAAAAAQAAAKhhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAALmF2Y0MBQsAK/+EAFmdCwArZHsBEAAADAAQAAAMACDxImSABAAVoy4PLIAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAAApAAAAKQAAAABhzdHRzAAAAAAAAAAEAAAACAABAAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAACAAAAAQAAABxzdHN6AAAAAAAAAAAAAAACAAAChgAAAAoAAAAUc3RjbwAAAAAAAAABAAADWwAAAGJ1ZHRhAAAAWm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALWlsc3QAAAAlqXRvbwAAAB1kYXRhAAAAAQAAAABMYXZmNjAuMTYuMTAwAAAACGZyZWUAAAKYbWRhdAAAAnAGBf//bNxF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjQgcjMxMDggMzFlMTlmOSAtIEguMjY0L01QRUctNCBBVkMgY29kZWMgLSBDb3B5bGVmdCAyMDAzLTIwMjMgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0wIHJlZj0zIGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDE6MHgxMTEgbWU9aGV4IHN1Ym1lPTcgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTEgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTIgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTEgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAOZYiEBb///w9FAAFPf4AAAAAGQZo4CvqA"></video>
+<script>
+"use strict";
+(() => {
+  // Written in by the TV when it serves the page (WebController.Config).
+  const CONFIG = /*RUCKUS_CONFIG*/null || { roomName: "Ruckus Room", appLink: null, protocolVersion: 1 };
+  const PROTOCOL_VERSION = CONFIG.protocolVersion || 1;
+  const APP_VERSION = "web-1";
+  const MAX_RECONNECTS = 6;
+  const SLOW_RTT = 0.080;
+
+  // Neon Party colors (RuckusTheme.neonParty).
+  const PLAYER_COLORS = { red: "#FF4D6D", orange: "#FF8A3D", yellow: "#FFC23D", green: "#2ED47A", teal: "#22D3EE", blue: "#3D8BFF", purple: "#B45CFF", pink: "#FF5CC8" };
+  const ANSWER_COLORS = ["#FF3EA5", "#22B8FF", "#8B5CFF", "#FF9F1C", "#2ED47A", "#FF5C5C"];
+  const CONFETTI = ["#FF3EA5", "#22E1FF", "#FFE14D", "#8B5CFF", "#2ED47A"];
+  const PEN_WIDTHS = [0.007, 0.015, 0.032];
+  const SYMBOLS = { ready: "👍", start: "▶", playAgain: "▶", resume: "▶", endGame: "■", buzz: "⚡" };
+
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const screenEl = $("#screen"), barEl = $("#bar"), boardEl = $("#board");
+
+  // ---------- Small helpers ----------
+  function h(tag, attrs, ...children) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (k === "style" && typeof v === "object") {
+        for (const [prop, val] of Object.entries(v)) {
+          if (val == null) continue;
+          if (prop.startsWith("--")) el.style.setProperty(prop, val); else el.style[prop] = val;
+        }
+      }
+      else if (k === "class") el.className = v;
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const c of children.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    return el;
+  }
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
+  };
+  const tokenKey = "rr.rejoin." + location.host;
+
+  // Seconds on a clock that survives page reloads (the TV syncs to it with pings).
+  const origin = typeof performance.timeOrigin === "number" ? performance.timeOrigin : Date.now() - performance.now();
+  const now = () => (origin + performance.now()) / 1000;
+  // When the finger actually touched, from the event, so slow JS doesn't cost a buzz.
+  function eventTime(e) {
+    const ts = e && e.timeStamp, p = performance.now();
+    return ts > 0 && ts <= p + 5 && p - ts < 1000 ? (origin + ts) / 1000 : now();
+  }
+  function vibrate(style) {
+    if (!navigator.vibrate) return;
+    const patterns = { light: 10, medium: 20, heavy: 35, success: [15, 60, 25], fail: [60, 40, 60] };
+    try { navigator.vibrate(patterns[style] || 15); } catch {}
+  }
+  function confetti() {
+    const box = $("#confetti");
+    for (let i = 0; i < 70; i++) {
+      const c = h("i", { style: {
+        left: Math.random() * 100 + "vw", background: CONFETTI[i % CONFETTI.length],
+        animationDuration: 1.6 + Math.random() * 1.2 + "s", animationDelay: Math.random() * .25 + "s",
+      } });
+      c.style.setProperty("--dx", (Math.random() - .5) * 160 + "px");
+      c.style.setProperty("--r", (Math.random() * 720 - 360) + "deg");
+      box.append(c);
+      setTimeout(() => c.remove(), 3200);
+    }
+  }
+  function shake() {
+    screenEl.classList.remove("shake"); void screenEl.offsetWidth; screenEl.classList.add("shake");
+  }
+  function keepAwake() {
+    // No Wake Lock on plain http, so a silent looping video keeps the screen on.
+    const v = $("#nosleep");
+    try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch {}
+    if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {});
+  }
+  const colorHex = (c) => PLAYER_COLORS[c] || "#888";
+
+  // ---------- Session (mirrors ControllerSession) ----------
+  const s = {
+    status: "join", // join | connecting | joined | reconnecting | disconnected | kicked | update
+    reason: null,
+    name: store.get("rr.name") || "",
+    color: store.get("rr.color") || pickColor(),
+    playerID: null, roomName: CONFIG.roomName, lobby: null, layout: null, rtt: null,
+    token: store.get(tokenKey), ws: null, seq: 0, attempts: 0, leftOnPurpose: false,
+    lastHeard: 0, retryTimer: null,
+  };
+  function pickColor() { const all = Object.keys(PLAYER_COLORS); return all[Math.floor(Math.random() * all.length)]; }
+
+  function send(type, payload, t) {
+    if (!s.ws || s.ws.readyState !== 1) return;
+    const env = { v: PROTOCOL_VERSION, type, seq: ++s.seq, t: t || now(), payload };
+    if (s.playerID) env.from = s.playerID;
+    s.ws.send(JSON.stringify(env));
+  }
+  function sendInput(value, t) {
+    if (s.layout) send("input", { layoutID: s.layout.id, value }, t);
+  }
+
+  function connect() {
+    clearTimeout(s.retryTimer);
+    s.leftOnPurpose = false;
+    if (s.status !== "reconnecting") setStatus("connecting");
+    if (s.ws) { s.ws.onclose = null; try { s.ws.close(); } catch {} }
+    let ws;
+    try { ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws"); }
+    catch (e) { return lost("Couldn't reach the TV."); }
+    s.ws = ws;
+    ws.onopen = () => {
+      if (s.ws !== ws) return;
+      s.lastHeard = Date.now();
+      const hello = { name: s.name, color: s.color, appVersion: APP_VERSION };
+      if (s.token) hello.rejoinToken = s.token;
+      send("hello", hello);
+    };
+    ws.onmessage = (ev) => {
+      if (s.ws !== ws) return;
+      s.lastHeard = Date.now();
+      let env; try { env = JSON.parse(ev.data); } catch { return; }
+      if (env.v !== PROTOCOL_VERSION) { setStatus("update"); return stopForGood(); }
+      handle(env.type, env.payload || {});
+    };
+    ws.onclose = () => { if (s.ws === ws) lost(s.status === "connecting" && !s.token ? "Couldn't reach the TV." : "Lost the connection to the TV."); };
+  }
+
+  function handle(type, p) {
+    switch (type) {
+      case "welcome":
+        s.playerID = p.playerID; s.token = p.rejoinToken; s.roomName = p.roomName || s.roomName;
+        store.set(tokenKey, s.token);
+        s.attempts = 0; setStatus("joined");
+        break;
+      case "lobbyState": s.lobby = p; renderBar(); renderBoard(); break;
+      case "layout":
+        s.layout = p;
+        if (p.hapticOnShow) haptic(p.hapticOnShow);
+        if (s.status === "joined") render();
+        break;
+      case "haptic": haptic(p.style); break;
+      case "ping":
+        if (typeof p.lastRTT === "number") { s.rtt = p.lastRTT; renderPing(); }
+        send("pong", { id: p.id, hostTime: p.hostTime, peerTime: now() });
+        break;
+      case "kick":
+        s.reason = p.message;
+        setStatus(p.reason === "updateRequired" ? "update" : "kicked");
+        stopForGood();
+        break;
+    }
+  }
+  function haptic(style) {
+    vibrate(style);
+    if (style === "success") confetti();
+    if (style === "fail") shake();
+  }
+  function stopForGood() {
+    s.leftOnPurpose = true; s.token = null; store.set(tokenKey, null);
+    if (s.ws) { s.ws.onclose = null; try { s.ws.close(); } catch {} s.ws = null; }
+  }
+  function lost(reason) {
+    s.ws = null; s.rtt = null;
+    if (s.leftOnPurpose) return;
+    if (!s.token || s.attempts >= MAX_RECONNECTS) { s.reason = reason; return setStatus("disconnected"); }
+    s.attempts++;
+    setStatus("reconnecting");
+    s.retryTimer = setTimeout(connect, Math.min(8, 1 << (s.attempts - 1)) * 1000); // 1, 2, 4, 8, 8, 8 s
+  }
+  function retry() { s.attempts = 0; clearTimeout(s.retryTimer); connect(); }
+  function leave() {
+    send("bye", {});
+    stopForGood();
+    s.playerID = null; s.layout = null; s.lobby = null; s.attempts = 0;
+    setStatus("join");
+  }
+
+  // The TV drops a phone that goes quiet, and a phone that was asleep can't tell. Coming back,
+  // reconnect at once (same player, same score) instead of waiting for the socket to notice.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    if (s.status === "disconnected" && s.token) retry();
+    else if (s.status === "reconnecting") retry();
+    else if (s.status === "joined" && Date.now() - s.lastHeard > 2500) retry();
+    if (s.status !== "join") keepAwake();
+  });
+  setInterval(() => {
+    if (s.status === "joined" && document.visibilityState === "visible" && Date.now() - s.lastHeard > 4000) {
+      if (s.ws) { s.ws.onclose = null; try { s.ws.close(); } catch {} }
+      lost("The TV stopped answering.");
+    }
+  }, 1000);
+
+  // ---------- Rendering ----------
+  let mounted = null; // { kind, id, update? } for layouts that keep state across updates
+  let cleanup = null;  // undoes listeners a layout added outside its own elements
+  function unmount() { if (cleanup) { try { cleanup(); } catch {} cleanup = null; } mounted = null; }
+
+  function setStatus(status) {
+    s.status = status;
+    if (status !== "joined") unmount();
+    render();
+  }
+
+  function render() {
+    renderBar(); renderBoard();
+    switch (s.status) {
+      case "join": return mount(joinScreen());
+      case "connecting": return mount(center(h("div", { class: "spinner" }), h("div", { class: "sub" }, "Joining " + s.roomName + "…")));
+      case "reconnecting": return mount(center(h("div", { class: "spinner" }), h("div", { class: "sub" }, `Reconnecting (try ${s.attempts})…`)));
+      case "disconnected": return mount(center(
+        h("div", { class: "big-icon" }, "📡"), h("div", { class: "prompt" }, "Disconnected"),
+        h("div", { class: "sub" }, s.reason || "Lost the connection to the TV."),
+        h("div", { class: "tip" }, "Make sure this phone is on the same Wi-Fi as the Apple TV."),
+        h("button", { class: "tile join press", onclick: () => s.token ? retry() : setStatus("join") }, s.token ? "Try again" : "Back"),
+      ));
+      case "kicked": return mount(center(
+        h("div", { class: "big-icon" }, "👋"), h("div", { class: "prompt" }, "Removed from game"),
+        h("div", { class: "sub" }, s.reason || ""),
+        h("button", { class: "tile join press", onclick: () => setStatus("join") }, "Join again"),
+      ));
+      case "update": return mount(center(
+        h("div", { class: "big-icon" }, "🔄"), h("div", { class: "prompt" }, "Update required"),
+        h("div", { class: "sub" }, "The TV has a newer version. Reload this page to join."),
+        h("button", { class: "tile join press", onclick: () => location.reload() }, "Reload"),
+      ));
+      case "joined":
+        if (!s.layout) return mount(center(h("div", { class: "spinner" })));
+        return renderLayout(s.layout);
+    }
+  }
+  function mount(...nodes) { unmount(); screenEl.replaceChildren(...nodes); }
+  function center(...nodes) { return h("div", { class: "center pop" }, ...nodes); }
+
+  function renderBar() {
+    if (s.status === "join") { barEl.hidden = true; return; }
+    barEl.hidden = false;
+    const me = s.lobby && s.lobby.players.find((p) => p.id === s.playerID);
+    const isLeader = !!(me && me.isVIP);
+    const others = (s.lobby ? s.lobby.players : []).filter((p) => p.id !== s.playerID && p.isConnected);
+    barEl.replaceChildren(...[
+      avatar(s.name, s.color),
+      h("span", { class: "name" }, s.name),
+      isLeader ? h("span", { class: "crown", title: "Leader" }, "👑") : null,
+      h("span", { class: "spacer" }),
+      me && me.score ? h("span", { class: "pill" }, me.score + " pts") : null,
+      h("span", { class: "ping", id: "ping" }),
+      isLeader && others.length ? h("button", { class: "chip", onclick: () => leaderSheet(others) }, "Leader") : null,
+      h("button", { class: "chip danger", onclick: confirmLeave }, "Leave"),
+    ].filter(Boolean));
+    renderPing();
+  }
+  function renderPing() {
+    const el = $("#ping"); if (!el) return;
+    el.textContent = s.rtt == null ? "" : Math.round(s.rtt * 1000) + " ms";
+    el.classList.toggle("slow", s.rtt != null && s.rtt > SLOW_RTT);
+  }
+  function avatar(name, color, size) {
+    const a = h("span", { class: "avatar", style: { background: colorHex(color), width: size, height: size } }, (name || "?").trim().charAt(0).toUpperCase());
+    a.style.setProperty("--glowc", colorHex(color));
+    return a;
+  }
+  function sheet(title, items) {
+    const bg = h("div", { class: "sheet-bg", onclick: (e) => { if (e.target === bg) bg.remove(); } },
+      h("div", { class: "sheet" }, h("div", { class: "prompt" }, title), ...items(() => bg.remove()),
+        h("button", { class: "tile small press", style: { "--c": "#5B3BB0" }, onclick: () => bg.remove() }, "Cancel")));
+    document.body.append(bg);
+  }
+  function leaderSheet(others) {
+    sheet("Make someone else the leader", (close) => others.map((p) =>
+      h("button", { class: "tile small press", style: { "--c": colorHex(p.color) }, onclick: () => { send("setLeader", { playerID: p.id }); close(); } }, p.name)));
+  }
+  function confirmLeave() {
+    sheet("Leave the game?", (close) => [h("button", { class: "tile small press", style: { "--c": "#FF4D6D" }, onclick: () => { close(); leave(); } }, "Leave")]);
+  }
+
+  // Scores under layouts that ask for them (showsScoreboard), like the app.
+  function renderBoard() {
+    const show = s.status === "joined" && s.layout && s.layout.showsScoreboard && s.lobby;
+    boardEl.hidden = !show;
+    if (!show) return;
+    const finished = s.lobby.players.filter((p) => p.totalScore != null);
+    const last = new Map(rank(finished, (p) => p.lastGameScore || 0).map((r) => [r.player.id, r]));
+    const overall = rank(finished, (p) => p.totalScore || 0);
+    const label = (r) => r ? `${ordinal(r.place)} · ${r.score}` : "–";
+    boardEl.replaceChildren(h("div", { class: "card" }, h("table", { class: "scores" },
+      h("tr", {}, h("th", {}, "Scores"), h("th", {}, "Last match"), h("th", {}, "Overall")),
+      overall.length ? overall.map((r) => h("tr", { class: r.player.id === s.playerID ? "me" : "" },
+        h("td", {}, h("span", { class: "dot", style: { background: colorHex(r.player.color) } }), r.player.name, r.player.isVIP ? " 👑" : ""),
+        h("td", {}, label(last.get(r.player.id))), h("td", {}, label(r))))
+        : h("tr", {}, h("td", { colspan: 3, class: "muted" }, "Scores show up after the first game.")))));
+  }
+  function rank(players, score) {
+    const sorted = players.map((p, i) => ({ p, i })).sort((a, b) => score(b.p) - score(a.p) || a.i - b.i);
+    const out = [];
+    sorted.forEach(({ p }, idx) => {
+      const sc = score(p), prev = out[out.length - 1];
+      out.push({ player: p, score: sc, place: prev && prev.score === sc ? prev.place : idx + 1 });
+    });
+    return out;
+  }
+  function ordinal(n) {
+    const t = n % 100, o = n % 10;
+    return n + (t >= 11 && t <= 13 ? "th" : o === 1 ? "st" : o === 2 ? "nd" : o === 3 ? "rd" : "th");
+  }
+
+  // ---------- Join screen ----------
+  function joinScreen() {
+    const input = h("input", { class: "field", maxlength: 16, placeholder: "Your name", value: s.name, autocomplete: "nickname", enterkeyhint: "go", autocapitalize: "words" });
+    const joinBtn = h("button", { class: "tile join press" }, "Join");
+    const colors = h("div", { class: "colors" });
+    const paint = () => colors.replaceChildren(...Object.keys(PLAYER_COLORS).map((c) => {
+      const b = h("button", { class: "color" + (c === s.color ? " sel" : ""), style: { background: PLAYER_COLORS[c] }, "aria-label": c, onclick: () => { s.color = c; paint(); } }, c === s.color ? "✓" : "");
+      b.style.setProperty("--glowc", PLAYER_COLORS[c]);
+      return b;
+    }));
+    paint();
+    const update = () => { joinBtn.disabled = !input.value.trim(); };
+    input.addEventListener("input", update);
+    const go = () => {
+      const name = input.value.trim().slice(0, 16);
+      if (!name) return;
+      s.name = name; store.set("rr.name", name); store.set("rr.color", s.color);
+      keepAwake();
+      connect();
+    };
+    joinBtn.addEventListener("click", go);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") { input.blur(); go(); } });
+    update();
+    return h("div", { class: "form pop" },
+      h("div", { class: "title" }, "Ruckus Room"),
+      h("div", { class: "sub" }, "Join " + s.roomName),
+      h("div", { class: "card form" },
+        h("div", { class: "label" }, "Your name"), input,
+        h("div", { class: "label" }, "Your color"), colors,
+      ),
+      joinBtn,
+      isIOS && CONFIG.appLink ? h("div", { class: "card app-card" }, h("span", { style: { fontSize: "30px" } }, "📱"),
+        h("span", {}, "On iPhone? The Ruckus Room app is quicker for buzzer games. ", h("a", { href: CONFIG.appLink, target: "_blank", rel: "noopener" }, "Get the app"), " or just play here.")) : null,
+      h("div", { class: "tip" }, "Keep this page open while you play. If your screen locks, come back and you'll rejoin with your score."),
+    );
+  }
+
+  // ---------- Layouts (ControllerLayout kinds) ----------
+  function renderLayout(layout) {
+    const kind = layout.kind;
+    // Text and drawing keep their state (typed text, the drawing) while the same one updates.
+    if (mounted && mounted.kind === kind && mounted.update && (kind === "textInput" || mounted.id === layout.id)) {
+      mounted.update(layout);
+      mounted.id = layout.id;
+      return;
+    }
+    unmount();
+    const r = renderers[kind] || renderers.unknown;
+    const node = r(layout);
+    screenEl.replaceChildren(node.el || node);
+    mounted = { kind, id: layout.id, update: node.update };
+    cleanup = node.cleanup || null;
+  }
+
+  // A button that reports when the finger went down, so quick answers count from the touch.
+  function tapButton(attrs, children, onTap) {
+    let downAt = 0;
+    const b = h("button", Object.assign({}, attrs, {
+      onpointerdown: (e) => { downAt = eventTime(e); b.classList.add("down"); },
+      onpointerup: () => b.classList.remove("down"),
+      onpointercancel: () => b.classList.remove("down"),
+      onpointerleave: () => b.classList.remove("down"),
+      onclick: () => { const t = downAt && now() - downAt < 2 ? downAt : now(); downAt = 0; onTap(t); },
+    }), ...children);
+    return b;
+  }
+  function choiceList(prompt, options, toValue) {
+    return h("div", { class: "form" },
+      prompt ? h("div", { class: "prompt pop" }, prompt) : null,
+      options.map((o, i) => {
+        const sym = SYMBOLS[o.id] || (o.id.startsWith("game-") ? "🎮" : null);
+        const b = tapButton({ class: "tile press pop", style: { "--c": o.color ? colorHex(o.color) : ANSWER_COLORS[i % ANSWER_COLORS.length], animationDelay: i * 0.05 + "s" } },
+          [sym ? h("span", { class: "sym" }, sym) : null, h("span", {}, o.label)],
+          (t) => { vibrate("light"); sendInput(toValue(o), t); });
+        return b;
+      }));
+  }
+
+  const renderers = {
+    waiting(l) { return center(tvIcon(), h("div", { class: "waiting-msg" }, l.message || "Look at the TV")); },
+
+    buttons(l) { return choiceList(l.prompt, l.options || [], (o) => ({ kind: "button", id: o.id })); },
+    vote(l) { return choiceList(l.prompt, l.options || [], (o) => ({ kind: "vote", optionID: o.id })); },
+
+    bigButton(l) {
+      const b = h("button", { class: "big", style: { "--c": l.color ? colorHex(l.color) : "var(--danger)" } }, l.label);
+      // Fires on touch-down, not release: this is the buzzer.
+      b.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        sendInput({ kind: "tap" }, eventTime(e));
+        vibrate("light");
+        b.classList.add("down");
+      });
+      const up = () => b.classList.remove("down");
+      b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("pointerleave", up);
+      b.addEventListener("contextmenu", (e) => e.preventDefault());
+      return h("div", { class: "big-wrap pop" }, b);
+    },
+
+    textInput(l) {
+      const promptEl = h("div", { class: "prompt" });
+      const hintEl = h("div", { class: "hint" });
+      const feedbackEl = h("div", { class: "feedback" });
+      const field = h("input", { class: "field", autocomplete: "off", autocorrect: "off", autocapitalize: "none", spellcheck: "false", enterkeyhint: "send" });
+      const sendBtn = h("button", { class: "tile send press", "aria-label": "Send" }, "➤");
+      let current = l;
+      const sync = () => { sendBtn.disabled = !field.value.trim(); };
+      const submit = () => {
+        const text = field.value.trim();
+        if (!text) return;
+        sendInput({ kind: "text", text });
+        field.value = ""; sync(); field.focus();
+      };
+      field.addEventListener("input", () => {
+        const max = current.maxLength || 40;
+        if (field.value.length > max) field.value = field.value.slice(0, max);
+        sync();
+      });
+      field.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+      sendBtn.addEventListener("click", submit);
+      let lastID = null, lastFeedback = null;
+      const update = (layout) => {
+        current = layout;
+        promptEl.textContent = layout.prompt || "";
+        hintEl.textContent = layout.hint || ""; hintEl.hidden = !layout.hint;
+        feedbackEl.hidden = !layout.feedback;
+        if (layout.feedback !== lastFeedback) {
+          feedbackEl.textContent = layout.feedback || "";
+          feedbackEl.classList.remove("pop"); void feedbackEl.offsetWidth; feedbackEl.classList.add("pop");
+          lastFeedback = layout.feedback;
+        }
+        field.placeholder = layout.placeholder || "Type here";
+        if (layout.id !== lastID) { field.value = ""; sync(); lastID = layout.id; }
+      };
+      update(l);
+      setTimeout(() => field.focus(), 50);
+      return { el: h("div", { class: "form pop" }, promptEl, hintEl, feedbackEl, h("div", { class: "entry" }, field, sendBtn)), update };
+    },
+
+    drawCanvas(l) { return drawPad(l); },
+
+    secretCard(l) {
+      let hidden = false;
+      const body = h("div", {}, h("h2", {}, l.title), h("p", {}, l.body));
+      const cover = h("div", { class: "muted", hidden: true }, "Hidden. Tap to show.");
+      const card = h("button", { class: "card secret pop", style: { width: "100%" } }, body, cover,
+        h("div", { class: "tip" }, "Tap to hide"));
+      card.addEventListener("click", () => { hidden = !hidden; body.hidden = hidden; cover.hidden = !hidden; });
+      return card;
+    },
+
+    tilt(l) { return tiltPad(l); },
+
+    unknown(l) {
+      return center(h("div", { class: "big-icon" }, "🛠️"), h("div", { class: "prompt" }, "Not supported yet"),
+        h("div", { class: "sub" }, `This page doesn't know the "${l.kind}" screen yet. Reload to get the latest version.`));
+    },
+  };
+  function tvIcon() {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("class", "tv"); svg.setAttribute("fill", "currentColor");
+    svg.innerHTML = '<rect x="2" y="4" width="20" height="13" rx="2.5"/><rect x="8" y="18.5" width="8" height="1.8" rx=".9"/>';
+    return svg;
+  }
+
+  // ---------- Drawing pad (DrawCanvas) ----------
+  function drawPad(l) {
+    const palette = (l.palette && l.palette.length ? l.palette : ["#000000"]);
+    const st = { strokes: (l.strokes || []).slice(), current: null, unsent: [], lastSent: 0, color: palette[0], width: 1 };
+    st.nextID = st.strokes.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+
+    const promptEl = h("div", { class: "prompt" });
+    const canvas = h("canvas", { class: "pad" });
+    const wrap = h("div", { class: "pad-wrap" }, canvas);
+    const swatches = h("div", { class: "swatches" });
+    const widths = h("div", { class: "widths" });
+    const actions = h("div", { class: "actions" });
+    const ctx = canvas.getContext("2d");
+
+    function size() {
+      const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+      const w = Math.round(r.width * dpr), hh = Math.round(r.height * dpr);
+      if (canvas.width !== w || canvas.height !== hh) { canvas.width = w; canvas.height = hh; redraw(); }
+    }
+    function drawStroke(x) {
+      const W = canvas.width, H = canvas.height, w = Math.max(1, x.width * W);
+      ctx.strokeStyle = ctx.fillStyle = x.color; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      const pts = x.points;
+      if (!pts.length) return;
+      if (pts.length === 1) { ctx.beginPath(); ctx.arc(pts[0].x * W, pts[0].y * H, w / 2, 0, Math.PI * 2); ctx.fill(); return; }
+      ctx.beginPath(); ctx.moveTo(pts[0].x * W, pts[0].y * H);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x * W, pts[i].y * H);
+      ctx.stroke();
+    }
+    function redraw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      st.strokes.forEach(drawStroke);
+      if (st.current) drawStroke(st.current);
+    }
+    function point(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(r.width, 1))), y: Math.min(1, Math.max(0, (e.clientY - r.top) / Math.max(r.height, 1))) };
+    }
+    function flush(isEnd) {
+      const c = st.current;
+      if (!c || (!st.unsent.length && !isEnd)) return;
+      sendInput({ kind: "strokes", strokes: [{ id: c.id, color: c.color, width: c.width, points: st.unsent, isEnd }] });
+      st.unsent = []; st.lastSent = performance.now();
+    }
+    let pointerId = null;
+    canvas.addEventListener("pointerdown", (e) => {
+      if (pointerId !== null) return;
+      pointerId = e.pointerId; canvas.setPointerCapture(e.pointerId); e.preventDefault();
+      const p = point(e);
+      st.current = { id: st.nextID++, color: st.color, width: PEN_WIDTHS[st.width], points: [p], isEnd: false };
+      st.unsent = [p];
+      redraw(); flush(false);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== pointerId || !st.current) return;
+      const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      for (const ce of (events.length ? events : [e])) {
+        const p = point(ce), last = st.current.points[st.current.points.length - 1];
+        if (Math.hypot(p.x - last.x, p.y - last.y) >= 0.003) { st.current.points.push(p); st.unsent.push(p); }
+      }
+      redraw();
+      if (performance.now() - st.lastSent >= 30) flush(false);
+    });
+    const end = (e) => {
+      if (e.pointerId !== pointerId || !st.current) return;
+      pointerId = null;
+      if (e.type === "pointerup") {
+        const p = point(e), last = st.current.points[st.current.points.length - 1];
+        if (p.x !== last.x || p.y !== last.y) { st.current.points.push(p); st.unsent.push(p); }
+      }
+      st.current.isEnd = true; flush(true);
+      st.strokes.push(st.current); st.current = null; redraw();
+    };
+    canvas.addEventListener("pointerup", end);
+    canvas.addEventListener("pointercancel", end);
+
+    function paintControls() {
+      swatches.replaceChildren(...palette.map((hex) => h("button", {
+        class: "swatch" + (hex.toLowerCase() === st.color.toLowerCase() ? " sel" : ""), style: { background: hex }, "aria-label": hex,
+        onclick: () => { st.color = hex; paintControls(); },
+      })));
+      widths.replaceChildren(...PEN_WIDTHS.map((_, i) => h("button", {
+        class: "width" + (i === st.width ? " sel" : ""), "aria-label": ["Thin pen", "Medium pen", "Thick pen"][i],
+        onclick: () => { st.width = i; paintControls(); },
+      }, h("i", { style: { width: 8 + i * 8 + "px", height: 8 + i * 8 + "px", background: st.color } }))));
+    }
+    function update(layout) {
+      promptEl.textContent = layout.prompt || ""; promptEl.hidden = !layout.prompt;
+      actions.replaceChildren(...(layout.actions || []).map((a) => h("button", {
+        class: "tile small press", style: { "--c": a.color ? colorHex(a.color) : "#5B3BB0" },
+        onclick: () => {
+          if (st.current) return;
+          if (a.id === "undo") st.strokes.pop();
+          if (a.id === "clear") st.strokes = [];
+          redraw();
+          sendInput({ kind: "button", id: a.id });
+        },
+      }, a.label)));
+      actions.hidden = !(layout.actions && layout.actions.length);
+    }
+    paintControls(); update(l);
+    const ro = new ResizeObserver(size); ro.observe(canvas);
+    requestAnimationFrame(size);
+    return { el: h("div", { class: "form pop" }, promptEl, wrap, swatches, widths, actions), update, cleanup: () => ro.disconnect() };
+  }
+
+  // ---------- Tilt (Motion) ----------
+  function tiltPad(l) {
+    const msg = h("div", { class: "sub" }, "Tilt your phone to play.");
+    const hz = Math.max(5, Math.min(60, l.hz || 30));
+    let last = 0, got = false, timer = null;
+    const onMotion = (e) => {
+      const g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
+      got = true;
+      const t = performance.now(); if (t - last < 1000 / hz) return; last = t;
+      // Match the app (Core Motion gravity, in g): iOS Safari reports the same signs, Android the opposite.
+      const k = isIOS ? 1 / 9.81 : -1 / 9.81;
+      send("motion", { x: Math.max(-1, Math.min(1, g.x * k)), y: Math.max(-1, Math.min(1, g.y * k)) });
+    };
+    const start = () => {
+      const D = window.DeviceMotionEvent;
+      if (D && typeof D.requestPermission === "function") D.requestPermission().then((r) => { if (r === "granted") addEventListener("devicemotion", onMotion); }).catch(() => {});
+      else addEventListener("devicemotion", onMotion);
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (!got) msg.textContent = "This browser won't share tilt. Tilt games need the Ruckus Room iPhone app."; }, 1500);
+    };
+    start();
+    const el = center(h("div", { class: "big-icon" }, "📱"), l.prompt ? h("div", { class: "prompt" }, l.prompt) : null, msg,
+      h("button", { class: "tile small press", style: { "--c": "#5B3BB0" }, onclick: start }, "Enable tilt"));
+    return { el, cleanup: () => { clearTimeout(timer); removeEventListener("devicemotion", onMotion); } };
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
