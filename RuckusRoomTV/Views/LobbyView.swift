@@ -13,13 +13,26 @@ struct LobbyView: View {
         // Debug buttons don't fit on one screen. The focus engine scrolls to whatever the
         // remote moves to, so every card and button stays reachable. Short content stays centered.
         GeometryReader { proxy in
-            ScrollView(.vertical) {
-                lobby
-                    .padding(.vertical, 20)
-                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+            ScrollViewReader { scroller in
+                ScrollView(.vertical) {
+                    lobby
+                        .padding(.vertical, 20)
+                        .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                        .id(Self.topID)
+                }
+                // Focused cards grow; don't cut them off at the edges.
+                .scrollClipDisabled()
+                // Nothing above the game grid can take focus (title, players), so the focus
+                // engine never scrolls back up to them: moving up only reached the top row
+                // of games and the lobby stayed scrolled down. Back on the top row, scroll all
+                // the way up so the header shows again.
+                .onChange(of: focusedGame) { _, index in
+                    guard let index, index < Self.columns else { return }
+                    withAnimation(.easeOut(duration: 0.3)) {
+                        scroller.scrollTo(Self.topID, anchor: .top)
+                    }
+                }
             }
-            // Focused cards grow; don't cut them off at the edges.
-            .scrollClipDisabled()
         }
         // Once people are in, keep a small code in the corner for anyone arriving late.
         .overlay(alignment: .topLeading) {
@@ -33,6 +46,13 @@ struct LobbyView: View {
             }
         }
     }
+
+    private static let topID = "lobby-top"
+    /// Game cards per row.
+    private static let columns = 3
+
+    /// Index of the focused game card, if one has focus.
+    @FocusState private var focusedGame: Int?
 
     private var lobby: some View {
         VStack(spacing: hasScores ? 24 : 36) {
@@ -75,7 +95,7 @@ struct LobbyView: View {
             }
 
             // Three across; more games wrap onto more rows and the lobby scrolls.
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(520), spacing: 44), count: 3), spacing: 32) {
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(520), spacing: 44), count: Self.columns), spacing: 32) {
                 ForEach(Array(RoomDirector.games.enumerated()), id: \.element.id) { index, info in
                     Button {
                         director.choose(info)
@@ -83,6 +103,7 @@ struct LobbyView: View {
                         GameCardLabel(info: info, color: theme.gameColor(index))
                     }
                     .buttonStyle(.themedCard)
+                    .focused($focusedGame, equals: index)
                     .popIn(delay: 0.2 + Double(index) * 0.1)
                 }
             }
