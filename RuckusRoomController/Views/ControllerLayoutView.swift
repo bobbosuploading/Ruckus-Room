@@ -23,47 +23,34 @@ struct ControllerLayoutView: View {
             }
 
         case .buttons(let buttons):
-            VStack(spacing: 14) {
-                if let prompt = buttons.prompt {
-                    Text(prompt)
-                        .font(.ruckus(22, weight: .heavy))
-                        .multilineTextAlignment(.center)
-                        .padding(.bottom, 4)
-                }
-                ForEach(Array(buttons.options.enumerated()), id: \.element.id) { index, option in
-                    Button {
-                        send(.button(id: option.id))
-                    } label: {
-                        ThemedChoiceLabel(
-                            text: option.label,
-                            color: option.color?.color ?? theme.answerColor(index),
-                            symbol: Self.symbol(for: option.id)
-                        )
-                    }
-                    .buttonStyle(SquishButtonStyle())
-                    .popIn(delay: Double(index) * 0.05)
-                }
-            }
+            ButtonsView(buttons: buttons, send: send)
 
         case .bigButton(let big):
             let color = big.color?.color ?? theme.danger
             Button {
                 send(.tap)
             } label: {
-                Text(big.label)
-                    .font(.ruckus(60, weight: .black))
-                    .minimumScaleFactor(0.5)
-                    .padding(30)
-                    .frame(width: 280, height: 280)
-                    .background(Circle().fill(color.gradient))
-                    .overlay(Circle().strokeBorder(.white.opacity(0.25), lineWidth: 10))
-                    .overlay(Circle().strokeBorder(.black.opacity(0.18), lineWidth: 14).mask(alignment: .bottom) {
-                        Rectangle().frame(height: 40)
-                    })
-                    .foregroundStyle(.white)
-                    .shadow(color: color.opacity(0.8), radius: 40)
-                    .contentShape(Circle())
-                    .pulse(amount: 0.03, period: 1.1)
+                switch big.shape ?? .circle {
+                case .circle:
+                    Text(big.label)
+                        .font(.ruckus(60, weight: .black))
+                        .minimumScaleFactor(0.5)
+                        .padding(30)
+                        .frame(width: 280, height: 280)
+                        .background(Circle().fill(color.gradient))
+                        .overlay(Circle().strokeBorder(.white.opacity(0.25), lineWidth: 10))
+                        .overlay(Circle().strokeBorder(.black.opacity(0.18), lineWidth: 14).mask(alignment: .bottom) {
+                            Rectangle().frame(height: 40)
+                        })
+                        .foregroundStyle(.white)
+                        .shadow(color: color.opacity(0.8), radius: 40)
+                        .contentShape(Circle())
+                        .pulse(amount: 0.03, period: 1.1)
+                case .die:
+                    // The TV's die: white, with a rim in the side's color.
+                    DieFace(label: big.label, color: color)
+                        .pulse(amount: 0.03, period: 1.1)
+                }
             }
             .buttonStyle(SquishButtonStyle(pressedScale: 0.88))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -98,6 +85,161 @@ struct ControllerLayoutView: View {
         case "buzz": "bolt.fill"
         default: id.hasPrefix("game-") ? "gamecontroller.fill" : nil
         }
+    }
+}
+
+/// Choice buttons. Stacked tiles by default; with `columns` they sit in a grid in the same
+/// spots as on the TV, and the `.pads` style draws Echo's square color pads.
+private struct ButtonsView: View {
+    let buttons: ControllerLayout.Buttons
+    let send: (InputValue) -> Void
+
+    private var theme: RuckusTheme { .current }
+    private var columns: Int { max(1, min(buttons.columns ?? 1, 4)) }
+    private var isPads: Bool { buttons.style == .pads }
+
+    var body: some View {
+        VStack(spacing: 14) {
+            if let prompt = buttons.prompt {
+                Text(prompt)
+                    .font(.ruckus(22, weight: .heavy))
+                    .multilineTextAlignment(.center)
+                    .padding(.bottom, 4)
+            }
+            if columns == 1 && !isPads {
+                ForEach(Array(buttons.options.enumerated()), id: \.element.id) { index, option in
+                    button(option, index: index) {
+                        ThemedChoiceLabel(
+                            text: option.label,
+                            color: color(option, index),
+                            symbol: ControllerLayoutView.symbol(for: option.id),
+                            badge: option.badge.map { ChoiceBadge(text: $0, style: option.badgeStyle ?? .letter, color: color(option, index)) }
+                        )
+                    }
+                }
+            } else {
+                let spacing: CGFloat = isPads ? 18 : 12
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: spacing), count: columns), spacing: spacing) {
+                    ForEach(Array(buttons.options.enumerated()), id: \.element.id) { index, option in
+                        button(option, index: index) {
+                            if isPads {
+                                pad(color(option, index))
+                            } else {
+                                gridTile(option, color: color(option, index))
+                            }
+                        }
+                        .accessibilityLabel(option.label)
+                    }
+                }
+                // Square pads in a 2-wide grid can get taller than the screen on small phones.
+                .frame(maxWidth: isPads ? 420 : .infinity)
+            }
+        }
+    }
+
+    private func color(_ option: ControllerLayout.Option, _ index: Int) -> Color {
+        option.color?.color ?? theme.answerColor(index)
+    }
+
+    private func button<Label: View>(_ option: ControllerLayout.Option, index: Int, @ViewBuilder label: () -> Label) -> some View {
+        Button {
+            send(.button(id: option.id))
+        } label: {
+            label()
+        }
+        .buttonStyle(SquishButtonStyle())
+        .popIn(delay: Double(index) * 0.05)
+    }
+
+    /// One of Echo's pads: a rounded square, like the TV's.
+    private func pad(_ color: Color) -> some View {
+        RoundedRectangle(cornerRadius: 28)
+            .fill(color.gradient)
+            .aspectRatio(1, contentMode: .fit)
+            .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(.white.opacity(0.25), lineWidth: 5))
+            .shadow(color: color.opacity(0.7), radius: 16)
+            .contentShape(RoundedRectangle(cornerRadius: 28))
+    }
+
+    /// A tile in a grid: the badge on top, the label under it, so long answers still fit in a
+    /// half-width cell.
+    private func gridTile(_ option: ControllerLayout.Option, color: Color) -> some View {
+        VStack(spacing: 8) {
+            if let badge = option.badge {
+                ChoiceBadge(text: badge, style: option.badgeStyle ?? .letter, color: color)
+            }
+            Text(option.label)
+                .font(.ruckus(22, weight: .black))
+                .multilineTextAlignment(.center)
+                .lineLimit(3)
+                .minimumScaleFactor(0.5)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, minHeight: 120)
+        .ruckusTile(color, cornerRadius: 24)
+    }
+}
+
+/// The mark in a circle on a choice: "A" like the TV's answers, or a numbered game piece.
+struct ChoiceBadge: View {
+    let text: String
+    let style: ControllerLayout.BadgeStyle
+    let color: Color
+
+    var body: some View {
+        Text(text)
+            .font(.ruckus(22, weight: .black))
+            .foregroundStyle(.white)
+            .minimumScaleFactor(0.5)
+            .frame(width: 42, height: 42)
+            .background {
+                switch style {
+                case .letter:
+                    Circle().fill(.black.opacity(0.22))
+                case .piece:
+                    Circle()
+                        .fill(color.gradient)
+                        .overlay(Circle().strokeBorder(.white, lineWidth: 4))
+                        .shadow(color: .black.opacity(0.35), radius: 3, x: 0, y: 2)
+                }
+            }
+    }
+}
+
+/// Pachisi's Roll! button, drawn like the die on the TV: white, rimmed in the side's color.
+private struct DieFace: View {
+    let label: String
+    let color: Color
+
+    var body: some View {
+        let size: CGFloat = 250
+        RoundedRectangle(cornerRadius: 50)
+            .fill(.white)
+            .overlay(RoundedRectangle(cornerRadius: 50).strokeBorder(color, lineWidth: 12))
+            .overlay {
+                // Faint corner pips behind the label, so it reads as a die at a glance.
+                ZStack {
+                    ForEach(Array([(-1, -1), (1, -1), (-1, 1), (1, 1)].enumerated()), id: \.offset) { _, spot in
+                        Circle()
+                            .fill(Color(white: 0.12).opacity(0.14))
+                            .frame(width: size * 0.15, height: size * 0.15)
+                            .offset(x: CGFloat(spot.0) * size * 0.27, y: CGFloat(spot.1) * size * 0.27)
+                    }
+                }
+            }
+            .overlay {
+                Text(label)
+                    .font(.ruckus(54, weight: .black))
+                    .foregroundStyle(color)
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .padding(28)
+            }
+            .frame(width: size, height: size)
+            .shadow(color: color.opacity(0.7), radius: 30)
+            .contentShape(RoundedRectangle(cornerRadius: 50))
     }
 }
 
@@ -412,10 +554,13 @@ struct ThemedChoiceLabel: View {
     let text: String
     let color: Color
     var symbol: String?
+    var badge: ChoiceBadge?
 
     var body: some View {
         HStack(spacing: 14) {
-            if let symbol {
+            if let badge {
+                badge
+            } else if let symbol {
                 Image(systemName: symbol).font(.system(size: 22, weight: .black))
             }
             Text(text)

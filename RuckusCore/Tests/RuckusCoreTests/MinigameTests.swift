@@ -74,6 +74,14 @@ struct MinigameTests {
 
         game.tick(now: 1009)
         #expect(game.phase == .repeating)
+        // The phone shows the same 2 × 2 square pads as the TV, in the same order.
+        guard case .buttons(let pads) = context.layouts[context.id("Ada")]?.content else {
+            Issue.record("Ada should get the color pads")
+            return
+        }
+        #expect(pads.style == .pads)
+        #expect(pads.columns == 2)
+        #expect(pads.options.map(\.color) == EchoGame.pads)
         let sequence = game.sequence
         for pad in sequence { send(game, "Ada", .button(id: "pad-\(pad)"), at: 1010) }
         #expect(game.progress[context.id("Ada")] == .done)
@@ -91,6 +99,20 @@ struct MinigameTests {
         #expect(game.sequence.count == 4)
         #expect(Array(game.sequence.prefix(3)) == sequence, "The same sequence, one longer")
         #expect(game.progress[context.id("Bo")] == nil, "Bo is out")
+    }
+
+    @Test func echoLetsInAPhoneThatWasAsleepAtTheStart() {
+        // Cy's phone was locked when the game began, then came back during the intro.
+        context.setConnected("Cy", false)
+        let game = EchoGame(settings: .init(lives: 1), context: context, rng: SeededGenerator(seed: 2))
+        game.start(now: 1000)
+        #expect(game.isOut(context.id("Cy")))
+        context.setConnected("Cy", true)
+        game.tick(now: 1005)
+        #expect(game.phase == .showing)
+        #expect(game.lives[context.id("Cy")] == 1, "Fresh lives, not out")
+        #expect(game.progress[context.id("Cy")] == .working(0))
+        #expect(game.players.contains { $0.name == "Cy" })
     }
 
     @Test func echoEndsWhenEveryoneIsOut() {
@@ -117,10 +139,11 @@ struct MinigameTests {
         #expect(game.phase == .passing)
         let first = try #require(game.holder)
         let firstName = context.players.first { $0.id == first }!.name
-        guard case .bigButton = context.layouts[first]?.content else {
+        guard case .bigButton(let pass) = context.layouts[first]?.content else {
             Issue.record("The holder gets the PASS button")
             return
         }
+        #expect(pass.color == context.players.first { $0.id == first }?.color, "In the holder's color, like their glow on the TV")
         // Not-holders can't pass, and holding for a moment is required.
         let other = context.players.first { $0.id != first }!.name
         send(game, other, .tap, at: 1009)

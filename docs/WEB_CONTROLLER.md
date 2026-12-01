@@ -15,7 +15,7 @@ app. No internet needed; everything runs on the local Wi-Fi.
   `ControllerLayout` kind generically in the Neon Party look: buttons, big buzzer, text
   guesses, drawing pad, vote, secret card, tilt (where the browser allows motion), scoreboard,
   leader hand-off, Kid mode (join screen toggle and a "Kid" chip; sends `playerOptions`),
-  kid word buttons under text guesses (`TextInput.choices`), Leave.
+  kid word buttons under text guesses (`TextInput.choices`), Leave. Choices can sit in a grid (`Buttons.columns`), as Echo pads (`style: "pads"`), with letter or piece badges (`Option.badge`), and the big button can be a die (`BigButton.shape`), so phones match the TV.
 - **Timing stays fair.** The page answers the TV's 10×/s pings with its own clock
   (`performance.timeOrigin + performance.now()`), and stamps taps with the touch event's own
   time, so `hostTime(of:from:)` corrects browser buzzes just like app buzzes.

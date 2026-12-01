@@ -57,33 +57,74 @@ public struct ControllerLayout: Codable, Sendable, Equatable, Identifiable {
         public var id: String
         public var label: String
         public var color: PlayerColor?
+        /// A short mark drawn in a circle on the button, matching the TV: "A" for an answer,
+        /// "2" for a game piece. Added after build 11; older phones ignore it.
+        public var badge: String?
+        /// How the badge looks. Nil means `.letter`. Added after build 11.
+        public var badgeStyle: BadgeStyle?
 
-        public init(id: String, label: String, color: PlayerColor? = nil) {
+        public init(id: String, label: String, color: PlayerColor? = nil, badge: String? = nil, badgeStyle: BadgeStyle? = nil) {
             self.id = id
             self.label = label
             self.color = color
+            self.badge = badge
+            self.badgeStyle = badgeStyle
         }
+    }
+
+    public enum BadgeStyle: String, Codable, Sendable, CaseIterable {
+        /// A dark see-through circle, like the A/B/C/D on the TV's trivia answers.
+        case letter
+        /// A game piece: a circle in the button's color with a white ring, like the TV's board pieces.
+        case piece
+    }
+
+    /// How a `Buttons` layout draws its options.
+    public enum ButtonsStyle: String, Codable, Sendable, CaseIterable {
+        /// Colored tiles with their labels (the default).
+        case tiles
+        /// Square color pads with no text (Echo). The label is still read out by VoiceOver.
+        case pads
     }
 
     /// 1–6 labeled buttons (answers, actions).
     public struct Buttons: Codable, Sendable, Equatable {
         public var prompt: String?
         public var options: [Option]
+        /// Lay the options out in a grid this many columns wide, in reading order, so they sit
+        /// where they do on the TV (trivia's 2 × 2 answers, Echo's pads). Nil or 1 is one
+        /// stacked column. Added after build 11; older phones show a stacked column.
+        public var columns: Int?
+        /// Nil means `.tiles`. Added after build 11.
+        public var style: ButtonsStyle?
 
-        public init(prompt: String? = nil, options: [Option]) {
+        public init(prompt: String? = nil, options: [Option], columns: Int? = nil, style: ButtonsStyle? = nil) {
             self.prompt = prompt
             self.options = options
+            self.columns = columns
+            self.style = style
         }
+    }
+
+    /// The shape of a `BigButton`.
+    public enum BigButtonShape: String, Codable, Sendable, CaseIterable {
+        /// A round glowing button (the default).
+        case circle
+        /// A white die with a colored rim, like the die on the TV (Pachisi's Roll!).
+        case die
     }
 
     /// One large tap target (tap races, buzz-in).
     public struct BigButton: Codable, Sendable, Equatable {
         public var label: String
         public var color: PlayerColor?
+        /// Nil means `.circle`. Added after build 11; older phones show a circle.
+        public var shape: BigButtonShape?
 
-        public init(label: String, color: PlayerColor? = nil) {
+        public init(label: String, color: PlayerColor? = nil, shape: BigButtonShape? = nil) {
             self.label = label
             self.color = color
+            self.shape = shape
         }
     }
 

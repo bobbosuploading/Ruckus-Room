@@ -55,7 +55,8 @@ public final class EchoGame: PausableGame {
         case working(Int), done, missed
     }
 
-    /// The four pads, in order. Their player colors also pick the TV's tone for each.
+    /// The four pads, in order. Their player colors also pick the TV's tone for each. The TV
+    /// and the phones both lay them out two to a row in this order (red blue / green yellow).
     public static let pads: [PlayerColor] = [.red, .blue, .green, .yellow]
     public static let padNames = ["Red", "Blue", "Green", "Yellow"]
 
@@ -85,8 +86,10 @@ public final class EchoGame: PausableGame {
     @ObservationIgnored private var rng: SeededGenerator
     @ObservationIgnored private var showStartedAt: TimeInterval = 0
     @ObservationIgnored private var lastFlash = -1
-    /// Players in this game (joined before it started, or later).
-    @ObservationIgnored private var entrants: [PlayerID] = []
+    /// Players in this game: everyone connected at the start, plus anyone who joins or comes
+    /// back (a phone that was locked when the game began) before a later round. Observed, so
+    /// the TV's list updates when someone is let in.
+    private var entrants: [PlayerID] = []
 
     public init(settings: Settings = Settings(), context: any GameContext, rng: SeededGenerator = SeededGenerator()) {
         self.settings = settings
@@ -213,7 +216,20 @@ public final class EchoGame: PausableGame {
         !progress.values.contains { if case .working = $0 { true } else { false } }
     }
 
+    /// Lets in connected players who missed the start, with full lives. Without this, a phone
+    /// that was asleep when the game began stayed "out" all game, which looked like being out
+    /// from the last match carried over.
+    private func admitNewcomers() {
+        guard let context else { return }
+        for player in context.players where player.isConnected && !entrants.contains(player.id) {
+            entrants.append(player.id)
+            lives[player.id] = player.kid ? settings.kidLives : settings.lives
+            scores[player.id] = scores[player.id] ?? 0
+        }
+    }
+
     private func beginRound(at t: TimeInterval) {
+        admitNewcomers()
         round += 1
         sequence.append(Int.random(in: 0..<Self.pads.count, using: &rng))
         progress = Dictionary(uniqueKeysWithValues: alive.map { ($0, Progress.working(0)) })
@@ -290,10 +306,14 @@ public final class EchoGame: PausableGame {
         case .notStarted, .intro:
             return waiting("echo-intro", "Watch the colors on the TV, then tap them back in the same order!")
         case .showing:
-            guard playing, !isOut(player.id) else { return waiting("echo-r\(round)-watch-out", "Watch the TV!") }
+            guard playing else { return waiting("echo-r\(round)-watch-new", "Watch the TV!\nYou'll join in next round.") }
+            guard !isOut(player.id) else { return waiting("echo-r\(round)-watch-out", "Watch the TV!") }
             return waiting("echo-r\(round)-watch", "Watch the TV!\n\(sequence.count) colors")
         case .repeating:
-            guard playing, !isOut(player.id) || progress[player.id] == .missed else {
+            guard playing else {
+                return waiting("echo-r\(round)-new", "You'll join in next round. Watch the TV!")
+            }
+            guard !isOut(player.id) || progress[player.id] == .missed else {
                 return waiting("echo-r\(round)-out", "You're out. Cheer the others on!")
             }
             switch progress[player.id] {
@@ -308,13 +328,15 @@ public final class EchoGame: PausableGame {
                         prompt: "Tap the \(sequence.count) colors in order",
                         options: Self.pads.enumerated().map { index, color in
                             .init(id: "pad-\(index)", label: Self.padNames[index], color: color)
-                        }
+                        },
+                        columns: 2,
+                        style: .pads
                     )),
                     hapticOnShow: .medium
                 )
             }
         case .roundEnd:
-            guard playing else { return waiting("echo-r\(round)-end", "Look at the TV.") }
+            guard playing else { return waiting("echo-r\(round)-end-new", "You'll join in next round!") }
             if isOut(player.id) { return waiting("echo-r\(round)-end-out", "You're out with \(score) points.") }
             let note = progress[player.id] == .done ? "Nice!" : livesText(player.id)
             return waiting("echo-r\(round)-end", "\(note)\nYou have \(score) points.")

@@ -156,7 +156,7 @@ private struct AnswerGrid: View {
                 let isCorrect = index == question.correctIndex
                 let color = TriviaGame.answerColors[index % TriviaGame.answerColors.count].color
                 HStack(spacing: 24) {
-                    Text(String(UnicodeScalar(UInt8(65 + index))))
+                    Text(TriviaGame.answerLetter(index))
                         .font(.ruckus(40, weight: .black))
                         .frame(width: 70, height: 70)
                         .background(.black.opacity(0.22), in: Circle())
