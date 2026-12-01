@@ -10,6 +10,7 @@ struct RootView: View {
 
     @AppStorage("playerName") private var playerName = ""
     @AppStorage("playerColor") private var playerColor: PlayerColor = .blue
+    @AppStorage("kidMode") private var kidMode = false
 
     var body: some View {
         NavigationStack {
@@ -45,11 +46,11 @@ struct RootView: View {
             session?.retry()
         }
         .sheet(item: $pendingHost) { host in
-            JoinSheet(hostName: host.name, name: $playerName, color: $playerColor) {
+            JoinSheet(hostName: host.name, name: $playerName, color: $playerColor, isKid: $kidMode) {
                 pendingHost = nil
                 join(host)
             }
-            .presentationDetents([.medium])
+            .presentationDetents([.medium, .large])
             .presentationBackground(RuckusTheme.current.backgroundTop)
         }
     }
@@ -60,7 +61,8 @@ struct RootView: View {
             name: playerName,
             color: playerColor,
             appVersion: appVersion,
-            rejoinToken: RejoinTokens.token(for: host.name)
+            rejoinToken: RejoinTokens.token(for: host.name),
+            isKid: kidMode
         ) {
             host.makeTransport()
         }
@@ -142,6 +144,7 @@ private struct JoinSheet: View {
     let hostName: String
     @Binding var name: String
     @Binding var color: PlayerColor
+    @Binding var isKid: Bool
     let onJoin: () -> Void
 
     var body: some View {
@@ -155,6 +158,13 @@ private struct JoinSheet: View {
                 // so the colors all showed up white.
                 Section("Color") {
                     ColorSwatches(selection: $color)
+                }
+                Section {
+                    Toggle(isOn: $isKid) {
+                        Label("Kid mode", systemImage: "figure.child")
+                    }
+                } footer: {
+                    Text("For young players. Easier spelling in the drawing game: close-enough guesses count, the first letter is shown, and word buttons appear to tap. Trivia shows 2 answers instead of 4.")
                 }
             }
             .scrollContentBackground(.hidden)

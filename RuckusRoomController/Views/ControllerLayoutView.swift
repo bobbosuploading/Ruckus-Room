@@ -103,6 +103,8 @@ struct ControllerLayoutView: View {
 
 /// A text field with a send button (guesses in the drawing game). Stays on screen with the
 /// keyboard up between attempts; the field clears when the host sends a new attempt.
+/// Optional `choices` (kid mode's word buttons) send their label as if typed; while they're
+/// showing, the keyboard stays down so it doesn't cover them.
 private struct TextInputView: View {
     let input: ControllerLayout.TextInput
     let layoutID: String
@@ -155,20 +157,45 @@ private struct TextInputView: View {
                 .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
                 .opacity(text.trimmingCharacters(in: .whitespaces).isEmpty ? 0.5 : 1)
             }
+            if let choices = input.choices, !choices.isEmpty {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                    ForEach(Array(choices.enumerated()), id: \.element.id) { index, option in
+                        Button {
+                            send(.text(option.label))
+                        } label: {
+                            Text(option.label)
+                                .font(.ruckus(24, weight: .black))
+                                .minimumScaleFactor(0.5)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 10)
+                                .frame(maxWidth: .infinity, minHeight: 76)
+                                .ruckusTile(option.color?.color ?? RuckusTheme.current.answerColor(index), cornerRadius: 20)
+                        }
+                        .buttonStyle(SquishButtonStyle())
+                        .popIn(delay: Double(index) * 0.05)
+                    }
+                }
+            }
         }
-        .onAppear { isFocused = true }
+        .onAppear { isFocused = !hasChoices }
         .onChange(of: layoutID) {
             text = ""
-            isFocused = true
+            isFocused = !hasChoices
+        }
+        .onChange(of: hasChoices) { _, showing in
+            if showing { isFocused = false }
         }
     }
+
+    private var hasChoices: Bool { !(input.choices ?? []).isEmpty }
 
     private func submit() {
         let guess = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !guess.isEmpty else { return }
         send(.text(guess))
         text = ""
-        isFocused = true // keep the keyboard up for the next guess
+        isFocused = !hasChoices // keep the keyboard up for the next guess
     }
 }
 

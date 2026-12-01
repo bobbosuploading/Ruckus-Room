@@ -56,6 +56,13 @@
   .ping.slow { color: var(--danger); }
   .chip { font-size: 14px; font-weight: 800; padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1.5px solid var(--card-stroke); white-space: nowrap; }
   .chip.danger { color: var(--danger); }
+  .chip.on { background: var(--accent2); color: var(--ink-on-highlight); border-color: var(--accent2); }
+  .toggle { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font-size: 20px; font-weight: 900; }
+  .toggle .knob { flex: none; width: 54px; height: 32px; border-radius: 999px; background: var(--track); position: relative; transition: background .2s; }
+  .toggle .knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
+  .toggle.on .knob { background: var(--success); }
+  .toggle.on .knob::after { transform: translateX(22px); }
+  .toggle .what { flex: 1; }
 
   /* Title */
   .title { text-align: center; font-size: clamp(44px, 14vw, 64px); font-weight: 900; letter-spacing: -.5px; line-height: 1;
@@ -103,6 +110,8 @@
     background: var(--card); border: 2px solid var(--card-stroke); outline: none; }
   .field:focus { border-color: var(--accent); box-shadow: 0 0 14px rgba(255,62,165,.45); }
   .field::placeholder { color: color-mix(in srgb, var(--ink2) 70%, transparent); }
+  .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .picks .tile { justify-content: center; text-align: center; min-height: 76px; font-size: 24px; padding: 10px; }
   .send { --c: var(--accent); width: 60px; height: 54px; border-radius: 16px; font-size: 22px; flex: none; justify-content: center; padding: 0; }
 
   /* Drawing pad */
@@ -254,6 +263,8 @@
     reason: null,
     name: store.get("rr.name") || "",
     color: store.get("rr.color") || pickColor(),
+    // Kid mode: easier spelling and fewer trivia answers. The TV applies it (playerOptions).
+    kid: store.get("rr.kid") === "1",
     playerID: null, roomName: CONFIG.roomName, lobby: null, layout: null, rtt: null,
     token: store.get(tokenKey), ws: null, seq: 0, attempts: 0, leftOnPurpose: false,
     lastHeard: 0, retryTimer: null,
@@ -302,6 +313,8 @@
         s.playerID = p.playerID; s.token = p.rejoinToken; s.roomName = p.roomName || s.roomName;
         store.set(tokenKey, s.token);
         s.attempts = 0; setStatus("joined");
+        send("playerOptions", { isKid: s.kid }); // every join and rejoin; the TV acts on changes
+
         break;
       case "lobbyState": s.lobby = p; renderBar(); renderBoard(); break;
       case "layout":
@@ -337,6 +350,10 @@
     s.attempts++;
     setStatus("reconnecting");
     s.retryTimer = setTimeout(connect, Math.min(8, 1 << (s.attempts - 1)) * 1000); // 1, 2, 4, 8, 8, 8 s
+  }
+  function setKid(on) {
+    s.kid = !!on; store.set("rr.kid", s.kid ? "1" : null);
+    if (s.status === "joined") send("playerOptions", { isKid: s.kid });
   }
   function retry() { s.attempts = 0; clearTimeout(s.retryTimer); connect(); }
   function leave() {
@@ -417,6 +434,8 @@
       me && me.score ? h("span", { class: "pill" }, me.score + " pts") : null,
       h("span", { class: "ping", id: "ping" }),
       isLeader && others.length ? h("button", { class: "chip", onclick: () => leaderSheet(others) }, "Leader") : null,
+      h("button", { class: "chip" + (s.kid ? " on" : ""), "aria-pressed": s.kid ? "true" : "false", title: "Kid mode: easier spelling",
+        onclick: () => { setKid(!s.kid); renderBar(); } }, s.kid ? "Kid ✓" : "Kid"),
       h("button", { class: "chip danger", onclick: confirmLeave }, "Leave"),
     ].filter(Boolean));
     renderPing();
@@ -486,6 +505,14 @@
       return b;
     }));
     paint();
+    const kidToggle = h("button", { class: "toggle", role: "switch" });
+    const paintKid = () => {
+      kidToggle.classList.toggle("on", s.kid);
+      kidToggle.setAttribute("aria-checked", s.kid ? "true" : "false");
+      kidToggle.replaceChildren(h("span", { class: "what" }, "🧒 Kid mode"), h("span", { class: "knob" }));
+    };
+    kidToggle.addEventListener("click", () => { setKid(!s.kid); paintKid(); });
+    paintKid();
     const update = () => { joinBtn.disabled = !input.value.trim(); };
     input.addEventListener("input", update);
     const go = () => {
@@ -504,6 +531,8 @@
       h("div", { class: "card form" },
         h("div", { class: "label" }, "Your name"), input,
         h("div", { class: "label" }, "Your color"), colors,
+        kidToggle,
+        h("div", { class: "tip", style: { textAlign: "left" } }, "For young players: close-enough spelling counts in the drawing game, the first letter is shown, and word buttons appear to tap. Trivia shows 2 answers instead of 4."),
       ),
       joinBtn,
       isIOS && CONFIG.appLink ? h("div", { class: "card app-card" }, h("span", { style: { fontSize: "30px" } }, "📱"),
@@ -586,7 +615,8 @@
         const text = field.value.trim();
         if (!text) return;
         sendInput({ kind: "text", text });
-        field.value = ""; sync(); field.focus();
+        field.value = ""; sync();
+        if (!hasPicks(current)) field.focus(); // keep the keyboard up, unless it would cover the word buttons
       };
       field.addEventListener("input", () => {
         const max = current.maxLength || 40;
@@ -595,6 +625,10 @@
       });
       field.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
       sendBtn.addEventListener("click", submit);
+      // Kid mode's word buttons: tapping one sends its label, as if typed.
+      const picksEl = h("div", { class: "picks" });
+      let lastPicks = null, hadPicks = false;
+      const hasPicks = (layout) => !!(layout.choices && layout.choices.length);
       let lastID = null, lastFeedback = null;
       const update = (layout) => {
         current = layout;
@@ -608,10 +642,22 @@
         }
         field.placeholder = layout.placeholder || "Type here";
         if (layout.id !== lastID) { field.value = ""; sync(); lastID = layout.id; }
+        const picks = layout.choices || [];
+        const key = JSON.stringify(picks);
+        if (key !== lastPicks) {
+          // The keyboard would cover the buttons, so put it away when they show up.
+          if (picks.length && !hadPicks) field.blur();
+          hadPicks = picks.length > 0;
+          lastPicks = key;
+          picksEl.hidden = !picks.length;
+          picksEl.replaceChildren(...picks.map((o, i) =>
+            h("button", { class: "tile press pop", style: { "--c": o.color ? colorHex(o.color) : ANSWER_COLORS[i % ANSWER_COLORS.length], animationDelay: i * 0.05 + "s" },
+              onclick: () => { vibrate("light"); sendInput({ kind: "text", text: o.label }); } }, o.label)));
+        }
       };
       update(l);
-      setTimeout(() => field.focus(), 50);
-      return { el: h("div", { class: "form pop" }, promptEl, hintEl, feedbackEl, h("div", { class: "entry" }, field, sendBtn)), update };
+      if (!hasPicks(l)) setTimeout(() => field.focus(), 50);
+      return { el: h("div", { class: "form pop" }, promptEl, hintEl, feedbackEl, h("div", { class: "entry" }, field, sendBtn), picksEl), update };
     },
 
     drawCanvas(l) { return drawPad(l); },

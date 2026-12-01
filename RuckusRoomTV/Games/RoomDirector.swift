@@ -128,6 +128,11 @@ final class RoomDirector {
         session.onLeaderChanged = { [weak self] in
             self?.refreshLayouts()
         }
+        // Kid mode changes what a player's phone shows (word buttons, fewer answers).
+        session.onPlayerOptionsChanged = { [weak self] id in
+            guard let self, let player = self.session.players.first(where: { $0.id == id }), player.isConnected else { return }
+            self.session.showLayout(self.layout(for: player), to: id)
+        }
     }
 
     /// Every trivia topic in the bundled packs.

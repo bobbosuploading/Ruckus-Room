@@ -130,6 +130,12 @@ struct WebControllerTests {
         }
     }
 
+    @Test func pageSupportsKidMode() throws {
+        let template = try #require(WebController.template())
+        #expect(template.contains("send(\"playerOptions\""), "The page should tell the TV about kid mode")
+        #expect(template.contains("layout.choices"), "The page should show kid word buttons on text input")
+    }
+
     #if canImport(Network)
     @Test func picksTheLANAddress() {
         #expect(LocalAddress.pick(from: [("lo0", "127.0.0.1"), ("utun0", "10.8.0.2"), ("en1", "192.168.1.23")]) == "192.168.1.23")

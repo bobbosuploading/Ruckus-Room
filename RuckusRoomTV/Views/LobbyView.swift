@@ -152,6 +152,9 @@ private struct PlayerTile: View {
             if player.isVIP {
                 Text("Leader").font(.ruckus(22, weight: .heavy)).foregroundStyle(theme.highlight)
             }
+            if player.kid {
+                Text("Kid mode").font(.ruckus(22, weight: .heavy)).foregroundStyle(theme.accent2)
+            }
             if !player.isConnected {
                 Text("Reconnecting…").font(.ruckus(22, weight: .semibold)).foregroundStyle(theme.inkSecondary)
             }

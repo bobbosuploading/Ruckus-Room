@@ -14,7 +14,8 @@ app. No internet needed; everything runs on the local Wi-Fi.
 - The page (`RuckusCore/Sources/RuckusCore/Web/controller.html`) renders every
   `ControllerLayout` kind generically in the Neon Party look: buttons, big buzzer, text
   guesses, drawing pad, vote, secret card, tilt (where the browser allows motion), scoreboard,
-  leader hand-off, Leave.
+  leader hand-off, Kid mode (join screen toggle and a "Kid" chip; sends `playerOptions`),
+  kid word buttons under text guesses (`TextInput.choices`), Leave.
 - **Timing stays fair.** The page answers the TV's 10×/s pings with its own clock
   (`performance.timeOrigin + performance.now()`), and stamps taps with the touch event's own
   time, so `hostTime(of:from:)` corrects browser buzzes just like app buzzes.

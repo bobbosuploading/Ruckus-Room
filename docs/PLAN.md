@@ -219,6 +219,23 @@ and the lobby QR code opens that page. Same envelopes, same `ControllerLayout`s,
 sync, so every game works in the browser without extra code. Details and testing steps:
 `docs/WEB_CONTROLLER.md`.
 
+## 3b. Kid mode (added Dec 1, 2026)
+
+Each player can switch on **Kid mode** on their own phone: on the join screen, or mid-game
+(the "…" menu in the app, the "Kid" chip in the browser). The phone sends a `playerOptions`
+message after every `welcome` and on each change; the TV stores it as `Player.isKid` (shown
+as "Kid mode" on the lobby tile) and refreshes that player's screen. What it does today:
+
+- **Drawing game:** sounds-like spelling counts ("elefant", "jiraf", "kat", "lite house"),
+  swapped letters and plurals count, but a different first sound doesn't ("fish" for "dish").
+  The hint always shows the first letter. After 12 s, four word buttons (the answer plus the
+  drawer's other choices as decoys) appear under the field; a wrong one disappears.
+  (`GuessMatcher.judge(forgiving:)`, `TextInput.choices`.)
+- **Trivia:** two answers instead of four; a wrong buzz-in answer costs nothing.
+
+New games should check `player.kid` and make things easier where it fits (fewer options,
+no penalties, simpler prompts).
+
 ## 4. Milestones
 
 Each milestone ends with the spec's rule: tested on real devices with at least 2 phones.
