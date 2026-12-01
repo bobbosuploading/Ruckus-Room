@@ -5,6 +5,7 @@ import SwiftUI
 struct SetupView: View {
     let director: RoomDirector
     let info: GameInfo
+    @State private var confirmingStartAnyway = false
 
     var body: some View {
         let theme = RuckusTheme.current
@@ -53,10 +54,13 @@ struct SetupView: View {
                 } else if !director.canStart(info) {
                     Text("\(info.name) needs at least \(info.minPlayers) players. Turn on debug tools in the lobby to add bots.")
                         .foregroundStyle(theme.inkSecondary)
+                } else if director.playersNotReady.isEmpty {
+                    Text("Everyone's ready! \(director.leader?.name ?? "The leader") starts from their phone, or press Start.")
+                        .foregroundStyle(theme.success)
                 } else {
                     VStack(spacing: 8) {
                         Text("Everyone else: tap \"I'm ready!\" on your phone.")
-                        Text("\(director.leader?.name ?? "The leader") starts from their phone, or press Start.")
+                        Text("Waiting for \(director.notReadyNames). The game starts once everyone's ready.")
                     }
                     .foregroundStyle(theme.inkSecondary)
                 }
@@ -72,8 +76,13 @@ struct SetupView: View {
             }
 
             HStack(spacing: 40) {
-                Button("Start") { director.startGame() }
-                    .disabled(!director.canStart(info))
+                if director.playersNotReady.isEmpty {
+                    Button("Start") { director.startGame() }
+                        .disabled(!director.canStart(info))
+                } else {
+                    Button("Start anyway") { confirmingStartAnyway = true }
+                        .disabled(!director.canStart(info))
+                }
                 if director.debugMode {
                     Button("Add bot") { director.addBot() }
                         .disabled(director.session.players.count >= HostSession.maxPlayers)
@@ -83,6 +92,12 @@ struct SetupView: View {
             .buttonStyle(.themedPill)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .alert("Start without waiting?", isPresented: $confirmingStartAnyway) {
+            Button("Start now") { director.startAnyway() }
+            Button("Wait for them", role: .cancel) {}
+        } message: {
+            Text("\(director.notReadyNames) \(director.playersNotReady.count == 1 ? "hasn't" : "haven't") tapped ready. They'll still play.")
+        }
         // Keep the leader's "needs N players" message current as people come and go.
         .onChange(of: director.connectedCount) { director.refreshLayouts() }
     }

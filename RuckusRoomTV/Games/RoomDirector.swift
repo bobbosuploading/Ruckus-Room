@@ -248,6 +248,19 @@ final class RoomDirector {
         problem(for: info) == nil && connectedCount >= info.minPlayers
     }
 
+    /// Connected players (not the leader) who haven't tapped "I'm ready!" yet.
+    var playersNotReady: [Player] { session.playersNotReady }
+
+    /// True while the leader's phone asks "Start without …?" after they tapped "Start anyway".
+    private(set) var confirmingStartAnyway = false
+
+    /// "Sam", "Sam and Ana", "Sam, Ana and Lee", or "5 players" for a long list.
+    var notReadyNames: String {
+        let names = playersNotReady.map(\.name)
+        if names.count > 3 { return "\(names.count) players" }
+        return ListFormatter.localizedString(byJoining: names)
+    }
+
     /// The game on screen, if one is running or showing results.
     var activeGame: (any PausableGame)? {
         if case .playing(_, let game) = screen { game } else { nil }
@@ -258,23 +271,34 @@ final class RoomDirector {
     func choose(_ info: GameInfo) {
         stopTicking()
         session.clearReady()
+        confirmingStartAnyway = false
         screen = .setup(info)
         refreshLayouts()
     }
 
+    /// Starts the game once everyone is ready. Does nothing while anyone still has to ready up.
     func startGame() {
+        guard case .setup(let info) = screen, canStart(info), playersNotReady.isEmpty else { return }
+        start(info)
+    }
+
+    /// The leader starts without waiting for everyone (after confirming), so one player who
+    /// wandered off can't hold up the whole room. Players who weren't ready still play.
+    func startAnyway() {
         guard case .setup(let info) = screen, canStart(info) else { return }
         start(info)
     }
 
+    /// Back to the ready-up screen for the same game (same settings), so everyone readies up again.
     func playAgain() {
         guard case .playing(let info, let game) = screen, game.isFinished else { return }
-        start(info)
+        choose(info)
     }
 
     func backToLobby() {
         stopTicking()
         session.clearReady()
+        confirmingStartAnyway = false
         screen = .lobby
         refreshLayouts()
     }
@@ -320,6 +344,7 @@ final class RoomDirector {
     // MARK: Game flow
 
     private func start(_ info: GameInfo) {
+        confirmingStartAnyway = false
         if info.id == DrawingGame.info.id {
             startDrawing(info)
             return
@@ -493,6 +518,15 @@ final class RoomDirector {
         case .setup:
             switch buttonID {
             case "start" where isLeader: startGame()
+            case "startAnyway" where isLeader:
+                confirmingStartAnyway = true
+                refreshLeaderLayout()
+            case "confirmStart" where isLeader:
+                // Everyone may have readied up meanwhile; either way, start.
+                startAnyway()
+            case "cancelStart" where isLeader:
+                confirmingStartAnyway = false
+                refreshLeaderLayout()
             case let id? where isLeader && id.hasPrefix("cycle"): applySetupChoice(id)
             case "lobby" where isLeader: backToLobby()
             case "ready", "unready":
@@ -553,17 +587,38 @@ final class RoomDirector {
         case .setup(let info):
             if player.isVIP {
                 let others = session.players.filter { !$0.isVIP && $0.isConnected }
-                let readyCount = others.filter(\.isReady).count
-                let prompt = canStart(info)
-                    ? (others.isEmpty
-                        ? "\(info.name)\nStart when you're ready."
-                        : "\(info.name)\n\(readyCount) of \(others.count) ready. Start when everyone's ready.")
-                    : (problem(for: info) ?? "\(info.name) needs at least \(info.minPlayers) players.")
+                let notReady = playersNotReady
+                let everyoneReady = notReady.isEmpty
+                if canStart(info), confirmingStartAnyway, !everyoneReady {
+                    return ControllerLayout(id: "setup-confirm-\(notReady.map(\.id.rawValue).sorted().joined())", content: .buttons(.init(
+                        prompt: "Start without waiting for \(notReadyNames)? They'll still play.",
+                        options: [
+                            .init(id: "confirmStart", label: "Yes, start now", color: .orange),
+                            .init(id: "cancelStart", label: "Wait for them"),
+                        ]
+                    )))
+                }
+                let prompt: String
+                if !canStart(info) {
+                    prompt = problem(for: info) ?? "\(info.name) needs at least \(info.minPlayers) players."
+                } else if others.isEmpty {
+                    prompt = "\(info.name)\nStart when you're ready."
+                } else if everyoneReady {
+                    prompt = "\(info.name)\nEveryone's ready!"
+                } else {
+                    prompt = "\(info.name)\n\(others.count - notReady.count) of \(others.count) ready. Waiting for \(notReadyNames)."
+                }
                 let choices = setupChoices(for: info)
-                let options: [ControllerLayout.Option] = [.init(id: "start", label: "Start \(info.name)", color: .green)]
+                let startOption: ControllerLayout.Option = everyoneReady
+                    ? .init(id: "start", label: "Start \(info.name)", color: .green)
+                    : .init(id: "startAnyway", label: "Start anyway", color: .orange)
+                let options: [ControllerLayout.Option] = [startOption]
                     + choices.map { ControllerLayout.Option(id: $0.id, label: $0.label, color: $0.color) }
                     + [.init(id: "lobby", label: "Back to games")]
-                return ControllerLayout(id: "setup-leader-\(choices.map(\.label).joined())", content: .buttons(.init(prompt: prompt, options: options)))
+                return ControllerLayout(
+                    id: "setup-leader-\(everyoneReady)-\(choices.map(\.label).joined())",
+                    content: .buttons(.init(prompt: prompt, options: options))
+                )
             }
             if player.isReady {
                 return ControllerLayout(id: "setup-ready", content: .buttons(.init(
