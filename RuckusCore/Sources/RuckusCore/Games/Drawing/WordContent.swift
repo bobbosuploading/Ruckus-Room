@@ -10,27 +10,39 @@ public struct WordPack: Codable, Sendable, Equatable {
     /// False keeps the pack out of "Mix of everything" (e.g. the Kids packs); it's only
     /// played when its topic is picked. Missing means true.
     public var inMix: Bool?
+    /// Who it's for: "kids", "family" (missing means family) or "afterDark". After Dark packs
+    /// are only played when the TV's crowd is After Dark; the Kids crowd plays kids packs only.
+    /// In kids packs, difficulty means age: 1 is 4–6, 2 is 7–9, 3 is 10–12.
+    public var rating: Crowd?
     public var words: [DrawingWord]
 
-    public init(id: String, title: String, topic: String? = nil, inMix: Bool? = nil, words: [DrawingWord]) {
+    public init(id: String, title: String, topic: String? = nil, inMix: Bool? = nil, rating: Crowd? = nil, words: [DrawingWord]) {
         self.id = id
         self.title = title
         self.topic = topic
         self.inMix = inMix
+        self.rating = rating
         self.words = words
     }
 
     public var topicName: String { topic ?? title }
 
-    /// Whether this pack is played for `topic` (nil: "Mix of everything").
-    public func isPlayed(for topic: String?) -> Bool {
-        topic == nil ? inMix != false : topicName == topic
+    /// Whether this pack is played for `topic` (nil: "Mix of everything") with `crowd`.
+    /// The Kids crowd's mix is every kids pack; the others' mix skips `inMix: false` packs.
+    public func isPlayed(for topic: String?, crowd: Crowd = .family) -> Bool {
+        guard crowd.allows(rating) else { return false }
+        if topic == nil { return crowd == .kids || inMix != false }
+        return topicName == topic
     }
 
-    /// Every topic across packs, in a stable order.
-    public static func topics(in packs: [WordPack]) -> [String] {
+    /// Every topic across packs played for `crowd`, in a stable order.
+    public static func topics(in packs: [WordPack], crowd: Crowd = .family) -> [String] {
         var seen: Set<String> = []
-        return packs.map(\.topicName).filter { seen.insert($0).inserted }.sorted()
+        return packs
+            .filter { crowd.allows($0.rating) }
+            .map(\.topicName)
+            .filter { seen.insert($0).inserted }
+            .sorted()
     }
 
     /// Problems that would break a game: empty words, bad difficulty, duplicates.
@@ -119,13 +131,14 @@ public struct PreparedWord: Sendable, Equatable {
         from packs: [WordPack],
         count: Int,
         topic: String? = nil,
+        crowd: Crowd = .family,
         difficulty: TriviaDifficulty = .mixed,
         avoiding recentlyUsed: Set<String> = [],
         using rng: inout SeededGenerator
     ) -> [PreparedWord] {
         var seen: Set<String> = []
         let all = packs
-            .filter { $0.isPlayed(for: topic) }
+            .filter { $0.isPlayed(for: topic, crowd: crowd) }
             .flatMap { pack in
                 pack.words.map {
                     PreparedWord(key: "\(pack.id)/\($0.word)", word: $0.word, alternates: $0.alternates ?? [], level: $0.level)

@@ -31,8 +31,10 @@ public final class ControllerSession {
     public var name: String
     public var color: PlayerColor
     public let appVersion: String
-    /// Kid mode (easier spelling, fewer trivia answers). Change it with `setKid(_:)`.
-    public private(set) var isKid: Bool
+    /// "Who's playing?": this player's age band. Change it with `setAgeBand(_:)`.
+    public private(set) var ageBand: AgeBand
+    /// Kid mode (easier spelling, fewer trivia answers): any band under 13.
+    public var isKid: Bool { ageBand.isKid }
 
     /// Every new layout from the host (bots use this to react).
     @ObservationIgnored public var onLayout: (@MainActor (ControllerLayout) -> Void)?
@@ -52,13 +54,14 @@ public final class ControllerSession {
         appVersion: String,
         rejoinToken: String? = nil,
         isKid: Bool = false,
+        ageBand: AgeBand? = nil,
         makeTransport: @escaping @MainActor () -> any GameTransport
     ) {
         self.name = name
         self.color = color
         self.appVersion = appVersion
         self.rejoinToken = rejoinToken
-        self.isKid = isKid
+        self.ageBand = ageBand ?? (isKid ? .sevenToNine : .grownUp)
         self.makeTransport = makeTransport
     }
 
@@ -123,7 +126,13 @@ public final class ControllerSession {
     /// Turns kid mode on or off and tells the TV right away (or with the next welcome).
     public func setKid(_ isKid: Bool) {
         guard isKid != self.isKid else { return }
-        self.isKid = isKid
+        setAgeBand(isKid ? .sevenToNine : .grownUp)
+    }
+
+    /// Changes the age band and tells the TV right away (or with the next welcome).
+    public func setAgeBand(_ band: AgeBand) {
+        guard band != ageBand else { return }
+        ageBand = band
         if status == .joined { sendOptions() }
     }
 
@@ -145,7 +154,8 @@ public final class ControllerSession {
     // MARK: Private
 
     private func sendOptions() {
-        send(.playerOptions(PlayerOptions(isKid: isKid)))
+        // `isKid` too, for a TV from before build 12.
+        send(.playerOptions(PlayerOptions(isKid: isKid, ageBand: ageBand)))
     }
 
     private func send(_ message: Message) {

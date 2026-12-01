@@ -57,12 +57,6 @@
   .chip { font-size: 14px; font-weight: 800; padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1.5px solid var(--card-stroke); white-space: nowrap; }
   .chip.danger { color: var(--danger); }
   .chip.on { background: var(--accent2); color: var(--ink-on-highlight); border-color: var(--accent2); }
-  .toggle { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font-size: 20px; font-weight: 900; }
-  .toggle .knob { flex: none; width: 54px; height: 32px; border-radius: 999px; background: var(--track); position: relative; transition: background .2s; }
-  .toggle .knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
-  .toggle.on .knob { background: var(--success); }
-  .toggle.on .knob::after { transform: translateX(22px); }
-  .toggle .what { flex: 1; }
 
   /* Title */
   .title { text-align: center; font-size: clamp(44px, 14vw, 64px); font-weight: 900; letter-spacing: -.5px; line-height: 1;
@@ -164,6 +158,8 @@
   /* Join screen */
   .form { display: flex; flex-direction: column; gap: 16px; }
   .label { font-size: 15px; color: var(--ink2); font-weight: 800; margin-bottom: -6px; }
+  .bands { display: flex; gap: 8px; }
+  .bands .chip { flex: 1; text-align: center; font-size: 16px; padding: 11px 4px; }
   .colors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; justify-items: center; }
   .color { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; color: #fff;
     box-shadow: inset 0 -4px 0 rgba(0,0,0,.18); transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
@@ -210,6 +206,8 @@
   const ANSWER_COLORS = ["#FF3EA5", "#22B8FF", "#8B5CFF", "#FF9F1C", "#2ED47A", "#FF5C5C"];
   const CONFETTI = ["#FF3EA5", "#22E1FF", "#FFE14D", "#8B5CFF", "#2ED47A"];
   const PEN_WIDTHS = [0.007, 0.015, 0.032];
+  // "Who's playing?" (AgeBand in RuckusCore: same ids, same order).
+  const AGE_BANDS = [{ id: "grownUp", name: "Grown-up" }, { id: "10-12", name: "10–12" }, { id: "7-9", name: "7–9" }, { id: "4-6", name: "4–6" }];
   const SYMBOLS = { ready: "👍", start: "▶", confirmStart: "▶", playAgain: "▶", resume: "▶", endGame: "■", buzz: "⚡" };
 
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -283,8 +281,10 @@
     reason: null,
     name: store.get("rr.name") || "",
     color: store.get("rr.color") || pickColor(),
-    // Kid mode: easier spelling and fewer trivia answers. The TV applies it (playerOptions).
-    kid: store.get("rr.kid") === "1",
+    // "Who's playing?": an age band (AgeBand raw values). The TV tunes games for kids
+    // (playerOptions). Only a band, never a birthday; kept in this browser and sent to the TV only.
+    // An old "kid mode: on" becomes 7-9, which is how kid mode played.
+    band: AGE_BANDS.some((b) => b.id === store.get("rr.band")) ? store.get("rr.band") : (store.get("rr.kid") === "1" ? "7-9" : "grownUp"),
     playerID: null, roomName: CONFIG.roomName, lobby: null, layout: null, rtt: null,
     token: store.get(tokenKey), ws: null, seq: 0, attempts: 0, leftOnPurpose: false,
     lastHeard: 0, retryTimer: null,
@@ -333,7 +333,7 @@
         s.playerID = p.playerID; s.token = p.rejoinToken; s.roomName = p.roomName || s.roomName;
         store.set(tokenKey, s.token);
         s.attempts = 0; setStatus("joined");
-        send("playerOptions", { isKid: s.kid }); // every join and rejoin; the TV acts on changes
+        sendOptions(); // every join and rejoin; the TV acts on changes
 
         break;
       case "lobbyState": s.lobby = p; renderBar(); renderBoard(); break;
@@ -371,10 +371,13 @@
     setStatus("reconnecting");
     s.retryTimer = setTimeout(connect, Math.min(8, 1 << (s.attempts - 1)) * 1000); // 1, 2, 4, 8, 8, 8 s
   }
-  function setKid(on) {
-    s.kid = !!on; store.set("rr.kid", s.kid ? "1" : null);
-    if (s.status === "joined") send("playerOptions", { isKid: s.kid });
+  // isKid too, for a TV from before build 12.
+  function sendOptions() { send("playerOptions", { isKid: s.band !== "grownUp", ageBand: s.band }); }
+  function setBand(band) {
+    s.band = band; store.set("rr.band", band); store.set("rr.kid", null);
+    if (s.status === "joined") sendOptions();
   }
+  const bandName = (id) => (AGE_BANDS.find((b) => b.id === id) || AGE_BANDS[0]).name;
   function retry() { s.attempts = 0; clearTimeout(s.retryTimer); connect(); }
   function leave() {
     send("bye", {});
@@ -454,8 +457,10 @@
       me && me.score ? h("span", { class: "pill" }, me.score + " pts") : null,
       h("span", { class: "ping", id: "ping" }),
       isLeader && others.length ? h("button", { class: "chip", onclick: () => leaderSheet(others) }, "Leader") : null,
-      h("button", { class: "chip" + (s.kid ? " on" : ""), "aria-pressed": s.kid ? "true" : "false", title: "Kid mode: easier spelling",
-        onclick: () => { setKid(!s.kid); renderBar(); } }, s.kid ? "Kid ✓" : "Kid"),
+      // Tap to step through the ages (e.g. when passing the phone to a kid).
+      h("button", { class: "chip" + (s.band !== "grownUp" ? " on" : ""), title: "Who's playing? Tap to change",
+        onclick: () => { const i = AGE_BANDS.findIndex((b) => b.id === s.band); setBand(AGE_BANDS[(i + 1) % AGE_BANDS.length].id); renderBar(); } },
+        s.band === "grownUp" ? "Grown-up" : "Age " + bandName(s.band)),
       h("button", { class: "chip danger", onclick: confirmLeave }, "Leave"),
     ].filter(Boolean));
     renderPing();
@@ -525,14 +530,11 @@
       return b;
     }));
     paint();
-    const kidToggle = h("button", { class: "toggle", role: "switch" });
-    const paintKid = () => {
-      kidToggle.classList.toggle("on", s.kid);
-      kidToggle.setAttribute("aria-checked", s.kid ? "true" : "false");
-      kidToggle.replaceChildren(h("span", { class: "what" }, "🧒 Kid mode"), h("span", { class: "knob" }));
-    };
-    kidToggle.addEventListener("click", () => { setKid(!s.kid); paintKid(); });
-    paintKid();
+    const bands = h("div", { class: "bands", role: "radiogroup", "aria-label": "Who's playing?" });
+    const paintBands = () => bands.replaceChildren(...AGE_BANDS.map((b) =>
+      h("button", { class: "chip" + (b.id === s.band ? " on" : ""), role: "radio", "aria-checked": b.id === s.band ? "true" : "false",
+        onclick: () => { setBand(b.id); paintBands(); } }, b.name)));
+    paintBands();
     const update = () => { joinBtn.disabled = !input.value.trim(); };
     input.addEventListener("input", update);
     const go = () => {
@@ -551,8 +553,8 @@
       h("div", { class: "card form" },
         h("div", { class: "label" }, "Your name"), input,
         h("div", { class: "label" }, "Your color"), colors,
-        kidToggle,
-        h("div", { class: "tip", style: { textAlign: "left" } }, "For young players: close-enough spelling counts in the drawing game, the first letter is shown, and word buttons appear to tap. Trivia shows 2 answers instead of 4."),
+        h("div", { class: "label" }, "Who's playing?"), bands,
+        h("div", { class: "tip", style: { textAlign: "left" } }, "Kids get games pitched at their age: fewer trivia answers, easier words to draw, close-enough spelling and word buttons to tap. Only an age group is asked for, and it stays on this phone and the TV."),
       ),
       joinBtn,
       isIOS && CONFIG.appLink ? h("div", { class: "card app-card" }, h("span", { style: { fontSize: "30px" } }, "📱"),

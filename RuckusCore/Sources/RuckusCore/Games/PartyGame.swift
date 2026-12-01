@@ -10,14 +10,22 @@ public struct GameInfo: Sendable, Equatable, Identifiable {
     /// Split-second reactions decide it (buzzers, reaction races). The TV notes that the
     /// iPhone app is a bit quicker than the browser controller for these.
     public var isFastReaction: Bool
+    /// Offered when the TV's crowd is Kids. Off by default, so a new game has to opt in.
+    public var isKidFriendly: Bool
 
-    public init(id: String, name: String, tagline: String, minPlayers: Int = 1, maxPlayers: Int = 8, isFastReaction: Bool = false) {
+    public init(id: String, name: String, tagline: String, minPlayers: Int = 1, maxPlayers: Int = 8, isFastReaction: Bool = false, isKidFriendly: Bool = false) {
         self.id = id
         self.name = name
         self.tagline = tagline
         self.minPlayers = minPlayers
         self.maxPlayers = maxPlayers
         self.isFastReaction = isFastReaction
+        self.isKidFriendly = isKidFriendly
+    }
+
+    /// Whether the lobby offers this game for `crowd`.
+    public func isOffered(for crowd: Crowd) -> Bool {
+        crowd != .kids || isKidFriendly
     }
 }
 

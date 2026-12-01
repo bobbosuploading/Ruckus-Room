@@ -10,27 +10,39 @@ public struct TriviaPack: Codable, Sendable, Equatable {
     /// False keeps the pack out of "Mix of everything" (e.g. the Kids packs); it's only
     /// played when its topic is picked. Missing means true.
     public var inMix: Bool?
+    /// Who it's for: "kids", "family" (missing means family) or "afterDark". After Dark packs
+    /// are only played when the TV's crowd is After Dark; the Kids crowd plays kids packs only.
+    /// In kids packs, difficulty means age: 1 is 4–6, 2 is 7–9, 3 is 10–12.
+    public var rating: Crowd?
     public var questions: [TriviaQuestion]
 
-    public init(id: String, title: String, topic: String? = nil, inMix: Bool? = nil, questions: [TriviaQuestion]) {
+    public init(id: String, title: String, topic: String? = nil, inMix: Bool? = nil, rating: Crowd? = nil, questions: [TriviaQuestion]) {
         self.id = id
         self.title = title
         self.topic = topic
         self.inMix = inMix
+        self.rating = rating
         self.questions = questions
     }
 
     public var topicName: String { topic ?? title }
 
-    /// Whether this pack is played for `topic` (nil: "Mix of everything").
-    public func isPlayed(for topic: String?) -> Bool {
-        topic == nil ? inMix != false : topicName == topic
+    /// Whether this pack is played for `topic` (nil: "Mix of everything") with `crowd`.
+    /// The Kids crowd's mix is every kids pack; the others' mix skips `inMix: false` packs.
+    public func isPlayed(for topic: String?, crowd: Crowd = .family) -> Bool {
+        guard crowd.allows(rating) else { return false }
+        if topic == nil { return crowd == .kids || inMix != false }
+        return topicName == topic
     }
 
-    /// Every topic across packs, in a stable order.
-    public static func topics(in packs: [TriviaPack]) -> [String] {
+    /// Every topic across packs played for `crowd`, in a stable order.
+    public static func topics(in packs: [TriviaPack], crowd: Crowd = .family) -> [String] {
         var seen: Set<String> = []
-        return packs.map(\.topicName).filter { seen.insert($0).inserted }.sorted()
+        return packs
+            .filter { crowd.allows($0.rating) }
+            .map(\.topicName)
+            .filter { seen.insert($0).inserted }
+            .sorted()
     }
 
     /// Problems that would break a game: bad answer counts, out-of-range `correct`, duplicate ids.
@@ -129,6 +141,8 @@ public struct PreparedQuestion: Sendable, Equatable {
     public var category: String?
     public var answers: [String]
     public var correctIndex: Int
+    /// The question's difficulty (1–3). In a kids pack, its age band.
+    public var level: Int = 1
 
     public var correctAnswer: String { answers[correctIndex] }
 
@@ -140,11 +154,12 @@ public struct PreparedQuestion: Sendable, Equatable {
         from packs: [TriviaPack],
         count: Int,
         topic: String? = nil,
+        crowd: Crowd = .family,
         difficulty: TriviaDifficulty = .mixed,
         avoiding recentlyUsed: Set<String> = [],
         using rng: inout SeededGenerator
     ) -> [PreparedQuestion] {
-        let chosen = packs.filter { $0.isPlayed(for: topic) }
+        let chosen = packs.filter { $0.isPlayed(for: topic, crowd: crowd) }
         // A question without its own category shows its pack's topic on the TV.
         let all = chosen.flatMap { pack in
             pack.questions.map { question in
@@ -173,8 +188,58 @@ public struct PreparedQuestion: Sendable, Equatable {
                 prompt: entry.question.prompt,
                 category: entry.question.category,
                 answers: order.map { entry.question.answers[$0] },
-                correctIndex: order.firstIndex(of: entry.question.correct) ?? 0
+                correctIndex: order.firstIndex(of: entry.question.correct) ?? 0,
+                level: entry.question.level
             )
         }
     }
+
+    /// Kids crowd: questions take turns between `levels`, one per age band in the room (e.g.
+    /// [1, 3] for a 5-year-old and a grown-up), each pitched at its level and labeled on the
+    /// TV with its age ("Ages 4–6 · Animals"). A level that runs short fills from the nearest.
+    public static func pickTakingTurns(
+        levels: [Int],
+        from packs: [TriviaPack],
+        count: Int,
+        topic: String? = nil,
+        crowd: Crowd = .kids,
+        avoiding recentlyUsed: Set<String> = [],
+        using rng: inout SeededGenerator
+    ) -> [PreparedQuestion] {
+        let levels = levels.isEmpty ? [1] : levels
+        // How many questions each level gets: round-robin, youngest first.
+        var wanted: [Int: Int] = [:]
+        for index in 0..<count { wanted[levels[index % levels.count], default: 0] += 1 }
+        var avoid = recentlyUsed
+        var taken: Set<String> = []
+        var byLevel: [Int: [PreparedQuestion]] = [:]
+        for level in levels where byLevel[level] == nil {
+            let difficulty = TriviaDifficulty(rawValue: min(max(level, 1), 3)) ?? .easy
+            // Recently asked questions rank lower, and ones taken for another level are out.
+            let pool = packs.map { pack in
+                var pack = pack
+                pack.questions.removeAll { taken.contains("\(pack.id)/\($0.id)") }
+                return pack
+            }
+            let picked = pick(from: pool, count: wanted[level] ?? 0, topic: topic, crowd: crowd, difficulty: difficulty, avoiding: avoid, using: &rng)
+            taken.formUnion(picked.map(\.key))
+            avoid.formUnion(picked.map(\.key))
+            byLevel[level] = picked
+        }
+        var result: [PreparedQuestion] = []
+        var next: [Int: Int] = [:]
+        for index in 0..<count {
+            let level = levels[index % levels.count]
+            let position = next[level, default: 0]
+            guard let list = byLevel[level], position < list.count else { continue }
+            let question = list[position]
+            next[level] = position + 1
+            var labeled = question
+            let age = AgeBand.kidsLevelLabel(question.level)
+            labeled.category = question.category.map { "\(age) · \($0)" } ?? age
+            result.append(labeled)
+        }
+        return result
+    }
 }
+

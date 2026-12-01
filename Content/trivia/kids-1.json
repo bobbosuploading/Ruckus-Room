@@ -3,6 +3,7 @@
   "title": "Kids 1",
   "topic": "Kids",
   "inMix": false,
+  "rating": "kids",
   "questions": [
     {
       "id": "k1",
@@ -41,7 +42,7 @@
       ],
       "correct": 0,
       "category": "Animals",
-      "difficulty": 1
+      "difficulty": 2
     },
     {
       "id": "k4",
@@ -54,7 +55,7 @@
       ],
       "correct": 0,
       "category": "Animals",
-      "difficulty": 1
+      "difficulty": 2
     },
     {
       "id": "k5",
@@ -106,7 +107,7 @@
       ],
       "correct": 0,
       "category": "Colors",
-      "difficulty": 1
+      "difficulty": 2
     },
     {
       "id": "k9",
@@ -132,7 +133,7 @@
       ],
       "correct": 0,
       "category": "Animals",
-      "difficulty": 1
+      "difficulty": 2
     },
     {
       "id": "k11",
@@ -236,7 +237,7 @@
       ],
       "correct": 0,
       "category": "Science",
-      "difficulty": 1
+      "difficulty": 2
     },
     {
       "id": "k19",
@@ -366,7 +367,7 @@
       ],
       "correct": 0,
       "category": "Animals",
-      "difficulty": 1
+      "difficulty": 2
     },
     {
       "id": "k29",
@@ -418,7 +419,7 @@
       ],
       "correct": 0,
       "category": "Animals",
-      "difficulty": 1
+      "difficulty": 2
     },
     {
       "id": "k33",
@@ -509,7 +510,7 @@
       ],
       "correct": 0,
       "category": "Space",
-      "difficulty": 1
+      "difficulty": 3
     },
     {
       "id": "k40",
@@ -522,7 +523,7 @@
       ],
       "correct": 0,
       "category": "Animals",
-      "difficulty": 1
+      "difficulty": 2
     }
   ]
 }

@@ -544,7 +544,7 @@ struct TapFrenzyStage: View {
                 .padding(36)
                 .ruckusCard()
                 if game.phase == .reveal, players.contains(where: \.kid) {
-                    Text("Kid mode taps count 1.5×")
+                    Text("Kids' taps count extra")
                         .font(.ruckus(26, weight: .semibold))
                         .foregroundStyle(theme.inkSecondary)
                 }

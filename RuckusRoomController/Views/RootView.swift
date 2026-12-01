@@ -10,7 +10,8 @@ struct RootView: View {
 
     @AppStorage("playerName") private var playerName = ""
     @AppStorage("playerColor") private var playerColor: PlayerColor = .blue
-    @AppStorage("kidMode") private var kidMode = false
+    /// "Who's playing?" Stays on this phone (and the TV while playing).
+    @AppStorage("ageBand") private var ageBand: AgeBand = .grownUp
 
     var body: some View {
         NavigationStack {
@@ -31,7 +32,10 @@ struct RootView: View {
         }
         .preferredColorScheme(.dark)
         .tint(RuckusTheme.current.accent)
-        .onAppear { browser.start() }
+        .onAppear {
+            AgeBandSetting.migrate()
+            browser.start()
+        }
         // Remember the rejoin token per TV, so even a full app relaunch rejoins as the same
         // player (same score) while the TV still holds the spot.
         .onChange(of: session?.rejoinToken) { _, token in
@@ -46,7 +50,7 @@ struct RootView: View {
             session?.retry()
         }
         .sheet(item: $pendingHost) { host in
-            JoinSheet(hostName: host.name, name: $playerName, color: $playerColor, isKid: $kidMode) {
+            JoinSheet(hostName: host.name, name: $playerName, color: $playerColor, ageBand: $ageBand) {
                 pendingHost = nil
                 join(host)
             }
@@ -62,7 +66,7 @@ struct RootView: View {
             color: playerColor,
             appVersion: appVersion,
             rejoinToken: RejoinTokens.token(for: host.name),
-            isKid: kidMode
+            ageBand: ageBand
         ) {
             host.makeTransport()
         }
@@ -144,7 +148,7 @@ private struct JoinSheet: View {
     let hostName: String
     @Binding var name: String
     @Binding var color: PlayerColor
-    @Binding var isKid: Bool
+    @Binding var ageBand: AgeBand
     let onJoin: () -> Void
 
     var body: some View {
@@ -160,11 +164,16 @@ private struct JoinSheet: View {
                     ColorSwatches(selection: $color)
                 }
                 Section {
-                    Toggle(isOn: $isKid) {
-                        Label("Kid mode", systemImage: "figure.child")
+                    Picker("Who's playing?", selection: $ageBand) {
+                        ForEach(AgeBand.allCases, id: \.self) { band in
+                            Text(band.shortName).tag(band)
+                        }
                     }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("Who's playing?")
                 } footer: {
-                    Text("For young players. Easier spelling in the drawing game: close-enough guesses count, the first letter is shown, and word buttons appear to tap. Trivia shows 2 answers instead of 4.")
+                    Text("Kids get games pitched at their age: fewer trivia answers, easier words to draw, close-enough spelling and word buttons to tap. Only an age group is asked for, and it stays on this phone and the TV.")
                 }
             }
             .scrollContentBackground(.hidden)
@@ -212,6 +221,17 @@ private struct ColorSwatches: View {
             }
         }
         .padding(.vertical, 6)
+    }
+}
+
+/// The "Who's playing?" setting. Before build 12 it was a kid mode switch.
+enum AgeBandSetting {
+    /// Turns an old "kid mode: on" into ages 7–9 (what kid mode played like), once.
+    static func migrate() {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: "ageBand") == nil, defaults.bool(forKey: "kidMode") else { return }
+        defaults.set(AgeBand.sevenToNine.rawValue, forKey: "ageBand")
+        defaults.removeObject(forKey: "kidMode")
     }
 }
 

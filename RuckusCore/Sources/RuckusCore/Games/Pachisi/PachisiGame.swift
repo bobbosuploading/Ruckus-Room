@@ -174,7 +174,8 @@ public final class PachisiGame: PausableGame {
         name: "Pachisi",
         tagline: "Roll on your phone and race your pieces home. Bump others back to the start!",
         minPlayers: 2,
-        maxPlayers: 12
+        maxPlayers: 12,
+        isKidFriendly: true
     )
 
     public let settings: Settings

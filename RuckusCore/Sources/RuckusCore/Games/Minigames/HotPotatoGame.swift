@@ -53,7 +53,8 @@ public final class HotPotatoGame: PausableGame {
         name: "Hot Potato",
         tagline: "Got the potato? Tap PASS, fast! Don't be holding it when it pops.",
         minPlayers: 2,
-        maxPlayers: 12
+        maxPlayers: 12,
+        isKidFriendly: true
     )
 
     public let settings: Settings

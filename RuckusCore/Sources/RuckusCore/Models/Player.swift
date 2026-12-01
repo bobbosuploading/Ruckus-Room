@@ -42,6 +42,9 @@ public struct Player: Identifiable, Codable, Sendable, Equatable {
     public var totalScore: Int?
     /// Kid mode, set from the phone with `PlayerOptions`. Added in build 10.
     public var isKid: Bool?
+    /// Age band, set from the phone with `PlayerOptions`. Added in build 12. Only ever on the
+    /// local network (phone → TV → lobby state); never stored or sent anywhere else.
+    public var ageBand: AgeBand?
 
     public init(
         id: PlayerID,
@@ -53,7 +56,8 @@ public struct Player: Identifiable, Codable, Sendable, Equatable {
         isReady: Bool = false,
         lastGameScore: Int? = nil,
         totalScore: Int? = nil,
-        isKid: Bool? = nil
+        isKid: Bool? = nil,
+        ageBand: AgeBand? = nil
     ) {
         self.id = id
         self.name = name
@@ -65,8 +69,13 @@ public struct Player: Identifiable, Codable, Sendable, Equatable {
         self.lastGameScore = lastGameScore
         self.totalScore = totalScore
         self.isKid = isKid
+        self.ageBand = ageBand
     }
 
-    /// True when this player turned kid mode on.
-    public var kid: Bool { isKid == true }
+    /// The player's age band. A phone from before build 12 only says "kid mode", which plays
+    /// like 7–9 (the old kid mode).
+    public var band: AgeBand { ageBand ?? (isKid == true ? .sevenToNine : .grownUp) }
+
+    /// True for any band under 13 (or kid mode from an older phone).
+    public var kid: Bool { band.isKid }
 }

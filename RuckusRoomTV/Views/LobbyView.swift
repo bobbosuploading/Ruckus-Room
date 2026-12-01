@@ -61,6 +61,8 @@ struct LobbyView: View {
 
             statusLine
 
+            CrowdBanner(crowd: director.crowd, kidsInAfterDark: director.hasKidsInAfterDark)
+
             if session.players.isEmpty {
                 // Re-read every few seconds: the TV's address can change (joined Wi-Fi late).
                 TimelineView(.periodic(from: .now, by: 5)) { _ in
@@ -96,7 +98,7 @@ struct LobbyView: View {
 
             // Three across; more games wrap onto more rows and the lobby scrolls.
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(520), spacing: 44), count: Self.columns), spacing: 32) {
-                ForEach(Array(RoomDirector.games.enumerated()), id: \.element.id) { index, info in
+                ForEach(Array(director.games.enumerated()), id: \.element.id) { index, info in
                     Button {
                         director.choose(info)
                     } label: {
@@ -122,6 +124,9 @@ struct LobbyView: View {
                     Button(session.isFastPing ? "Fast ping: on" : "Fast ping: off") {
                         session.setFastPing(!session.isFastPing)
                     }
+                }
+                Button("Crowd: \(director.crowd.name)") {
+                    director.crowd = director.crowd.next
                 }
                 Button(director.musicOn ? "Music: on" : "Music: off") {
                     director.musicOn.toggle()
@@ -190,7 +195,7 @@ private struct PlayerTile: View {
                 Text("Leader").font(.ruckus(22, weight: .heavy)).foregroundStyle(theme.highlight)
             }
             if player.kid {
-                Text("Kid mode").font(.ruckus(22, weight: .heavy)).foregroundStyle(theme.accent2)
+                Text(player.band.label).font(.ruckus(22, weight: .heavy)).foregroundStyle(theme.accent2)
             }
             if !player.isConnected {
                 Text("Reconnecting…").font(.ruckus(22, weight: .semibold)).foregroundStyle(theme.inkSecondary)
@@ -201,6 +206,48 @@ private struct PlayerTile: View {
     private func buzzLabel(_ buzz: BuzzTest.Buzz) -> String {
         guard let latency = buzz.latency else { return "Buzz! ×\(buzz.count)" }
         return "Buzz: \(Int((latency * 1000).rounded())) ms ×\(buzz.count)"
+    }
+}
+
+/// The crowd under the lobby's status line: Family, After Dark or Kids, with what it means.
+/// Not focusable (the Crowd button below the games changes it), so it doesn't get in the way
+/// of moving around the game grid.
+private struct CrowdBanner: View {
+    let crowd: Crowd
+    let kidsInAfterDark: Bool
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        VStack(spacing: 8) {
+            HStack(spacing: 14) {
+                Image(systemName: Self.symbol(for: crowd))
+                    .font(.system(size: 30, weight: .heavy))
+                Text(crowd.name)
+                    .font(.ruckus(32, weight: .black))
+                Text(crowd.blurb)
+                    .font(.ruckus(26, weight: .semibold))
+                    .foregroundStyle(theme.cardInkSecondary)
+            }
+            .foregroundStyle(theme.cardInk)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 14)
+            .ruckusCard(cornerRadius: 24)
+            if kidsInAfterDark {
+                Text("Heads up: someone picked a kid's age on their phone.")
+                    .font(.ruckus(24, weight: .bold))
+                    .foregroundStyle(theme.highlight)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .animation(.spring(response: 0.4, dampingFraction: 0.7), value: crowd)
+    }
+
+    static func symbol(for crowd: Crowd) -> String {
+        switch crowd {
+        case .family: "house.fill"
+        case .afterDark: "moon.stars.fill"
+        case .kids: "figure.and.child.holdinghands"
+        }
     }
 }
 

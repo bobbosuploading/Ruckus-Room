@@ -178,7 +178,7 @@ function onMessage(sock, state, env) {
     }
     case "input": onInput(pid, env); break;
     case "motion": if (Math.random() < 0.05) console.log(`[motion] x=${env.payload.x.toFixed(2)} y=${env.payload.y.toFixed(2)}`); break;
-    case "playerOptions": { const p = players.find((x) => x.id === pid); p.isKid = !!env.payload.isKid; console.log(`[options] ${p.name}: kid mode ${p.isKid ? "on" : "off"}`); lobby(); break; }
+    case "playerOptions": { const p = players.find((x) => x.id === pid); p.isKid = !!env.payload.isKid; if (env.payload.ageBand) p.ageBand = env.payload.ageBand; console.log(`[options] ${p.name}: ${p.ageBand || (p.isKid ? "kid" : "grown-up")}`); lobby(); break; }
     case "setLeader": players.forEach((x) => (x.isVIP = x.id === env.payload.playerID)); lobby(); break;
     case "bye": players.splice(players.findIndex((x) => x.id === pid), 1); conns.delete(pid); lobby(); sock.destroy(); break;
   }
