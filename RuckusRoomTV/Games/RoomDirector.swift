@@ -23,6 +23,8 @@ final class RoomDirector {
         let id: String
         let label: String
         let color: PlayerColor
+        /// Choices with the same group share a row on the TV's setup screen.
+        var group = 0
     }
 
     static let games = [TriviaGame.info, TriviaGame.buzzInfo, DrawingGame.info, TapFrenzyGame.info, EchoGame.info, HotPotatoGame.info, PachisiGame.info]
@@ -106,6 +108,29 @@ final class RoomDirector {
         didSet { UserDefaults.standard.set(drawRounds, forKey: "drawRounds") }
     }
 
+    /// Trivia read aloud: the TV speaks each question and its answers before the clock starts.
+    /// Remembered separately for the Kids crowd (on by default, for kids who can't read yet)
+    /// and the others (off by default).
+    var readAloud: Bool {
+        get { crowd == .kids ? readAloudForKids : readAloudForOthers }
+        set {
+            if crowd == .kids { readAloudForKids = newValue } else { readAloudForOthers = newValue }
+        }
+    }
+    var readAloudForKids = UserDefaults.standard.object(forKey: "readAloudKids") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(readAloudForKids, forKey: "readAloudKids") }
+    }
+    var readAloudForOthers = UserDefaults.standard.object(forKey: "readAloud") as? Bool ?? false {
+        didSet { UserDefaults.standard.set(readAloudForOthers, forKey: "readAloud") }
+    }
+    /// The narrator's voice (nil: the best one installed) and style. Remembered on the TV.
+    var narratorVoice: String? = UserDefaults.standard.string(forKey: "narratorVoice") {
+        didSet { UserDefaults.standard.set(narratorVoice, forKey: "narratorVoice") }
+    }
+    var narratorStyle = Narrator.Style(rawValue: UserDefaults.standard.string(forKey: "narratorStyle") ?? "") ?? .normal {
+        didSet { UserDefaults.standard.set(narratorStyle.rawValue, forKey: "narratorStyle") }
+    }
+
     /// Pachisi settings, remembered on the TV. Pieces each side races home: 1–4.
     var pachisiPieces = UserDefaults.standard.object(forKey: "pachisiPieces") as? Int ?? 2 {
         didSet { UserDefaults.standard.set(pachisiPieces, forKey: "pachisiPieces") }
@@ -128,6 +153,9 @@ final class RoomDirector {
     let buzzTest: BuzzTest
 
     @ObservationIgnored let tones = TonePlayer()
+    @ObservationIgnored private let narrator = Narrator()
+    /// The last trivia step read aloud ("<game>-q3", "<game>-r3"), so each is said once.
+    @ObservationIgnored private var narratedStep: String?
     @ObservationIgnored private let botHub: LoopbackHub
     /// The browser controller's server, for the join link on the lobby.
     @ObservationIgnored let web: WebHostTransport?
@@ -235,12 +263,32 @@ final class RoomDirector {
         }
         // Kids crowd: questions take turns between the ages in the room, so no difficulty.
         if crowd == .kids {
-            return topics.count > 1 ? [.init(id: "cycleTopic", label: "Topic: \(topicName)", color: .blue)] : []
+            return (topics.count > 1 ? [.init(id: "cycleTopic", label: "Topic: \(topicName)", color: .blue)] : []) + narrationChoices
         }
         return [
             .init(id: "cycleTopic", label: "Topic: \(topicName)", color: .blue),
             .init(id: "cycleDifficulty", label: "Difficulty: \(difficulty.name)", color: .purple),
-        ]
+        ] + narrationChoices
+    }
+
+    /// Trivia's read-aloud switch, plus voice and style while it's on. Hidden when the TV has
+    /// no English voice.
+    private var narrationChoices: [SetupChoice] {
+        guard narrator.isAvailable else { return [] }
+        var choices = [SetupChoice(id: "cycleReadAloud", label: readAloud ? "Read aloud: on" : "Read aloud: off", color: .teal, group: 1)]
+        if readAloud {
+            if Narrator.voices.count > 1, let voice = Narrator.voice(for: narratorVoice) {
+                choices.append(.init(id: "cycleVoice", label: "Voice: \(voice.name)", color: .pink, group: 1))
+            }
+            choices.append(.init(id: "cycleVoiceStyle", label: "Style: \(narratorStyle.name)", color: .orange, group: 1))
+        }
+        return choices
+    }
+
+    /// Lets the room hear the voice after picking it.
+    private func previewVoice() {
+        let name = Narrator.voice(for: narratorVoice)?.name.split(separator: " ").first.map(String.init) ?? "your host"
+        narrator.speak("Hi, I'm \(name)! Let's play trivia!", voice: narratorVoice, style: narratorStyle)
     }
 
     /// How the game fits the ages in the room, for the setup screen (Kids crowd only).
@@ -267,6 +315,17 @@ final class RoomDirector {
         case "cycleTeams": pachisiTeams = [0: 2, 2: 3, 3: 4][pachisiTeams] ?? 0
         case "cycleSurprises": pachisiSurprises.toggle()
         case "cycleStart": pachisiStart = ["1or6": "6", "6": "any"][pachisiStart] ?? "1or6"
+        case "cycleReadAloud":
+            readAloud.toggle()
+            if readAloud { previewVoice() } else { narrator.stop() }
+        case "cycleVoice":
+            let voices = Narrator.voices
+            let index = voices.firstIndex { $0 == Narrator.voice(for: narratorVoice) } ?? 0
+            narratorVoice = voices.isEmpty ? nil : voices[(index + 1) % voices.count].identifier
+            previewVoice()
+        case "cycleVoiceStyle":
+            narratorStyle = narratorStyle.next
+            previewVoice()
         default: return
         }
         refreshLeaderLayout()
@@ -462,7 +521,12 @@ final class RoomDirector {
 
         let mode: TriviaGame.Mode = info.id == TriviaGame.buzzInfo.id ? .buzzIn : .everyone
         let game = TriviaGame(
-            settings: .init(mode: mode, questionCount: Self.questionsPerGame, subtitle: "\(topicName) · \(crowd == .kids ? Self.byAgeName : difficulty.name)"),
+            settings: .init(
+                mode: mode,
+                questionCount: Self.questionsPerGame,
+                subtitle: "\(topicName) · \(crowd == .kids ? Self.byAgeName : difficulty.name)",
+                readAloud: readAloud && narrator.isAvailable
+            ),
             questions: questions,
             context: self
         )
@@ -538,6 +602,7 @@ final class RoomDirector {
             var lastCountdown: Int?
             while !Task.isCancelled, let game, !game.isFinished {
                 game.tick(now: MonotonicClock.now())
+                if let trivia = game as? TriviaGame { self?.narrate(trivia) }
                 // Tick once a second over the last few seconds of a timer.
                 let countdown = game.isPaused ? nil : game.countdownTimeLeft.map { Int($0.rounded(.up)) }
                 if let countdown, countdown != lastCountdown, (1...Self.countdownTicks).contains(countdown) {
@@ -579,6 +644,35 @@ final class RoomDirector {
     private func stopTicking() {
         tickTask?.cancel()
         tickTask = nil
+        narrator.stop()
+        narratedStep = nil
+    }
+
+    /// Read aloud: speaks each question as it comes up (the answer clock starts when it's
+    /// done), then the right answer at the reveal. Follows the game's pause.
+    private func narrate(_ game: TriviaGame) {
+        guard game.settings.readAloud else { return }
+        narrator.setPaused(game.isPaused)
+        guard !game.isPaused, let question = game.currentQuestion else { return }
+        let gameID = ObjectIdentifier(game).hashValue
+        switch game.phase {
+        case .question where game.isReading:
+            let step = "\(gameID)-q\(game.questionIndex)"
+            guard step != narratedStep else { return }
+            narratedStep = step
+            let spoke = narrator.speak(TriviaGame.spokenText(for: question), voice: narratorVoice, style: narratorStyle, delay: 0.3) { [weak game] in
+                game?.finishReading(now: MonotonicClock.now())
+            }
+            if !spoke { game.finishReading(now: MonotonicClock.now()) }
+        case .reveal:
+            let step = "\(gameID)-r\(game.questionIndex)"
+            guard step != narratedStep else { return }
+            narratedStep = step
+            // A beat after the reveal sound.
+            narrator.speak(TriviaGame.spokenAnswer(for: question), voice: narratorVoice, style: narratorStyle, delay: 0.7)
+        default:
+            break
+        }
     }
 
     // MARK: Phones

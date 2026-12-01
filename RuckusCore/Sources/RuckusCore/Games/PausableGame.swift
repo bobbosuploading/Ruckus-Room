@@ -37,7 +37,7 @@ extension TriviaGame: PausableGame {
 
     /// The question clock, or the buzzer's own clock while someone is answering.
     public var countdownTimeLeft: TimeInterval? {
-        guard phase == .question else { return nil }
+        guard phase == .question, !isReading else { return nil }
         return buzzerTimeLeft ?? questionTimeLeft
     }
 

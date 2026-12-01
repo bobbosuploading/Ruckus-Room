@@ -372,3 +372,69 @@ struct TriviaContentTests {
         }
     }
 }
+
+/// Read aloud: the TV speaks the question before the answer clock starts.
+extension TriviaGameTests {
+
+    func makeReadAloudGame(_ mode: TriviaGame.Mode = .everyone) -> TriviaGame {
+        let settings = TriviaGame.Settings(mode: mode, questionCount: 2, answerTime: 20, introTime: 5, revealTime: 7, readAloud: true)
+        return TriviaGame(settings: settings, questions: Self.questions, context: context)
+    }
+
+    @Test func readAloudHoldsTheClockUntilTheQuestionIsRead() {
+        let game = makeReadAloudGame()
+        startAndOpenFirstQuestion(game)
+        #expect(game.isReading)
+        #expect(game.countdownTimeLeft == nil, "No ticks while the question is read")
+        #expect(game.questionTimeLeft == 20)
+        guard case .waiting = context.layouts[context.id("Ada")]?.content else {
+            Issue.record("Phones should say Listen while the question is read")
+            return
+        }
+        // A press during the reading doesn't count.
+        press(game, "Ada", .button(id: "answer-1"), at: 1006, on: "trivia-q0")
+        #expect(game.lockedIn.isEmpty)
+
+        game.finishReading(now: 1009)
+        #expect(!game.isReading)
+        #expect(game.questionTimeLeft == 20, "The full answer time starts after the reading")
+        guard case .buttons = context.layouts[context.id("Ada")]?.content else {
+            Issue.record("Answers open once the question is read")
+            return
+        }
+        press(game, "Ada", .button(id: "answer-1"), at: 1009)
+        press(game, "Bo", .button(id: "answer-1"), at: 1019)
+        press(game, "Cy", .button(id: "answer-0"), at: 1010)
+        #expect(context.scores[context.id("Ada")] == 1000, "Speed counts from when the answers opened")
+        #expect(context.scores[context.id("Bo")] == 750)
+    }
+
+    @Test func readAloudOpensAnywayIfTheNarratorNeverFinishes() {
+        let game = makeReadAloudGame()
+        startAndOpenFirstQuestion(game)
+        let estimate = TriviaGame.readingEstimate(for: Self.questions[0])
+        game.tick(now: 1005 + estimate - 0.1)
+        #expect(game.isReading)
+        game.tick(now: 1005 + estimate)
+        #expect(!game.isReading)
+    }
+
+    @Test func readingFinishedWhilePausedOpensOnResume() {
+        let game = makeReadAloudGame(.buzzIn)
+        startAndOpenFirstQuestion(game)
+        game.setPaused(true, now: 1006)
+        game.finishReading(now: 1007)
+        #expect(game.isReading)
+        game.setPaused(false, now: 1050)
+        game.tick(now: 1050)
+        #expect(!game.isReading)
+        #expect(game.countdownTimeLeft == 20)
+    }
+
+    @Test func spokenTextReadsTheAnswersByName() {
+        #expect(TriviaGame.spokenText(for: Self.questions[0]) == "2 + 2? Is it 3, 4, 5, or 22?")
+        let noMark = PreparedQuestion(key: "t/3", prompt: "Capital of France", category: nil, answers: ["Paris", "Rome"], correctIndex: 0)
+        #expect(TriviaGame.spokenText(for: noMark) == "Capital of France. Is it Paris, or Rome?")
+        #expect(TriviaGame.spokenAnswer(for: noMark) == "It's Paris!")
+    }
+}
