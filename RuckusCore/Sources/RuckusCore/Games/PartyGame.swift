@@ -34,6 +34,12 @@ public enum GameSound: Sendable, Equatable {
     /// A clock tick over a timer's last few seconds (the TV decides when, from
     /// `PausableGame.countdownTimeLeft`).
     case countdown(secondsLeft: Int)
+    /// Dice rattling and landing (board and dice games).
+    case diceRoll
+    /// A piece knocked back to its start: crash, then a whistle as it flies home.
+    case knockout
+    /// A surprise square: a rising "ta-da".
+    case surprise
 }
 
 /// What a game can do to the room. The TV implements it on top of `HostSession`; tests use a fake.

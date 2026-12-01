@@ -44,7 +44,8 @@ final class RoomDirector {
             refreshLayouts()
         }
     }
-    /// Lobby music (lobby and game setup only). Game sounds and timer ticks always play.
+    /// Music: the lobby loop (lobby and game setup) and the board-game loop (Pachisi). Game
+    /// sounds and timer ticks always play.
     /// Remembered on the TV; on by default.
     var musicOn = UserDefaults.standard.object(forKey: "musicOn") as? Bool ?? true {
         didSet {
@@ -92,6 +93,11 @@ final class RoomDirector {
     /// Rolls that bring a piece out: "1 or 6" (default), "6" (classic), or any roll (quickest).
     var pachisiStart = UserDefaults.standard.string(forKey: "pachisiStart") ?? "1or6" {
         didSet { UserDefaults.standard.set(pachisiStart, forKey: "pachisiStart") }
+    }
+
+    /// "?" surprise squares on the Pachisi board. On by default.
+    var pachisiSurprises = UserDefaults.standard.object(forKey: "pachisiSurprises") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(pachisiSurprises, forKey: "pachisiSurprises") }
     }
 
     let session: HostSession
@@ -180,6 +186,7 @@ final class RoomDirector {
                 .init(id: "cyclePieces", label: pachisiPieces == 1 ? "1 piece each" : "\(pachisiPieces) pieces each", color: .blue),
                 .init(id: "cycleTeams", label: teams, color: .purple),
                 .init(id: "cycleStart", label: pachisiStartName, color: .orange),
+                .init(id: "cycleSurprises", label: pachisiSurprises ? "? squares: on" : "? squares: off", color: .pink),
             ]
         }
         if info.id == DrawingGame.info.id {
@@ -205,6 +212,7 @@ final class RoomDirector {
         case "cycleRounds": drawRounds = drawRounds % 3 + 1
         case "cyclePieces": pachisiPieces = pachisiPieces % 4 + 1
         case "cycleTeams": pachisiTeams = [0: 2, 2: 3, 3: 4][pachisiTeams] ?? 0
+        case "cycleSurprises": pachisiSurprises.toggle()
         case "cycleStart": pachisiStart = ["1or6": "6", "6": "any"][pachisiStart] ?? "1or6"
         default: return
         }
@@ -410,6 +418,7 @@ final class RoomDirector {
                 piecesPerSide: pachisiPieces,
                 enterRolls: pachisiEnterRolls,
                 teamCount: pachisiTeams == 0 ? nil : pachisiTeams,
+                surprises: pachisiSurprises,
                 subtitle: "\(pieces) · \(pachisiStartName)"
             ),
             context: self
@@ -455,12 +464,14 @@ final class RoomDirector {
 
     /// Music plays in the lobby and on a game's setup screen, and fades out when a game starts.
     /// Also called when the app comes back from the background.
+    /// Board games get their own livelier loop while they're being played.
     func updateMusic() {
-        let preGame = switch screen {
-        case .lobby, .setup: true
-        case .playing: false
+        let track: TonePlayer.MusicTrack? = switch screen {
+        case .lobby, .setup: .lobby
+        case .playing(_, let game as PachisiGame) where !game.isFinished: .boardGame
+        case .playing: nil
         }
-        tones.setMusicPlaying(musicOn && preGame)
+        tones.setMusic(musicOn ? track : nil)
     }
 
     private func stopTicking() {
@@ -654,6 +665,7 @@ extension RoomDirector: GameContext {
         if let game = activeGame {
             session.recordFinishedGame(game.scores)
         }
+        updateMusic()
         refreshLayouts()
     }
 }

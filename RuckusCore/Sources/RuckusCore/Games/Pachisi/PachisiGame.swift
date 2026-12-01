@@ -4,8 +4,9 @@ import Observation
 /// Pachisi, the traditional cross-and-circle race game, decided entirely on the TV. Up to four
 /// sides race their pieces around the board and into the home in the middle. On your turn you
 /// tap Roll! on your phone; if more than one piece can move, you tap which. Land on someone
-/// else's piece (off the star and start squares) and it goes back to its yard. A 6 rolls again.
-/// First side with every piece home wins.
+/// else's piece (off the star and start squares) and it gets knocked back to its yard. A 6
+/// rolls again. Land on a "?" square for a surprise: roll again, zoom ahead 3, or swap places
+/// with someone ahead of you. First side with every piece home wins.
 ///
 /// Built for mixed ages: no reading needed beyond numbers, no exact roll needed to get home,
 /// and the TV moves for you when there's only one choice. More than four players (or the
@@ -38,6 +39,12 @@ public final class PachisiGame: PausableGame {
         public var landTime: TimeInterval
         /// How long the TV waits before rolling for a side nobody's holding a phone for.
         public var autoRollTime: TimeInterval
+        /// "?" squares on the board.
+        public var surprises: Bool
+        /// How long a knockout holds the screen before play goes on.
+        public var knockoutTime: TimeInterval
+        /// How long the TV shows which surprise came up before it happens.
+        public var surpriseTime: TimeInterval
         /// Shown on the intro screen, e.g. "2 pieces each".
         public var subtitle: String?
 
@@ -53,6 +60,9 @@ public final class PachisiGame: PausableGame {
             stepTime: TimeInterval = 0.22,
             landTime: TimeInterval = 1,
             autoRollTime: TimeInterval = 1.5,
+            surprises: Bool = true,
+            knockoutTime: TimeInterval = 2.4,
+            surpriseTime: TimeInterval = 2.4,
             subtitle: String? = nil
         ) {
             self.piecesPerSide = piecesPerSide
@@ -66,6 +76,9 @@ public final class PachisiGame: PausableGame {
             self.stepTime = stepTime
             self.landTime = landTime
             self.autoRollTime = autoRollTime
+            self.surprises = surprises
+            self.knockoutTime = knockoutTime
+            self.surpriseTime = surpriseTime
             self.subtitle = subtitle
         }
     }
@@ -80,6 +93,8 @@ public final class PachisiGame: PausableGame {
         case choosing
         /// A piece is hopping along the board.
         case moving
+        /// A piece landed on a "?" square; the TV shows which surprise came up.
+        case surprise
         /// A piece just landed.
         case landed
         case finished
@@ -119,6 +134,23 @@ public final class PachisiGame: PausableGame {
         public var reachesHome: Bool { to >= PachisiBoard.home }
     }
 
+    /// What a "?" square does.
+    public enum Surprise: String, Equatable, Sendable, CaseIterable {
+        case rollAgain
+        /// Hop 3 more squares (and bump whoever's there).
+        case zoomAhead
+        /// Trade places with someone else's piece further along.
+        case swap
+
+        public var title: String {
+            switch self {
+            case .rollAgain: "Roll again!"
+            case .zoomAhead: "Zoom ahead 3!"
+            case .swap: "Swap places!"
+            }
+        }
+    }
+
     /// What just happened, for the TV's message line.
     public enum Event: Equatable, Sendable {
         case rolled(side: Int, value: Int)
@@ -126,7 +158,12 @@ public final class PachisiGame: PausableGame {
         case bumped(by: Int, sides: [Int])
         case reachedHome(side: Int)
         case rollAgain(side: Int)
+        case surprise(side: Int, Surprise)
+        case swapped(side: Int, with: Int)
     }
+
+    /// How far a "?" square's zoom goes.
+    public static let zoomSquares = 3
 
     public static let info = GameInfo(
         id: "pachisi",
@@ -157,6 +194,14 @@ public final class PachisiGame: PausableGame {
     public private(set) var movingPiece: (side: Int, piece: Int)?
     public private(set) var lastEvent: Event?
     public private(set) var winner: Int?
+    /// Loop squares with a surprise ("?"), empty when surprises are off.
+    public private(set) var surpriseSquares: Set<Int> = []
+    /// The surprise showing right now.
+    public private(set) var surprise: Surprise?
+    /// Counts knockouts, so the TV can shake and flash each one.
+    public private(set) var knockoutCount = 0
+    /// Times each piece was knocked out, per side (the TV spins a piece as it flies home).
+    public private(set) var timesKnockedOut: [[Int]] = []
     /// The roller dropped with no teammate to take over; the game pauses until they're back or skipped.
     public private(set) var waitingFor: Set<PlayerID> = []
     public private(set) var isManuallyPaused = false
@@ -175,6 +220,13 @@ public final class PachisiGame: PausableGame {
     @ObservationIgnored private var moveTarget = 0
     /// The TV is rolling for this turn's side.
     @ObservationIgnored private var isAutoTurn = false
+    /// A surprise gave this turn an extra roll.
+    @ObservationIgnored private var bonusRoll = false
+    /// The move in progress came from a surprise (it can't trigger another).
+    @ObservationIgnored private var moveIsSurprise = false
+    @ObservationIgnored private var surpriseSoundPlayed = false
+    /// Tests pick the surprise.
+    @ObservationIgnored var riggedSurprise: Surprise?
     /// Tests load the dice: given the side rolling, returns the roll.
     @ObservationIgnored var riggedRoll: ((Int) -> Int)?
 
@@ -233,6 +285,11 @@ public final class PachisiGame: PausableGame {
         return "\(sides[winner].name) win!"
     }
 
+    /// The surprise card is up (after any knockout on the same square has had its moment).
+    public var surpriseRevealed: Bool {
+        phase == .surprise && timeLeft <= settings.surpriseTime + 0.01
+    }
+
     public var currentSide: Side? { sides.indices.contains(turnSide) ? sides[turnSide] : nil }
 
     /// Pieces the roller can pick right now, to highlight on the board.
@@ -263,6 +320,8 @@ public final class PachisiGame: PausableGame {
             )
         }
         nextMember = Array(repeating: 0, count: sides.count)
+        timesKnockedOut = sides.map { Array(repeating: 0, count: $0.pieces.count) }
+        surpriseSquares = settings.surprises ? PachisiBoard.surpriseIndices : []
         scores = Dictionary(uniqueKeysWithValues: context.players.map { ($0.id, 0) })
         context.setScores(scores)
         phase = .intro
@@ -277,6 +336,11 @@ public final class PachisiGame: PausableGame {
         gameTime = clock.time(at: now)
         guard !isPaused else { return }
         let t = gameTime
+        // After a knockout on a "?" square, the surprise sound waits for the surprise card.
+        if phase == .surprise, !surpriseSoundPlayed, phaseEndsAt - t <= settings.surpriseTime + 0.01 {
+            surpriseSoundPlayed = true
+            context?.play(.surprise)
+        }
         guard t >= phaseEndsAt else { return }
 
         switch phase {
@@ -294,6 +358,8 @@ public final class PachisiGame: PausableGame {
             if let move = Self.bestMove(choices) { startMove(move, at: t) }
         case .moving:
             hop(at: t)
+        case .surprise:
+            applySurprise(at: t)
         case .landed:
             endTurn(at: t)
         case .notStarted, .finished:
@@ -356,6 +422,9 @@ public final class PachisiGame: PausableGame {
         choices = []
         pendingMove = nil
         movingPiece = nil
+        surprise = nil
+        bonusRoll = false
+        moveIsSurprise = false
         if !again { lastEvent = nil }
         if !again || roller == nil || !isHere(roller!) {
             roller = pickRoller(for: index)
@@ -390,7 +459,7 @@ public final class PachisiGame: PausableGame {
         die = value
         rollCount += 1
         sixesInARow = value == 6 ? sixesInARow + 1 : 0
-        context?.play(.buzz(sides[turnSide].color))
+        context?.play(.diceRoll)
         let moves = Self.moves(for: turnSide, roll: value, sides: sides, enterRolls: settings.enterRolls)
         pendingMove = nil
         choices = []
@@ -412,8 +481,9 @@ public final class PachisiGame: PausableGame {
         broadcastLayouts()
     }
 
-    private func startMove(_ move: Move, at t: TimeInterval) {
+    private func startMove(_ move: Move, at t: TimeInterval, fromSurprise: Bool = false) {
         pendingMove = move
+        moveIsSurprise = fromSurprise
         choices = []
         movingPiece = (turnSide, move.piece)
         moveTarget = move.to
@@ -442,17 +512,21 @@ public final class PachisiGame: PausableGame {
         guard let context, let move = pendingMove else { return endTurn(at: t) }
         let side = turnSide
         sides[side].pieces[move.piece] = move.to
+        var holdTime = settings.landTime
         if !move.bumps.isEmpty {
             for bump in move.bumps {
                 sides[bump.side].pieces[bump.piece] = nil
+                timesKnockedOut[bump.side][bump.piece] += 1
             }
+            knockoutCount += 1
             let bumped = Array(Set(move.bumps.map(\.side))).sorted()
             lastEvent = .bumped(by: side, sides: bumped)
-            context.play(.wrong)
+            context.play(.knockout)
             for index in bumped {
                 for member in sides[index].members { context.playHaptic(.fail, for: member) }
             }
             for member in sides[side].members { context.playHaptic(.success, for: member) }
+            holdTime = settings.knockoutTime
         } else if move.reachesHome {
             lastEvent = .reachedHome(side: side)
             context.play(.correct)
@@ -465,14 +539,95 @@ public final class PachisiGame: PausableGame {
             updateScores()
             return finish()
         }
+        if !moveIsSurprise, let square = PachisiBoard.trackIndex(side: sides[side].boardSide, progress: move.to),
+           surpriseSquares.contains(square) {
+            let picked = riggedSurprise ?? pickSurprise(piece: move.piece)
+            surprise = picked
+            // A knockout keeps the spotlight until the surprise is revealed.
+            if move.bumps.isEmpty { lastEvent = .surprise(side: side, picked) }
+            surpriseSoundPlayed = move.bumps.isEmpty
+            if surpriseSoundPlayed { context.play(.surprise) }
+            for member in sides[side].members { context.playHaptic(.medium, for: member) }
+            phase = .surprise
+            // Let a knockout play out before the surprise shows.
+            phaseEndsAt = t + settings.surpriseTime + (move.bumps.isEmpty ? 0 : settings.knockoutTime * 0.5)
+            broadcastLayouts()
+            return
+        }
         phase = .landed
-        phaseEndsAt = t + settings.landTime
+        phaseEndsAt = t + holdTime
         broadcastLayouts()
+    }
+
+    /// A random surprise that can happen right now (a swap needs someone ahead to swap with).
+    private func pickSurprise(piece: Int) -> Surprise {
+        let possible = Surprise.allCases.filter { $0 != .swap || swapTarget(for: piece) != nil }
+        return possible.randomElement(using: &rng) ?? .rollAgain
+    }
+
+    /// The other side's piece the best swap trades with: the one furthest ahead of `piece`
+    /// on its own path, that ends up on the loop of its path too.
+    func swapTarget(for piece: Int) -> Move.Bump? {
+        let me = sides[turnSide]
+        guard let mine = me.pieces[piece], let myIndex = PachisiBoard.trackIndex(side: me.boardSide, progress: mine) else { return nil }
+        let myStart = PachisiBoard.startIndex(side: me.boardSide)
+        var best: (gain: Int, target: Move.Bump)?
+        for other in sides where other.id != me.id {
+            let theirStart = PachisiBoard.startIndex(side: other.boardSide)
+            for (index, theirs) in other.pieces.enumerated() {
+                guard let theirs, let theirIndex = PachisiBoard.trackIndex(side: other.boardSide, progress: theirs) else { continue }
+                let myNew = (theirIndex - myStart + PachisiBoard.trackLength) % PachisiBoard.trackLength
+                let theirNew = (myIndex - theirStart + PachisiBoard.trackLength) % PachisiBoard.trackLength
+                guard myNew <= PachisiBoard.lastLoopProgress, theirNew <= PachisiBoard.lastLoopProgress, myNew > mine else { continue }
+                if myNew - mine > best?.gain ?? 0 {
+                    best = (myNew - mine, Move.Bump(side: other.id, piece: index))
+                }
+            }
+        }
+        return best?.target
+    }
+
+    private func applySurprise(at t: TimeInterval) {
+        guard let context, let move = pendingMove, let surprise else { return endTurn(at: t) }
+        let side = turnSide
+        lastEvent = .surprise(side: side, surprise)
+        switch surprise {
+        case .rollAgain:
+            bonusRoll = true
+            phase = .landed
+            phaseEndsAt = t + 0.4
+            broadcastLayouts()
+        case .zoomAhead:
+            let to = min(move.to + Self.zoomSquares, PachisiBoard.home)
+            let zoom = Move(piece: move.piece, from: move.to, to: to, bumps: Self.bumps(landingAt: to, side: side, sides: sides))
+            startMove(zoom, at: t, fromSurprise: true)
+        case .swap:
+            guard let target = swapTarget(for: move.piece),
+                  let mine = sides[side].pieces[move.piece],
+                  let theirs = sides[target.side].pieces[target.piece],
+                  let myIndex = PachisiBoard.trackIndex(side: sides[side].boardSide, progress: mine),
+                  let theirIndex = PachisiBoard.trackIndex(side: sides[target.side].boardSide, progress: theirs) else {
+                phase = .landed
+                phaseEndsAt = t + settings.landTime
+                broadcastLayouts()
+                return
+            }
+            let length = PachisiBoard.trackLength
+            sides[side].pieces[move.piece] = (theirIndex - PachisiBoard.startIndex(side: sides[side].boardSide) + length) % length
+            sides[target.side].pieces[target.piece] = (myIndex - PachisiBoard.startIndex(side: sides[target.side].boardSide) + length) % length
+            lastEvent = .swapped(side: side, with: target.side)
+            context.play(.lockIn)
+            for member in sides[target.side].members { context.playHaptic(.fail, for: member) }
+            updateScores()
+            phase = .landed
+            phaseEndsAt = t + settings.knockoutTime
+            broadcastLayouts()
+        }
     }
 
     private func endTurn(at t: TimeInterval) {
         // A 6 rolls again, up to three times in a row.
-        if die == 6, sixesInARow < 3, !sides[turnSide].isDone {
+        if (die == 6 && sixesInARow < 3) || bonusRoll, !sides[turnSide].isDone {
             lastEvent = .rollAgain(side: turnSide)
             beginTurn(side: turnSide, again: true, at: t)
         } else {
@@ -490,6 +645,11 @@ public final class PachisiGame: PausableGame {
         context?.play(.gameOver)
         broadcastLayouts()
         context?.gameDidFinish()
+    }
+
+    /// Tests set up a position.
+    func placePieces(_ pieces: [Int?], forSide index: Int) {
+        sides[index].pieces = pieces
     }
 
     // MARK: Rules
@@ -686,7 +846,7 @@ public final class PachisiGame: PausableGame {
             }
             return waiting("pachisi-\(turnNumber)-wait-choose", "\(turnName) rolled \(die ?? 0).")
 
-        case .rolled, .moving, .landed:
+        case .rolled, .moving, .surprise, .landed:
             let rolled = die.map { isMyTurn ? (isRoller ? "You rolled \($0)!" : "Your team rolled \($0)!") : "\(turnName) rolled \($0)." } ?? ""
             var extra = ""
             switch lastEvent {
@@ -699,9 +859,24 @@ public final class PachisiGame: PausableGame {
                 }
             case .reachedHome(let side) where side == mySide?.id:
                 extra = "\nA piece made it home!"
+            case .surprise(let side, let kind) where side == mySide?.id:
+                extra = "\nSurprise! \(kind.title)"
+            case .surprise(let side, let kind):
+                extra = "\n\(sides[side].name) got a surprise: \(kind.title)"
+            case .swapped(let by, let with):
+                if mySide?.id == with {
+                    extra = "\nSwap! \(sides[by].name) traded places with you."
+                } else if mySide?.id == by {
+                    extra = "\nSwap! You zipped ahead!"
+                }
             default: break
             }
-            return waiting("pachisi-\(turnNumber)-\(phase == .landed ? "landed" : "rolled")", rolled + extra)
+            let step = switch phase {
+            case .landed: "landed"
+            case .surprise: "surprise"
+            default: "rolled"
+            }
+            return waiting("pachisi-\(turnNumber)-\(step)", rolled + extra)
 
         case .finished:
             let place = standings.first { $0.player.id == player.id }?.place ?? 0

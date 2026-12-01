@@ -20,6 +20,8 @@ struct PachisiView: View {
             default:
                 HStack(alignment: .center, spacing: 56) {
                     PachisiBoardView(game: game)
+                        .shake(on: game.knockoutCount)
+                        .overlay { PachisiMomentOverlay(game: game) }
                     PachisiTurnPanel(game: game, players: director.session.players)
                         .frame(width: 760)
                 }
@@ -41,6 +43,7 @@ struct PachisiView: View {
         .onChange(of: game.sides.map(\.homeCount)) { old, new in
             if new.reduce(0, +) > old.reduce(0, +) { celebrations += 1 }
         }
+        .onChange(of: game.knockoutCount) { celebrations += 1 }
     }
 
     @State private var celebrations = 0
@@ -57,7 +60,7 @@ private struct PachisiIntroView: View {
         VStack(spacing: 36) {
             RuckusTitle(PachisiGame.info.name, size: 130)
                 .popIn()
-            Text("Tap Roll! on your phone when it's your turn, then pick a piece to move.\nRace them all home to the middle. Land on someone to bump them back to the start!\nA 6 rolls again. Star squares are safe.")
+            Text("Tap Roll! on your phone when it's your turn, then pick a piece to move.\nRace them all home to the middle. Land on someone to bump them back to the start!\nA 6 rolls again. Star squares are safe. Land on a ? for a surprise!")
                 .font(.ruckus(34, weight: .semibold))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(theme.inkSecondary)
@@ -156,11 +159,17 @@ private struct PachisiBoardView: View {
                 let square = PachisiBoard.track[index]
                 let startArm = (0..<4).first { PachisiBoard.startIndex(side: $0) == index }
                 let isStar = PachisiBoard.safeIndices.contains(index) && startArm == nil
+                let isSurprise = game.surpriseSquares.contains(index)
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(startArm.map { armColor($0) } ?? theme.backgroundBottom.opacity(0.08))
+                    .fill(startArm.map { armColor($0) } ?? (isSurprise ? theme.accent2.opacity(0.85) : theme.backgroundBottom.opacity(0.08)))
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(theme.cardStroke, lineWidth: 2))
                     .overlay {
-                        if isStar {
+                        if isSurprise {
+                            Text("?")
+                                .font(.ruckus(cell * 0.62, weight: .black))
+                                .foregroundStyle(.white)
+                                .pulse(amount: 0.08, period: 1.4)
+                        } else if isStar {
                             Image(systemName: "star.fill")
                                 .font(.system(size: cell * 0.45))
                                 .foregroundStyle(theme.highlight)
@@ -204,6 +213,7 @@ private struct PachisiBoardView: View {
             ForEach(pieces, id: \.id) { piece in
                 PieceView(
                     color: piece.color,
+                    spins: piece.knockouts,
                     number: piece.piece + 1,
                     size: cell * (piece.stacked ? 0.66 : 0.8),
                     movable: piece.movable,
@@ -211,8 +221,9 @@ private struct PachisiBoardView: View {
                 )
                 .position(point(piece.x, piece.y))
                 .zIndex(piece.moving ? 2 : (piece.movable ? 1 : 0))
-                .animation(.spring(response: 0.25, dampingFraction: 0.6), value: piece.x)
-                .animation(.spring(response: 0.25, dampingFraction: 0.6), value: piece.y)
+                // A knocked-out piece flies home slowly enough to watch; other moves are quick hops.
+                .animation(piece.flying ? .spring(response: 1.1, dampingFraction: 0.55) : .spring(response: 0.25, dampingFraction: 0.6), value: piece.x)
+                .animation(piece.flying ? .spring(response: 1.1, dampingFraction: 0.55) : .spring(response: 0.25, dampingFraction: 0.6), value: piece.y)
             }
         }
         .frame(width: size, height: size, alignment: .topLeading)
@@ -233,6 +244,18 @@ private struct PachisiBoardView: View {
         var stacked: Bool
         var movable: Bool
         var moving: Bool
+        /// Times this piece was knocked out (it spins once per knockout).
+        var knockouts: Int
+        /// Flying back after a knockout or a swap: animate slowly.
+        var flying: Bool
+    }
+
+    /// Right after a knockout or a swap, pieces fly across the board.
+    private var piecesAreFlying: Bool {
+        switch game.lastEvent {
+        case .bumped, .swapped: return true
+        default: return false
+        }
     }
 
     /// Every piece with its spot; pieces sharing a square are fanned out so all show.
@@ -244,6 +267,9 @@ private struct PachisiBoardView: View {
                 let spot = PachisiBoard.position(side: side.boardSide, piece: index, progress: progress)
                 let isMine = side.id == game.turnSide
                 let moving = game.movingPiece.map { $0.side == side.id && $0.piece == index } ?? false
+                let knockouts = game.timesKnockedOut.indices.contains(side.id) && game.timesKnockedOut[side.id].indices.contains(index)
+                    ? game.timesKnockedOut[side.id][index] : 0
+                let flying = !moving && piecesAreFlying
                 placed.append(PlacedPiece(
                     id: "\(side.id)-\(index)",
                     piece: index,
@@ -252,7 +278,9 @@ private struct PachisiBoardView: View {
                     y: spot.y,
                     stacked: false,
                     movable: isMine && game.movablePieces.contains(index),
-                    moving: moving
+                    moving: moving,
+                    knockouts: knockouts,
+                    flying: flying
                 ))
                 if let progress, progress < PachisiBoard.home {
                     bySquare["\(spot.x),\(spot.y)", default: []].append(placed.count - 1)
@@ -296,6 +324,7 @@ private struct HomeTriangle: Shape {
 
 private struct PieceView: View {
     let color: Color
+    let spins: Int
     let number: Int
     let size: CGFloat
     let movable: Bool
@@ -315,6 +344,8 @@ private struct PieceView: View {
             .shadow(color: .black.opacity(0.35), radius: 4, x: 0, y: 3)
             .shadow(color: movable ? .white : .clear, radius: movable ? 14 : 0)
             .scaleEffect(moving ? 1.25 : 1)
+            .rotationEffect(.degrees(Double(spins) * 720))
+            .animation(.easeOut(duration: 1.1), value: spins)
             .pulse(movable, amount: 0.12, period: 0.7)
     }
 }
@@ -403,7 +434,11 @@ private struct PachisiTurnPanel: View {
         case .reachedHome(let side):
             return "\(game.sides[side].name) got a piece home!"
         case .rollAgain:
-            return "A 6! Roll again!"
+            return game.die == 6 ? "A 6! Roll again!" : "Roll again!"
+        case .surprise(let side, let kind):
+            return "Surprise for \(game.sides[side].name): \(kind.title)"
+        case .swapped(let side, let other):
+            return "Swap! \(game.sides[side].name) traded places with \(game.sides[other].name)!"
         case nil:
             return ""
         }
@@ -455,6 +490,65 @@ private struct DieView: View {
             Image(systemName: "questionmark")
                 .font(.system(size: size * 0.4, weight: .heavy))
                 .foregroundStyle(color)
+        }
+    }
+}
+
+// MARK: - Big moments
+
+/// "KNOCKOUT!" when a piece gets bumped, and the surprise card on a "?" square, over the board.
+private struct PachisiMomentOverlay: View {
+    let game: PachisiGame
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        ZStack {
+            if game.surpriseRevealed, let surprise = game.surprise {
+                VStack(spacing: 18) {
+                    Text("?")
+                        .font(.ruckus(120, weight: .black))
+                        .foregroundStyle(.white)
+                        .frame(width: 170, height: 170)
+                        .ruckusTile(theme.accent2, cornerRadius: 36, highlighted: true)
+                        .rotationEffect(.degrees(-8))
+                    RuckusTitle(surprise.title, size: 84)
+                    Image(systemName: Self.symbol(for: surprise))
+                        .font(.system(size: 70, weight: .heavy))
+                        .foregroundStyle(theme.highlight)
+                }
+                .padding(50)
+                .background(RoundedRectangle(cornerRadius: 40).fill(theme.backgroundBottom.opacity(0.88)))
+                .id("surprise-\(game.rollCount)")
+                .transition(.scale(scale: 0.3).combined(with: .opacity))
+            } else if isKnockout, case .bumped(let by, _) = game.lastEvent {
+                VStack(spacing: 6) {
+                    RuckusTitle("KNOCKOUT!", size: 120, color: game.sides[by].color.color)
+                    Text("Back to the start!")
+                        .font(.ruckus(44, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.6), radius: 6)
+                }
+                .rotationEffect(.degrees(-6))
+                .id("knockout-\(game.knockoutCount)")
+                .transition(.scale(scale: 2.4).combined(with: .opacity))
+            }
+        }
+        .animation(.spring(response: 0.35, dampingFraction: 0.5), value: game.surpriseRevealed)
+        .animation(.spring(response: 0.35, dampingFraction: 0.5), value: game.knockoutCount)
+        .allowsHitTesting(false)
+    }
+
+    /// Shown while the knockout holds the screen (the landed pause, or before a surprise).
+    private var isKnockout: Bool {
+        guard case .bumped = game.lastEvent else { return false }
+        return game.phase == .landed || (game.phase == .surprise && !game.surpriseRevealed)
+    }
+
+    private static func symbol(for surprise: PachisiGame.Surprise) -> String {
+        switch surprise {
+        case .rollAgain: "dice.fill"
+        case .zoomAhead: "hare.fill"
+        case .swap: "arrow.left.arrow.right"
         }
     }
 }

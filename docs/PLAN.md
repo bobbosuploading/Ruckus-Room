@@ -331,6 +331,11 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
       takes over if the roller's phone drops), come out on 1 or 6 / 6 / any roll. The TV rolls for
       skipped players. Uses only the `bigButton` and `buttons` layouts, so the iPhone app and the
       browser controller need no changes.
+      After build 10 (user: "more exciting"): a KNOCKOUT moment (crash + slide-whistle sound, board
+      shake, banner, the piece spins as it flies home), eight "?" surprise squares (roll again,
+      zoom ahead 3, swap places with someone ahead; setup switch, on by default), a bouncy
+      board-game music loop (`BoardGameMusic`, follows the Music switch) and a dice-rattle sound.
+      Preview the sounds with `tools/audio/pachisi_sounds.py`.
 - [ ] Rules: use traditional, public-domain games only, under generic names with our own art. Never use brand names (e.g. LCR, Parcheesi, Uno, Yahtzee). No poker or other simulated gambling (it would raise the whole app to 17+).
 
 ### M6: Remote play (after App Store launch, as the first big free update)
