@@ -114,6 +114,10 @@
     transition: transform .18s cubic-bezier(.3,1.6,.5,1), filter .18s; }
   .badge { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 900; color: #fff; background: rgba(0,0,0,.22); }
   .badge.piece { background: var(--c); box-shadow: inset 0 0 0 4px #fff, 0 2px 4px rgba(0,0,0,.35); }
+  /* Section headings (the leader's game list, grouped like the TV's rows) and faded options */
+  .section { font-size: 15px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink2); padding-top: 10px; }
+  /* filter, not opacity: the pop-in animation holds opacity at 1 */
+  .dimmed, .dimmed.press:active, .dimmed.press.down { filter: grayscale(.6) opacity(.45); }
 
   /* Text input */
   .hint { text-align: center; font: 900 30px/1.2 ui-monospace, "SF Mono", Menlo, monospace; color: var(--highlight); letter-spacing: 2px; overflow-wrap: anywhere; }
@@ -601,14 +605,24 @@
       const sym = SYMBOLS[o.id] || (o.id.startsWith("game-") ? "🎮" : null);
       const badge = o.badge ? h("span", { class: "badge" + (o.badgeStyle === "piece" ? " piece" : "") }, o.badge) : null;
       const content = pads ? [] : [badge || (sym ? h("span", { class: "sym" }, sym) : null), h("span", {}, o.label)];
-      return tapButton({ class: (pads ? "cpad" : "tile") + " press pop", "aria-label": o.label, style: { "--c": c, animationDelay: i * 0.05 + "s" } },
+      return tapButton({ class: (pads ? "cpad" : "tile") + " press pop" + (o.dimmed ? " dimmed" : ""), "aria-label": o.label, style: { "--c": c, animationDelay: i * 0.05 + "s" } },
         content,
         (t) => { vibrate("light"); sendInput(toValue(o), t); });
     });
-    const body = cols > 1 || pads
-      ? h("div", { class: "grid" + (pads ? " pads" : ""), style: { gridTemplateColumns: `repeat(${cols}, 1fr)` } }, items)
-      : items;
-    return h("div", { class: "form" }, prompt ? h("div", { class: "prompt pop" }, prompt) : null, body);
+    // Runs of options with the same `section` go under its heading (none: one group, no heading).
+    const groups = [];
+    options.forEach((o, i) => {
+      const last = groups[groups.length - 1];
+      if (last && last.section === (o.section || null)) last.items.push(items[i]);
+      else groups.push({ section: o.section || null, items: [items[i]] });
+    });
+    const body = groups.flatMap((g) => [
+      g.section ? h("div", { class: "section", role: "heading" }, g.section) : null,
+      ...(cols > 1 || pads
+        ? [h("div", { class: "grid" + (pads ? " pads" : ""), style: { gridTemplateColumns: `repeat(${cols}, 1fr)` } }, g.items)]
+        : g.items),
+    ]);
+    return h("div", { class: "form" }, prompt ? h("div", { class: "prompt pop" }, prompt) : null, ...body);
   }
 
   const renderers = {

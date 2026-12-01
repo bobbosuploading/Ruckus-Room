@@ -62,13 +62,22 @@ public struct ControllerLayout: Codable, Sendable, Equatable, Identifiable {
         public var badge: String?
         /// How the badge looks. Nil means `.letter`. Added after build 11.
         public var badgeStyle: BadgeStyle?
+        /// A heading this option sits under, e.g. "Quick Minigames" on the leader's game list.
+        /// The phone draws the heading above the first option of each run with the same
+        /// section. Added for build 13; older phones show the options without headings.
+        public var section: String?
+        /// Drawn faded, but still tappable (a game that doesn't fit the player count: the TV
+        /// explains why). Added for build 13; older phones draw it normally.
+        public var dimmed: Bool?
 
-        public init(id: String, label: String, color: PlayerColor? = nil, badge: String? = nil, badgeStyle: BadgeStyle? = nil) {
+        public init(id: String, label: String, color: PlayerColor? = nil, badge: String? = nil, badgeStyle: BadgeStyle? = nil, section: String? = nil, dimmed: Bool? = nil) {
             self.id = id
             self.label = label
             self.color = color
             self.badge = badge
             self.badgeStyle = badgeStyle
+            self.section = section
+            self.dimmed = dimmed
         }
     }
 

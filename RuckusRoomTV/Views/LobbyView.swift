@@ -22,17 +22,26 @@ struct LobbyView: View {
                 }
                 // Focused cards grow; don't cut them off at the edges.
                 .scrollClipDisabled()
-                // Nothing above the game grid can take focus (title, players), so the focus
-                // engine never scrolls back up to them: moving up only reached the top row
-                // of games and the lobby stayed scrolled down. Back on the top row, scroll all
-                // the way up so the header shows again.
-                .onChange(of: focusedGame) { _, index in
-                    guard let index, index < Self.columns else { return }
+                // Nothing above the game rows can take focus (title, players, row headings),
+                // so the focus engine only scrolls far enough to show the focused card and
+                // leaves the heading above it cut off. When focus moves to another row, scroll
+                // that row's heading into view too; the top row scrolls all the way up so the
+                // lobby header shows again.
+                .onChange(of: focusedRow) { _, row in
+                    guard let row else { return }
                     withAnimation(.easeOut(duration: 0.3)) {
-                        scroller.scrollTo(Self.topID, anchor: .top)
+                        if row == director.gameRows.first?.category {
+                            scroller.scrollTo(Self.topID, anchor: .top)
+                        } else {
+                            scroller.scrollTo(Self.rowID(row), anchor: UnitPoint(x: 0.5, y: 0.2))
+                        }
                     }
                 }
             }
+        }
+        // Games that don't fit the player count are greyed out on the leader's phone too.
+        .onChange(of: director.connectedCount) { _, _ in
+            director.refreshLeaderLayout()
         }
         // Once people are in, keep a small code in the corner for anyone arriving late.
         .overlay(alignment: .topLeading) {
@@ -48,11 +57,16 @@ struct LobbyView: View {
     }
 
     private static let topID = "lobby-top"
-    /// Game cards per row.
-    private static let columns = 3
+    private static func rowID(_ category: GameCategory) -> String { "row-\(category.rawValue)" }
 
-    /// Index of the focused game card, if one has focus.
-    @FocusState private var focusedGame: Int?
+    /// The focused game card's id, if one has focus.
+    @FocusState private var focusedGame: GameInfo.ID?
+
+    /// The row holding the focused card.
+    private var focusedRow: GameCategory? {
+        guard let focusedGame else { return nil }
+        return director.games.first { $0.id == focusedGame }?.category
+    }
 
     private var lobby: some View {
         VStack(spacing: hasScores ? 24 : 36) {
@@ -96,19 +110,15 @@ struct LobbyView: View {
                     .foregroundStyle(theme.inkSecondary)
             }
 
-            // Three across; more games wrap onto more rows and the lobby scrolls.
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(520), spacing: 44), count: Self.columns), spacing: 32) {
-                ForEach(Array(director.games.enumerated()), id: \.element.id) { index, info in
-                    Button {
-                        director.choose(info)
-                    } label: {
-                        GameCardLabel(info: info, color: theme.gameColor(index))
-                    }
-                    .buttonStyle(.themedCard)
-                    .focused($focusedGame, equals: index)
-                    .popIn(delay: 0.2 + Double(index) * 0.1)
+            // One row per category, like the Apple TV home screen: up and down picks a row,
+            // left and right scrolls through its games. Rows the crowd has no games for are
+            // left out.
+            VStack(alignment: .leading, spacing: 28) {
+                ForEach(Array(director.gameRows.enumerated()), id: \.element.id) { rowIndex, row in
+                    gameRow(row, rowIndex: rowIndex)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 10)
 
             HStack(spacing: 32) {
@@ -138,6 +148,58 @@ struct LobbyView: View {
             .buttonStyle(.themedPill(size: 22))
             .padding(.top, 10)
         }
+    }
+
+    /// A category heading and its games in a sideways-scrolling shelf.
+    private func gameRow(_ row: GameRow, rowIndex: Int) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 14) {
+                Image(systemName: row.category.symbol)
+                    .font(.system(size: 30, weight: .heavy))
+                    .foregroundStyle(theme.accent2)
+                Text(row.category.name)
+                    .font(.ruckus(36, weight: .black))
+                Text(row.games.count == 1 ? "1 game" : "\(row.games.count) games")
+                    .font(.ruckus(24, weight: .semibold))
+                    .foregroundStyle(theme.inkSecondary)
+            }
+            .padding(.leading, Self.shelfInset)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+
+            ScrollView(.horizontal) {
+                // A plain HStack: rows hold a handful of games, and every card exists for the
+                // focus engine to move to.
+                HStack(spacing: 44) {
+                    ForEach(Array(row.games.enumerated()), id: \.element.id) { index, info in
+                        Button {
+                            director.choose(info)
+                        } label: {
+                            GameCardLabel(info: info, color: theme.gameColor(colorIndex(of: info)), fitsRoom: director.fitsRoom(info))
+                        }
+                        .buttonStyle(.themedCard)
+                        .focused($focusedGame, equals: info.id)
+                        .popIn(delay: 0.2 + Double(rowIndex) * 0.08 + Double(min(index, 4)) * 0.06)
+                    }
+                }
+                .padding(.horizontal, Self.shelfInset)
+                // Room for focused cards to grow without hitting the heading or the next row.
+                .padding(.vertical, 24)
+            }
+            .scrollClipDisabled()
+            // Moving up or down always lands in this row, even when no card sits right
+            // above or below the focused one (rows have different lengths).
+            .focusSection()
+        }
+        .id(Self.rowID(row.category))
+    }
+
+    /// Left edge of the shelves, inside the TV's safe area.
+    private static let shelfInset: CGFloat = 80
+
+    /// Each game keeps the color it had in the old grid (its place in the full list).
+    private func colorIndex(of info: GameInfo) -> Int {
+        director.games.firstIndex { $0.id == info.id } ?? 0
     }
 
     private var theme: RuckusTheme { .current }
@@ -255,6 +317,9 @@ private struct CrowdBanner: View {
 struct GameCardLabel: View {
     let info: GameInfo
     let color: Color
+    /// False: greyed out with the game's player limits in place of the tagline. Still
+    /// selectable; the setup screen says what's missing.
+    var fitsRoom = true
 
     var body: some View {
         let theme = RuckusTheme.current
@@ -262,9 +327,9 @@ struct GameCardLabel: View {
             Text(info.name)
                 .font(.ruckus(44, weight: .black))
                 .foregroundStyle(theme.cardInk)
-            Text(info.tagline)
-                .font(.ruckus(24, weight: .medium))
-                .foregroundStyle(theme.cardInkSecondary)
+            Text(fitsRoom ? info.tagline : "Needs \(info.playerRange)")
+                .font(.ruckus(24, weight: fitsRoom ? .medium : .heavy))
+                .foregroundStyle(fitsRoom ? theme.cardInkSecondary : theme.highlight)
                 .multilineTextAlignment(.leading)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
@@ -282,7 +347,9 @@ struct GameCardLabel: View {
                 .ruckusTile(color, cornerRadius: 20)
                 .rotationEffect(.degrees(8))
                 .padding(20)
+                .saturation(fitsRoom ? 1 : 0)
         }
+        .opacity(fitsRoom ? 1 : 0.5)
     }
 
     /// A symbol per game; new games fall back to a sparkle.

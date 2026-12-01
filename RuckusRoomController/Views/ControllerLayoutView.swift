@@ -95,34 +95,70 @@ private struct ButtonsView: View {
                     .multilineTextAlignment(.center)
                     .padding(.bottom, 4)
             }
-            if columns == 1 && !isPads {
-                ForEach(Array(buttons.options.enumerated()), id: \.element.id) { index, option in
-                    button(option, index: index) {
-                        ThemedChoiceLabel(
-                            text: option.label,
-                            color: color(option, index),
-                            symbol: ControllerLayoutView.symbol(for: option.id),
-                            badge: option.badge.map { ChoiceBadge(text: $0, style: option.badgeStyle ?? .letter, color: color(option, index)) }
-                        )
-                    }
+            // Options with a `section` sit under its heading (the leader's game list, grouped
+            // like the TV's rows). Without sections it's one group with no heading.
+            ForEach(groups, id: \.first) { group in
+                if let title = buttons.options[group[0]].section {
+                    sectionHeading(title)
                 }
-            } else {
-                let spacing: CGFloat = isPads ? 18 : 12
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: spacing), count: columns), spacing: spacing) {
-                    ForEach(Array(buttons.options.enumerated()), id: \.element.id) { index, option in
-                        button(option, index: index) {
-                            if isPads {
-                                pad(color(option, index))
-                            } else {
-                                gridTile(option, color: color(option, index))
-                            }
-                        }
-                        .accessibilityLabel(option.label)
-                    }
-                }
-                // Square pads in a 2-wide grid can get taller than the screen on small phones.
-                .frame(maxWidth: isPads ? 420 : .infinity)
+                options(group)
             }
+        }
+    }
+
+    /// Runs of option indices that share a section, in order.
+    private var groups: [[Int]] {
+        var groups: [[Int]] = []
+        for (index, option) in buttons.options.enumerated() {
+            if let last = groups.last?.last, buttons.options[last].section == option.section {
+                groups[groups.count - 1].append(index)
+            } else {
+                groups.append([index])
+            }
+        }
+        return groups
+    }
+
+    private func sectionHeading(_ title: String) -> some View {
+        Text(title.uppercased())
+            .font(.ruckus(15, weight: .black))
+            .tracking(1.5)
+            .foregroundStyle(theme.inkSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 10)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private func options(_ indices: [Int]) -> some View {
+        if columns == 1 && !isPads {
+            ForEach(indices, id: \.self) { index in
+                let option = buttons.options[index]
+                button(option, index: index) {
+                    ThemedChoiceLabel(
+                        text: option.label,
+                        color: color(option, index),
+                        symbol: ControllerLayoutView.symbol(for: option.id),
+                        badge: option.badge.map { ChoiceBadge(text: $0, style: option.badgeStyle ?? .letter, color: color(option, index)) }
+                    )
+                }
+            }
+        } else {
+            let spacing: CGFloat = isPads ? 18 : 12
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: spacing), count: columns), spacing: spacing) {
+                ForEach(indices, id: \.self) { index in
+                    let option = buttons.options[index]
+                    button(option, index: index) {
+                        if isPads {
+                            pad(color(option, index))
+                        } else {
+                            gridTile(option, color: color(option, index))
+                        }
+                    }
+                    .accessibilityLabel(option.label)
+                }
+            }
+            // Square pads in a 2-wide grid can get taller than the screen on small phones.
+            .frame(maxWidth: isPads ? 420 : .infinity)
         }
     }
 
@@ -137,6 +173,8 @@ private struct ButtonsView: View {
             label()
         }
         .buttonStyle(SquishButtonStyle())
+        // A game that doesn't fit the player count: faded, still tappable.
+        .opacity(option.dimmed == true ? 0.45 : 1)
         .popIn(delay: Double(index) * 0.05)
     }
 

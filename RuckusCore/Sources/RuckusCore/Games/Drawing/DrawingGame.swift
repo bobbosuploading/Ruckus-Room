@@ -97,6 +97,7 @@ public final class DrawingGame: PausableGame {
         id: "drawing",
         name: "Draw & Guess",
         tagline: "Take turns drawing a secret word on your phone. Everyone else races to guess it.",
+        category: .drawing,
         minPlayers: 2,
         isKidFriendly: true
     )

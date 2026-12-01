@@ -12,8 +12,10 @@ public struct GameInfo: Sendable, Equatable, Identifiable {
     public var isFastReaction: Bool
     /// Offered when the TV's crowd is Kids. Off by default, so a new game has to opt in.
     public var isKidFriendly: Bool
+    /// Which row of the game picker it sits in.
+    public var category: GameCategory
 
-    public init(id: String, name: String, tagline: String, minPlayers: Int = 1, maxPlayers: Int = 8, isFastReaction: Bool = false, isKidFriendly: Bool = false) {
+    public init(id: String, name: String, tagline: String, category: GameCategory = .party, minPlayers: Int = 1, maxPlayers: Int = 8, isFastReaction: Bool = false, isKidFriendly: Bool = false) {
         self.id = id
         self.name = name
         self.tagline = tagline
@@ -21,11 +23,22 @@ public struct GameInfo: Sendable, Equatable, Identifiable {
         self.maxPlayers = maxPlayers
         self.isFastReaction = isFastReaction
         self.isKidFriendly = isKidFriendly
+        self.category = category
     }
 
     /// Whether the lobby offers this game for `crowd`.
     public func isOffered(for crowd: Crowd) -> Bool {
         crowd != .kids || isKidFriendly
+    }
+
+    /// Whether `count` players fit this game's player limits.
+    public func fits(playerCount count: Int) -> Bool {
+        (minPlayers...max(minPlayers, maxPlayers)).contains(count)
+    }
+
+    /// "2–12 players" style text for the picker.
+    public var playerRange: String {
+        minPlayers == maxPlayers ? "\(minPlayers) players" : "\(minPlayers)–\(maxPlayers) players"
     }
 }
 
