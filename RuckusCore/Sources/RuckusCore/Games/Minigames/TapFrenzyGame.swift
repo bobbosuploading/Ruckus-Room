@@ -49,6 +49,7 @@ public final class TapFrenzyGame: PausableGame {
         id: "tapFrenzy",
         name: "Tap Frenzy",
         tagline: "Mash the big button as fast as you can. Most taps wins!",
+        category: .minigames,
         minPlayers: 1,
         maxPlayers: 12,
         isKidFriendly: true

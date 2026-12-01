@@ -64,6 +64,7 @@ public final class EchoGame: PausableGame {
         id: "echo",
         name: "Echo",
         tagline: "Watch the colors flash, then tap them back in order. It gets longer every round!",
+        category: .minigames,
         minPlayers: 1,
         maxPlayers: 12,
         isKidFriendly: true

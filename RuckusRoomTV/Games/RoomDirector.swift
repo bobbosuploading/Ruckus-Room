@@ -83,6 +83,16 @@ final class RoomDirector {
     /// Games the lobby offers for the current crowd.
     var games: [GameInfo] { Self.games.filter { $0.isOffered(for: crowd) } }
 
+    /// The lobby's game rows: one per category that has games for this crowd.
+    var gameRows: [GameRow] { GameCategory.rows(for: games) }
+
+    /// Whether the room's player count fits `info`. Games that don't are greyed out on the
+    /// picker but can still be opened (the setup screen says why it can't start). Everything
+    /// fits in an empty room, and with Debug tools on.
+    func fitsRoom(_ info: GameInfo) -> Bool {
+        debugMode || connectedCount == 0 || info.fits(playerCount: connectedCount)
+    }
+
     /// After Dark with kids in the room: the TV shows a heads-up.
     var hasKidsInAfterDark: Bool {
         crowd == .afterDark && session.players.contains { $0.isConnected && $0.kid }
@@ -755,9 +765,20 @@ final class RoomDirector {
                     showsScoreboard: true
                 )
             }
-            var options = games.map { ControllerLayout.Option(id: "game-\($0.id)", label: $0.name, color: .green) }
-            options.append(.init(id: "cycleCrowd", label: "Crowd: \(crowd.name)", color: .purple))
-            options.append(.init(id: "toggleMusic", label: musicOn ? "Music: on" : "Music: off"))
+            // Grouped under the same headings as the TV's rows.
+            var options = gameRows.flatMap { row in
+                row.games.map { info in
+                    ControllerLayout.Option(
+                        id: "game-\(info.id)",
+                        label: fitsRoom(info) ? info.name : "\(info.name) (\(info.playerRange))",
+                        color: .green,
+                        section: row.category.name,
+                        dimmed: fitsRoom(info) ? nil : true
+                    )
+                }
+            }
+            options.append(.init(id: "cycleCrowd", label: "Crowd: \(crowd.name)", color: .purple, section: "Room"))
+            options.append(.init(id: "toggleMusic", label: musicOn ? "Music: on" : "Music: off", section: "Room"))
             if debugMode {
                 options.append(.init(id: "buzz", label: "Test my buzzer", color: player.color))
                 if session.players.count < HostSession.maxPlayers {
@@ -857,6 +878,13 @@ final class RoomDirector {
         for player in session.players where player.isConnected {
             session.showLayout(layout(for: player), to: player.id)
         }
+    }
+
+    /// The leader's game list greys out games that don't fit the player count, so it's sent
+    /// again when people join or leave the lobby.
+    func refreshLeaderLayout() {
+        guard case .lobby = screen, let leader, leader.isConnected else { return }
+        session.showLayout(layout(for: leader), to: leader.id)
     }
 }
 

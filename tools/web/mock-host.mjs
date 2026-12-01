@@ -103,10 +103,14 @@ const demos = {
   secretCard: { kind: "secretCard", title: "You're the detective", body: "The butler was in the garden at 9 pm." },
   waiting: { kind: "waiting", message: "Look at the TV! Back to the menu in 3 s." },
   tilt: { kind: "tilt", prompt: "Roll your marble", hz: 20 },
-  // Like the leader's picker on the TV: every game, then Music, then the scores (should scroll on a phone).
-  scoreboard: { kind: "buttons", prompt: "You're the leader. Pick a game.", showsScoreboard: true, options: [
-    ...["Trivia", "Buzzer Trivia", "Draw & Guess", "Tap Frenzy", "Echo", "Hot Potato", "Pachisi"].map((label) => ({ id: "game-" + label.toLowerCase().replace(/\W+/g, "-"), label, color: "green" })),
-    { id: "toggleMusic", label: "Music: on", color: "blue" }] },
+  // Like the leader's picker on the TV: games grouped like the TV's rows (one too big for the
+  // room, faded), then the room buttons, then the scores (should scroll on a phone).
+  scoreboard: { kind: "buttons", prompt: "You're the leader. Pick a game:", showsScoreboard: true, options: [
+    ...[["Trivia & Words", "Trivia"], ["Trivia & Words", "Buzzer Trivia"], ["Draw & Act", "Draw & Guess"], ["Quick Minigames", "Tap Frenzy"],
+      ["Quick Minigames", "Echo"], ["Quick Minigames", "Hot Potato (2–12 players)", true], ["Board, Dice & Cards", "Pachisi"]]
+      .map(([section, label, dimmed]) => ({ id: "game-" + label.toLowerCase().replace(/\W+/g, "-"), label, color: "green", section, dimmed })),
+    { id: "cycleCrowd", label: "Crowd: Family", color: "purple", section: "Room" },
+    { id: "toggleMusic", label: "Music: on", section: "Room" }] },
 };
 const KID_PICKS = demos.kidGuess.choices.slice();
 const toMenu = (pid, ms = 1200) => setTimeout(() => show(pid, menu), ms);

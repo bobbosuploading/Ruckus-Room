@@ -173,6 +173,7 @@ public final class PachisiGame: PausableGame {
         id: "pachisi",
         name: "Pachisi",
         tagline: "Roll on your phone and race your pieces home. Bump others back to the start!",
+        category: .classics,
         minPlayers: 2,
         maxPlayers: 12,
         isKidFriendly: true

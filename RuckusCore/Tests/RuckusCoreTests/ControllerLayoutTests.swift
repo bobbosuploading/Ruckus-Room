@@ -14,6 +14,11 @@ struct ControllerLayoutTests {
             .init(id: "piece-1", label: "Piece 2", color: .red, badge: "2", badgeStyle: .piece),
         ], columns: 2)),
         .buttons(.init(prompt: "Tap them back", options: [.init(id: "pad-0", label: "Red", color: .red)], columns: 2, style: .pads)),
+        .buttons(.init(prompt: "Pick a game:", options: [
+            .init(id: "game-trivia", label: "Trivia", color: .green, section: "Trivia & Words"),
+            .init(id: "game-drawing", label: "Draw & Guess", color: .green, section: "Draw & Act", dimmed: true),
+            .init(id: "toggleMusic", label: "Music: on"),
+        ])),
         .bigButton(.init(label: "TAP!", color: .red)),
         .bigButton(.init(label: "Roll!", color: .blue, shape: .die)),
         .bigButton(.init(label: "Roll!", color: .green, shape: .die, pressID: "shake", shakeToTap: true, heldLabel: "Let go!")),
@@ -71,6 +76,17 @@ struct ControllerLayoutTests {
         let option = try #require((json["options"] as? [[String: Any]])?.first)
         #expect(option["badge"] as? String == "1")
         #expect(option["badgeStyle"] as? String == "piece")
+    }
+
+    @Test func sectionsAreOptionalPlainStrings() throws {
+        // An option from an older TV, without a section.
+        let old = try JSONDecoder().decode(ControllerLayout.Option.self, from: Data(#"{"id":"a","label":"Yes"}"#.utf8))
+        #expect(old.section == nil && old.dimmed == nil)
+        // The browser controller reads them as a plain string and bool.
+        let option = ControllerLayout.Option(id: "game-echo", label: "Echo", section: "Quick Minigames", dimmed: true)
+        let json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(option)) as? [String: Any])
+        #expect(json["section"] as? String == "Quick Minigames")
+        #expect(json["dimmed"] as? Bool == true)
     }
 
     @Test func wireFormatIsFlat() throws {

@@ -74,6 +74,13 @@ With **Debug tools** on (the existing lobby toggle, which also works in TestFlig
 game is selectable at any player count, including 1. Each game must still start and finish
 without crashing when short-handed (e.g. no voters in Face Off just skips the vote); bots can fill seats.
 
+**Game picker rows (added Dec 1, 2026, for build 13):** the TV lobby shows one sideways-scrolling
+row per category (Apple TV home style) instead of a grid, and the leader's phone lists games under
+the same headings. Rows, in order: Trivia & Words, Party Prompts, Draw & Act, Quick Minigames,
+Secret Roles, Board Dice & Cards (`GameCategory`; each game sets `GameInfo.category`). Rows with no
+games for the crowd are hidden. Games whose min/max don't fit the connected player count are
+greyed out (TV and phone) but still selectable; Debug tools turns greying off.
+
 **Order:** wave 1 (prompt and voting games + the content switch) comes before the minigames
 because it reuses the existing `buttons`/`textInput` layouts and gives the most laughs per
 build. M2b is a new milestone; M3–M6 keep their old numbers so existing references stay valid.

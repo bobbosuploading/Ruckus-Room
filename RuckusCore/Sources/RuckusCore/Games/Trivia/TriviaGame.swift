@@ -91,12 +91,14 @@ public final class TriviaGame: PartyGame {
         id: "trivia",
         name: "Trivia",
         tagline: "Everyone answers on their phone. Faster right answers score more.",
+        category: .trivia,
         isKidFriendly: true
     )
     public static let buzzInfo = GameInfo(
         id: "trivia-buzz",
         name: "Buzzer Trivia",
         tagline: "First to buzz gets to answer. Wrong answers cost points.",
+        category: .trivia,
         minPlayers: 2,
         isFastReaction: true
     )

@@ -52,6 +52,7 @@ public final class HotPotatoGame: PausableGame {
         id: "hotPotato",
         name: "Hot Potato",
         tagline: "Got the potato? Tap PASS, fast! Don't be holding it when it pops.",
+        category: .minigames,
         minPlayers: 2,
         maxPlayers: 12,
         isKidFriendly: true
