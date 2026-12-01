@@ -108,6 +108,10 @@ struct TriviaGameTests {
         #expect(kid.options.count == 2)
         #expect(kid.options.contains { $0.id == "answer-1" && $0.label == "4" }, "The right answer is always there")
         press(game, "Bo", .button(id: "answer-1"), at: 1005)
+        // Scores land at the reveal, once everyone has answered.
+        press(game, "Ada", .button(id: "answer-0"), at: 1006)
+        press(game, "Cy", .button(id: "answer-0"), at: 1006)
+        #expect(game.phase == .reveal)
         #expect(context.scores[context.id("Bo")] == 1000)
     }
 
