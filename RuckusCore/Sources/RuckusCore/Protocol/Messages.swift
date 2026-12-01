@@ -224,8 +224,12 @@ public struct PlayerOptions: Codable, Sendable, Equatable {
     /// Kid mode: easier spelling in word games (close-enough guesses count, first letter
     /// shown, word buttons to tap) and two answers instead of four in trivia.
     public var isKid: Bool?
+    /// Age band ("Who's playing?"). Added in build 12; an older TV ignores it and uses `isKid`,
+    /// so new phones send both. Stays on the local network.
+    public var ageBand: AgeBand?
 
-    public init(isKid: Bool? = nil) {
+    public init(isKid: Bool? = nil, ageBand: AgeBand? = nil) {
         self.isKid = isKid
+        self.ageBand = ageBand
     }
 }

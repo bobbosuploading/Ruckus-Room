@@ -1,0 +1,387 @@
+{
+  "id": "kids-2",
+  "title": "Kids 2",
+  "topic": "Kids",
+  "inMix": false,
+  "rating": "kids",
+  "words": [
+    {
+      "word": "pumpkin",
+      "difficulty": 2
+    },
+    {
+      "word": "umbrella",
+      "difficulty": 2
+    },
+    {
+      "word": "ladder",
+      "difficulty": 2
+    },
+    {
+      "word": "sandcastle",
+      "difficulty": 2
+    },
+    {
+      "word": "penguin",
+      "difficulty": 2
+    },
+    {
+      "word": "octopus",
+      "difficulty": 2
+    },
+    {
+      "word": "cupcake",
+      "difficulty": 2
+    },
+    {
+      "word": "pirate",
+      "difficulty": 2
+    },
+    {
+      "word": "unicorn",
+      "difficulty": 2
+    },
+    {
+      "word": "dragon",
+      "difficulty": 2
+    },
+    {
+      "word": "mermaid",
+      "difficulty": 2
+    },
+    {
+      "word": "cactus",
+      "difficulty": 2
+    },
+    {
+      "word": "mushroom",
+      "difficulty": 2
+    },
+    {
+      "word": "igloo",
+      "difficulty": 2
+    },
+    {
+      "word": "tent",
+      "difficulty": 2
+    },
+    {
+      "word": "skateboard",
+      "difficulty": 2,
+      "alternates": [
+        "skate board"
+      ]
+    },
+    {
+      "word": "scooter",
+      "difficulty": 2
+    },
+    {
+      "word": "popcorn",
+      "difficulty": 2
+    },
+    {
+      "word": "sandwich",
+      "difficulty": 2
+    },
+    {
+      "word": "lollipop",
+      "difficulty": 2,
+      "alternates": [
+        "lolly"
+      ]
+    },
+    {
+      "word": "spaceship",
+      "difficulty": 2,
+      "alternates": [
+        "space ship"
+      ]
+    },
+    {
+      "word": "alien",
+      "difficulty": 2
+    },
+    {
+      "word": "monster",
+      "difficulty": 2
+    },
+    {
+      "word": "witch",
+      "difficulty": 2
+    },
+    {
+      "word": "fire truck",
+      "difficulty": 2
+    },
+    {
+      "word": "tractor",
+      "difficulty": 2
+    },
+    {
+      "word": "helicopter",
+      "difficulty": 2
+    },
+    {
+      "word": "crab",
+      "difficulty": 2
+    },
+    {
+      "word": "shark",
+      "difficulty": 2
+    },
+    {
+      "word": "whale",
+      "difficulty": 2
+    },
+    {
+      "word": "butterfly",
+      "difficulty": 2
+    },
+    {
+      "word": "ladybug",
+      "difficulty": 2
+    },
+    {
+      "word": "peacock",
+      "difficulty": 2
+    },
+    {
+      "word": "teddy bear",
+      "difficulty": 2,
+      "alternates": [
+        "teddy"
+      ]
+    },
+    {
+      "word": "swing",
+      "difficulty": 2
+    },
+    {
+      "word": "treasure chest",
+      "difficulty": 2
+    },
+    {
+      "word": "magic wand",
+      "difficulty": 2
+    },
+    {
+      "word": "superhero",
+      "difficulty": 2
+    },
+    {
+      "word": "crayon",
+      "difficulty": 2
+    },
+    {
+      "word": "backpack",
+      "difficulty": 2
+    },
+    {
+      "word": "glasses",
+      "difficulty": 2
+    },
+    {
+      "word": "toothbrush",
+      "difficulty": 2
+    },
+    {
+      "word": "bathtub",
+      "difficulty": 2
+    },
+    {
+      "word": "snail",
+      "difficulty": 2
+    },
+    {
+      "word": "giraffe",
+      "difficulty": 2
+    },
+    {
+      "word": "watermelon",
+      "difficulty": 2
+    },
+    {
+      "word": "volcano",
+      "difficulty": 3
+    },
+    {
+      "word": "lighthouse",
+      "difficulty": 3
+    },
+    {
+      "word": "roller coaster",
+      "difficulty": 3
+    },
+    {
+      "word": "haunted house",
+      "difficulty": 3
+    },
+    {
+      "word": "treasure map",
+      "difficulty": 3
+    },
+    {
+      "word": "astronaut",
+      "difficulty": 3
+    },
+    {
+      "word": "scarecrow",
+      "difficulty": 3
+    },
+    {
+      "word": "waterfall",
+      "difficulty": 3
+    },
+    {
+      "word": "submarine",
+      "difficulty": 3
+    },
+    {
+      "word": "campfire",
+      "difficulty": 3
+    },
+    {
+      "word": "pirate ship",
+      "difficulty": 3
+    },
+    {
+      "word": "tornado",
+      "difficulty": 3
+    },
+    {
+      "word": "telescope",
+      "difficulty": 3
+    },
+    {
+      "word": "hot air balloon",
+      "difficulty": 3
+    },
+    {
+      "word": "snowball fight",
+      "difficulty": 3
+    },
+    {
+      "word": "magician",
+      "difficulty": 3
+    },
+    {
+      "word": "knight",
+      "difficulty": 3
+    },
+    {
+      "word": "time machine",
+      "difficulty": 3
+    },
+    {
+      "word": "fireworks",
+      "difficulty": 3,
+      "alternates": [
+        "firework"
+      ]
+    },
+    {
+      "word": "jungle",
+      "difficulty": 3
+    },
+    {
+      "word": "desert island",
+      "difficulty": 3
+    },
+    {
+      "word": "sleepover",
+      "difficulty": 3
+    },
+    {
+      "word": "water park",
+      "difficulty": 3
+    },
+    {
+      "word": "zip line",
+      "difficulty": 3
+    },
+    {
+      "word": "trampoline",
+      "difficulty": 3
+    },
+    {
+      "word": "bowling",
+      "difficulty": 3
+    },
+    {
+      "word": "hide and seek",
+      "difficulty": 3
+    },
+    {
+      "word": "tug of war",
+      "difficulty": 3
+    },
+    {
+      "word": "solar system",
+      "difficulty": 3
+    },
+    {
+      "word": "rainforest",
+      "difficulty": 3
+    },
+    {
+      "word": "spider web",
+      "difficulty": 3,
+      "alternates": [
+        "spiderweb",
+        "cobweb"
+      ]
+    },
+    {
+      "word": "beehive",
+      "difficulty": 3
+    },
+    {
+      "word": "ice skating",
+      "difficulty": 3
+    },
+    {
+      "word": "parachute",
+      "difficulty": 3
+    },
+    {
+      "word": "compass",
+      "difficulty": 3
+    },
+    {
+      "word": "wizard",
+      "difficulty": 3
+    },
+    {
+      "word": "ninja",
+      "difficulty": 3
+    },
+    {
+      "word": "mummy",
+      "difficulty": 3
+    },
+    {
+      "word": "dragon egg",
+      "difficulty": 3
+    },
+    {
+      "word": "birthday party",
+      "difficulty": 3
+    },
+    {
+      "word": "pillow fight",
+      "difficulty": 3
+    },
+    {
+      "word": "tree house",
+      "difficulty": 3,
+      "alternates": [
+        "treehouse"
+      ]
+    },
+    {
+      "word": "science fair",
+      "difficulty": 3
+    }
+  ]
+}

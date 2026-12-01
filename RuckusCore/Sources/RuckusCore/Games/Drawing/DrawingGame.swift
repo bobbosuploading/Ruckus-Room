@@ -7,9 +7,10 @@ import Observation
 /// right guesses score more, and the drawer scores for each player who gets it. The drawer
 /// rotates through everyone, `rounds` times.
 ///
-/// Kid mode (`Player.isKid`) helps young guessers spell: sounds-like guesses count, the hint
-/// starts with the first letter, and after `kidPicksAfter` seconds a few word buttons appear
-/// under the field (the answer plus decoys) so they can tap instead of type.
+/// Kid mode (`Player.band` under 13) helps young guessers spell: sounds-like guesses count, the
+/// hint starts with the first letter, and after a while (`kidPicksAfter` for ages 7–9, half
+/// that for 4–6, double for 10–12) a few word buttons appear under the field (the answer plus
+/// decoys) so they can tap instead of type. Kids who draw are offered easier words.
 ///
 /// Driven by `tick(now:)` with the host's monotonic time; deadlines are in game time
 /// (`GameClock`), so pausing freezes them.
@@ -35,10 +36,15 @@ public final class DrawingGame: PausableGame {
         public var hintTimes: [Double]
         /// Shown on the intro screen, e.g. "Animals · Easy".
         public var subtitle: String?
-        /// Seconds into the drawing before kids get word buttons to tap.
+        /// Seconds into the drawing before 7–9 year-olds get word buttons to tap (see
+        /// `AgeBand.wordButtonsAfter(base:)` for the other bands).
         public var kidPicksAfter: TimeInterval
         /// How many word buttons kids get (the answer plus decoys).
         public var kidPickCount: Int
+        /// Kids crowd: the pool is kids packs, where difficulty means age (1: 4–6, 2: 7–9,
+        /// 3: 10–12), and each drawer is offered words for their own band. Otherwise kids who
+        /// draw are offered the easiest words in the pool and grown-ups get any.
+        public var wordsByAge: Bool
 
         public init(
             rounds: Int = 1,
@@ -53,7 +59,8 @@ public final class DrawingGame: PausableGame {
             hintTimes: [Double] = [0.5, 0.75],
             subtitle: String? = nil,
             kidPicksAfter: TimeInterval = 12,
-            kidPickCount: Int = 4
+            kidPickCount: Int = 4,
+            wordsByAge: Bool = false
         ) {
             self.rounds = rounds
             self.wordChoices = wordChoices
@@ -68,6 +75,7 @@ public final class DrawingGame: PausableGame {
             self.subtitle = subtitle
             self.kidPicksAfter = kidPicksAfter
             self.kidPickCount = kidPickCount
+            self.wordsByAge = wordsByAge
         }
     }
 
@@ -89,7 +97,8 @@ public final class DrawingGame: PausableGame {
         id: "drawing",
         name: "Draw & Guess",
         tagline: "Take turns drawing a secret word on your phone. Everyone else races to guess it.",
-        minPlayers: 2
+        minPlayers: 2,
+        isKidFriendly: true
     )
 
     /// Pen colors on the drawer's phone.
@@ -129,7 +138,8 @@ public final class DrawingGame: PausableGame {
     @ObservationIgnored private weak var context: (any GameContext)?
     @ObservationIgnored private var clock = GameClock(startingAt: 0)
     private let wordPool: [PreparedWord]
-    @ObservationIgnored private var nextWord = 0
+    /// Keys of words already offered this game, so nobody is offered the same word twice.
+    @ObservationIgnored private var offered: Set<String> = []
     /// Who draws each turn, and in which round.
     @ObservationIgnored private var turnOrder: [(player: PlayerID, round: Int)] = []
     @ObservationIgnored private var drawStartedAt: TimeInterval = 0
@@ -142,7 +152,8 @@ public final class DrawingGame: PausableGame {
     @ObservationIgnored private var kidPicks: [String] = []
     /// Buttons each kid already tried (wrong ones disappear).
     @ObservationIgnored private var kidPicksTried: [PlayerID: Set<String>] = [:]
-    @ObservationIgnored private var kidPicksShown = false
+    /// Kids whose word buttons have appeared this turn.
+    @ObservationIgnored private var kidPicksShownTo: Set<PlayerID> = []
 
     /// `words` should hold at least `wordChoices` per turn; it's reused from the start if it runs out.
     public init(settings: Settings, words: [PreparedWord], context: any GameContext, rng: SeededGenerator = SeededGenerator()) {
@@ -334,21 +345,37 @@ public final class DrawingGame: PausableGame {
         feedback = [:]
         kidPicks = []
         kidPicksTried = [:]
-        kidPicksShown = false
-        choices = takeWords(settings.wordChoices)
+        kidPicksShownTo = []
+        choices = takeWords(settings.wordChoices, for: playerInfo(turnOrder[next].player))
         phase = .choosing
         phaseEndsAt = t + settings.chooseTime
         broadcastLayouts()
     }
 
-    private func takeWords(_ count: Int) -> [PreparedWord] {
+    /// Words for the drawer to pick from: ones not offered yet this game first, then the ones
+    /// nearest the drawer's level (`drawLevel(for:)`), in pool order (the pool is shuffled).
+    private func takeWords(_ count: Int, for drawer: Player?) -> [PreparedWord] {
         guard !wordPool.isEmpty else { return [PreparedWord(key: "none", word: "house")] }
-        var picked: [PreparedWord] = []
-        for _ in 0..<min(max(1, count), wordPool.count) {
-            picked.append(wordPool[nextWord % wordPool.count])
-            nextWord += 1
+        if offered.count >= wordPool.count { offered = [] } // a long game starts the pool over
+        let level = drawer.flatMap { drawLevel(for: $0) }
+        func rank(_ word: PreparedWord) -> Int {
+            (offered.contains(word.key) ? 10 : 0) + (level.map { abs(word.level - $0) } ?? 0)
         }
+        let picked = wordPool.enumerated()
+            .sorted { a, b in
+                let ra = rank(a.element), rb = rank(b.element)
+                return ra != rb ? ra < rb : a.offset < b.offset
+            }
+            .prefix(min(max(1, count), wordPool.count))
+            .map(\.element)
+        offered.formUnion(picked.map(\.key))
         return picked
+    }
+
+    /// The word level a drawer should get, or nil for any.
+    private func drawLevel(for player: Player) -> Int? {
+        if settings.wordsByAge { return player.band.kidsLevel }
+        return player.kid ? 1 : nil
     }
 
     private func choose(_ chosen: PreparedWord, at t: TimeInterval) {
@@ -450,21 +477,24 @@ public final class DrawingGame: PausableGame {
         return ([answer.word] + decoys).shuffled(using: &rng)
     }
 
-    private var kidPicksDue: Bool {
-        phase == .drawing && gameTime - drawStartedAt >= settings.kidPicksAfter && kidPicks.count > 1
+    /// Whether this player's word buttons are showing yet (their band decides when).
+    private func kidPicksDue(for player: Player) -> Bool {
+        guard phase == .drawing, kidPicks.count > 1,
+              let after = player.band.wordButtonsAfter(base: settings.kidPicksAfter) else { return false }
+        return gameTime - drawStartedAt >= after
     }
 
     private func showKidPicksIfDue(at t: TimeInterval) {
-        guard !kidPicksShown, kidPicksDue else { return }
-        kidPicksShown = true
-        for player in guessers where player.kid && !solvedBy.contains(player.id) {
+        for player in guessers where player.kid && !solvedBy.contains(player.id) && !kidPicksShownTo.contains(player.id) {
+            guard kidPicksDue(for: player) else { continue }
+            kidPicksShownTo.insert(player.id)
             context?.showLayout(layout(for: player), to: player.id)
         }
     }
 
-    /// Word buttons for a kid right now (none before `kidPicksAfter`, and none for grown-ups).
+    /// Word buttons for a kid right now (none before their band's time, and none for grown-ups).
     private func kidPickOptions(for player: Player) -> [ControllerLayout.Option]? {
-        guard player.kid, kidPicksDue else { return nil }
+        guard player.kid, kidPicksDue(for: player) else { return nil }
         let tried = kidPicksTried[player.id] ?? []
         let colors: [PlayerColor] = [.blue, .green, .orange, .purple, .pink, .teal]
         let options = kidPicks.enumerated().compactMap { index, pick -> ControllerLayout.Option? in

@@ -4,8 +4,8 @@ import Observation
 /// Echo, decided on the TV: the TV flashes a sequence of colored pads, then everyone repeats
 /// it on their phone at the same time. The sequence grows by one each round. A mistake (or
 /// running out of time) costs a life; with no lives left you're out. Rounds you finish score
-/// 100 points per color. No reading needed, so it suits young kids. Kid mode
-/// (`Player.isKid`) gives extra lives.
+/// 100 points per color. No reading needed, so it suits young kids. Kids get extra lives,
+/// more the younger they are (`Player.band`).
 @MainActor
 @Observable
 public final class EchoGame: PausableGame {
@@ -65,7 +65,8 @@ public final class EchoGame: PausableGame {
         name: "Echo",
         tagline: "Watch the colors flash, then tap them back in order. It gets longer every round!",
         minPlayers: 1,
-        maxPlayers: 12
+        maxPlayers: 12,
+        isKidFriendly: true
     )
 
     public let settings: Settings
@@ -132,7 +133,7 @@ public final class EchoGame: PausableGame {
         entrants = context.players.filter(\.isConnected).map(\.id)
         scores = Dictionary(uniqueKeysWithValues: context.players.map { ($0.id, 0) })
         for player in context.players where entrants.contains(player.id) {
-            lives[player.id] = player.kid ? settings.kidLives : settings.lives
+            lives[player.id] = startingLives(for: player)
         }
         context.setScores(scores)
         sequence = (0..<max(1, settings.startLength - 1)).map { _ in Int.random(in: 0..<Self.pads.count, using: &rng) }
@@ -223,8 +224,18 @@ public final class EchoGame: PausableGame {
         guard let context else { return }
         for player in context.players where player.isConnected && !entrants.contains(player.id) {
             entrants.append(player.id)
-            lives[player.id] = player.kid ? settings.kidLives : settings.lives
+            lives[player.id] = startingLives(for: player)
             scores[player.id] = scores[player.id] ?? 0
+        }
+    }
+
+    /// Grown-ups get `lives`, 7–9 year-olds `kidLives`, 4–6 one more, 10–12 one fewer.
+    private func startingLives(for player: Player) -> Int {
+        switch player.band {
+        case .grownUp: settings.lives
+        case .tenToTwelve: max(settings.lives, settings.kidLives - 1)
+        case .sevenToNine: settings.kidLives
+        case .fourToSix: settings.kidLives + 1
         }
     }
 

@@ -37,6 +37,14 @@ final class FakeContext: GameContext {
         }
     }
 
+    /// Sets an age band the way a build 12+ phone does (band and kid flag together).
+    func setBand(_ name: String, _ band: AgeBand) {
+        if let index = players.firstIndex(where: { $0.id == id(name) }) {
+            players[index].ageBand = band
+            players[index].isKid = band.isKid
+        }
+    }
+
     func setConnected(_ name: String, _ connected: Bool) {
         if let index = players.firstIndex(where: { $0.id == id(name) }) {
             players[index].isConnected = connected

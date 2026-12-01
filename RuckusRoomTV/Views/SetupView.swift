@@ -36,6 +36,11 @@ struct SetupView: View {
                         Text(player.isVIP ? "Leader" : (player.isReady ? "Ready!" : "Not ready"))
                             .font(.ruckus(24, weight: .bold))
                             .foregroundStyle(player.isVIP ? theme.highlight : (player.isReady ? theme.success : theme.inkSecondary))
+                        if player.kid {
+                            Text(player.band.label)
+                                .font(.ruckus(22, weight: .heavy))
+                                .foregroundStyle(theme.accent2)
+                        }
                     }
                     .popIn()
                 }
@@ -47,6 +52,13 @@ struct SetupView: View {
                 }
             }
             .buttonStyle(.themedPill(size: 28))
+
+            if let note = director.ageNote(for: info) {
+                Text(note)
+                    .font(.ruckus(28, weight: .semibold))
+                    .foregroundStyle(theme.accent2)
+                    .multilineTextAlignment(.center)
+            }
 
             Group {
                 if let problem = director.problem(for: info) {

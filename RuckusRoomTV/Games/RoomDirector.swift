@@ -62,6 +62,30 @@ final class RoomDirector {
     /// Set when no word pack could be loaded from the app bundle.
     private(set) var wordsProblem: String?
 
+    /// Who's playing: Family, After Dark or Kids. Picks the games the lobby offers and the
+    /// content packs. Remembered on the TV, except After Dark: a fresh launch never starts
+    /// there, so the morning after doesn't open on grown-up content in front of the kids.
+    var crowd: Crowd = {
+        let saved = Crowd(rawValue: UserDefaults.standard.string(forKey: "crowd") ?? "") ?? .family
+        return saved == .afterDark ? .family : saved
+    }() {
+        didSet {
+            UserDefaults.standard.set(crowd.rawValue, forKey: "crowd")
+            // Topics that this crowd doesn't play fall back to the mix.
+            if let saved = topic, !topics.contains(saved) { topic = nil }
+            if let saved = wordTopic, !wordTopics.contains(saved) { wordTopic = nil }
+            refreshLayouts()
+        }
+    }
+
+    /// Games the lobby offers for the current crowd.
+    var games: [GameInfo] { Self.games.filter { $0.isOffered(for: crowd) } }
+
+    /// After Dark with kids in the room: the TV shows a heads-up.
+    var hasKidsInAfterDark: Bool {
+        crowd == .afterDark && session.players.contains { $0.isConnected && $0.kid }
+    }
+
     /// Trivia topic for the next game; nil mixes every topic. Remembered on the TV.
     var topic: String? = UserDefaults.standard.string(forKey: "triviaTopic") {
         didSet { UserDefaults.standard.set(topic, forKey: "triviaTopic") }
@@ -128,12 +152,10 @@ final class RoomDirector {
         let triviaFolder = Bundle.main.resourceURL?.appendingPathComponent("Content/trivia")
         packs = triviaFolder.map(TriviaPack.loadAll(from:)) ?? []
         if packs.isEmpty { contentProblem = "No trivia questions found in the app." }
-        topics = TriviaPack.topics(in: packs)
 
         let wordsFolder = Bundle.main.resourceURL?.appendingPathComponent("Content/words")
         wordPacks = wordsFolder.map(WordPack.loadAll(from:)) ?? []
         if wordPacks.isEmpty { wordsProblem = "No drawing words found in the app." }
-        wordTopics = WordPack.topics(in: wordPacks)
 
         // Forget a saved topic whose pack is gone (needs every stored property set first).
         if let saved = topic, !topics.contains(saved) { topic = nil }
@@ -149,20 +171,29 @@ final class RoomDirector {
         session.onLeaderChanged = { [weak self] in
             self?.refreshLayouts()
         }
-        // Kid mode changes what a player's phone shows (word buttons, fewer answers).
+        // Kid mode and age bands change what a player's phone shows (word buttons, fewer answers).
         session.onPlayerOptionsChanged = { [weak self] id in
             guard let self, let player = self.session.players.first(where: { $0.id == id }), player.isConnected else { return }
             self.session.showLayout(self.layout(for: player), to: id)
         }
     }
 
-    /// Every trivia topic in the bundled packs.
-    let topics: [String]
-    /// Every drawing word topic in the bundled packs.
-    let wordTopics: [String]
+    /// Every trivia topic in the bundled packs that the crowd plays.
+    var topics: [String] { TriviaPack.topics(in: packs, crowd: crowd) }
+    /// Every drawing word topic in the bundled packs that the crowd plays.
+    var wordTopics: [String] { WordPack.topics(in: wordPacks, crowd: crowd) }
 
-    var topicName: String { topic ?? "Mix of everything" }
-    var wordTopicName: String { wordTopic ?? "Mix of everything" }
+    private var mixName: String { crowd == .kids ? "All kids" : "Mix of everything" }
+    var topicName: String { topic ?? mixName }
+    var wordTopicName: String { wordTopic ?? mixName }
+
+    /// Kids crowd: what the setup screen says instead of a difficulty.
+    static let byAgeName = "Matched to each age"
+
+    /// Whether any connected player is 4–6 (Echo flashes slower for them).
+    private var hasYoungKids: Bool {
+        session.players.contains { $0.isConnected && $0.band == .fourToSix }
+    }
 
     private static func next(after current: String?, in topics: [String]) -> String? {
         let choices: [String?] = [nil] + topics
@@ -190,16 +221,38 @@ final class RoomDirector {
             ]
         }
         if info.id == DrawingGame.info.id {
+            let rounds = SetupChoice(id: "cycleRounds", label: drawRounds == 1 ? "Everyone draws once" : "Everyone draws \(drawRounds) times", color: .orange)
+            // Kids crowd: each drawer gets words for their age, so no difficulty to pick.
+            if crowd == .kids {
+                let topicChoice = SetupChoice(id: "cycleWordTopic", label: "Words: \(wordTopicName)", color: .blue)
+                return (wordTopics.count > 1 ? [topicChoice] : []) + [rounds]
+            }
             return [
                 .init(id: "cycleWordTopic", label: "Words: \(wordTopicName)", color: .blue),
                 .init(id: "cycleWordDifficulty", label: "Difficulty: \(wordDifficulty.name)", color: .purple),
-                .init(id: "cycleRounds", label: drawRounds == 1 ? "Everyone draws once" : "Everyone draws \(drawRounds) times", color: .orange),
+                rounds,
             ]
+        }
+        // Kids crowd: questions take turns between the ages in the room, so no difficulty.
+        if crowd == .kids {
+            return topics.count > 1 ? [.init(id: "cycleTopic", label: "Topic: \(topicName)", color: .blue)] : []
         }
         return [
             .init(id: "cycleTopic", label: "Topic: \(topicName)", color: .blue),
             .init(id: "cycleDifficulty", label: "Difficulty: \(difficulty.name)", color: .purple),
         ]
+    }
+
+    /// How the game fits the ages in the room, for the setup screen (Kids crowd only).
+    func ageNote(for info: GameInfo) -> String? {
+        guard crowd == .kids else { return nil }
+        switch info.id {
+        case TriviaGame.info.id: return "Questions take turns between the ages in the room. Pick your age on your phone."
+        case DrawingGame.info.id: return "Everyone draws words picked for their age. Pick your age on your phone."
+        default:
+            let helpsKids = Self.minigameIDs.contains(info.id) && session.players.contains { $0.isConnected && $0.kid }
+            return helpsKids ? "Younger players get a little head start." : nil
+        }
     }
 
     /// Applies a setup choice (from the remote or the leader's phone).
@@ -364,7 +417,11 @@ final class RoomDirector {
         if Self.minigameIDs.contains(info.id) {
             let game: any PausableGame = switch info.id {
             case TapFrenzyGame.info.id: TapFrenzyGame(context: self)
-            case EchoGame.info.id: EchoGame(context: self)
+            // Slower flashes and more time to tap them back when 4–6 year-olds are playing.
+            case EchoGame.info.id: EchoGame(
+                settings: hasYoungKids ? .init(stepTime: 1.1, inputTimePerStep: 1.6) : .init(),
+                context: self
+            )
             default: HotPotatoGame(context: self)
             }
             session.clearReady()
@@ -374,26 +431,38 @@ final class RoomDirector {
             return
         }
         var rng = SeededGenerator()
-        let topicPacks = packs.filter { $0.isPlayed(for: topic) }
+        let topicPacks = packs.filter { $0.isPlayed(for: topic, crowd: crowd) }
         let allKeys = Set(topicPacks.flatMap { pack in pack.questions.map { "\(pack.id)/\($0.id)" } })
         // Once nearly everything in this topic has been asked, start its rotation over.
         if allKeys.subtracting(recentQuestions).count < Self.questionsPerGame {
             recentQuestions.subtract(allKeys)
         }
-        let questions = PreparedQuestion.pick(
-            from: packs,
-            count: Self.questionsPerGame,
-            topic: topic,
-            difficulty: difficulty,
-            avoiding: recentQuestions,
-            using: &rng
-        )
+        let questions = crowd == .kids
+            // One question per age band in turn, labeled "Ages 4–6" etc. on the TV.
+            ? PreparedQuestion.pickTakingTurns(
+                levels: AgeBand.kidsLevels(for: session.players.filter(\.isConnected)),
+                from: packs,
+                count: Self.questionsPerGame,
+                topic: topic,
+                crowd: .kids,
+                avoiding: recentQuestions,
+                using: &rng
+            )
+            : PreparedQuestion.pick(
+                from: packs,
+                count: Self.questionsPerGame,
+                topic: topic,
+                crowd: crowd,
+                difficulty: difficulty,
+                avoiding: recentQuestions,
+                using: &rng
+            )
         guard !questions.isEmpty else { return }
         recentQuestions.formUnion(questions.map(\.key))
 
         let mode: TriviaGame.Mode = info.id == TriviaGame.buzzInfo.id ? .buzzIn : .everyone
         let game = TriviaGame(
-            settings: .init(mode: mode, questionCount: Self.questionsPerGame, subtitle: "\(topicName) · \(difficulty.name)"),
+            settings: .init(mode: mode, questionCount: Self.questionsPerGame, subtitle: "\(topicName) · \(crowd == .kids ? Self.byAgeName : difficulty.name)"),
             questions: questions,
             context: self
         )
@@ -407,17 +476,21 @@ final class RoomDirector {
         var rng = SeededGenerator()
         let turns = connectedCount * drawRounds
         let needed = turns * 3
-        let topicPacks = wordPacks.filter { $0.isPlayed(for: wordTopic) }
+        let topicPacks = wordPacks.filter { $0.isPlayed(for: wordTopic, crowd: crowd) }
+        let byAge = crowd == .kids
         let allKeys = Set(topicPacks.flatMap { pack in pack.words.map { "\(pack.id)/\($0.word)" } })
         // Once nearly every word in this topic has been offered, start its rotation over.
         if allKeys.subtracting(recentWords).count < needed {
             recentWords.subtract(allKeys)
         }
+        // Kids crowd: a bigger pool of every age's words, so each drawer can be offered
+        // words for their own age band.
         let words = PreparedWord.pick(
             from: wordPacks,
-            count: needed,
+            count: byAge ? needed * 2 : needed,
             topic: wordTopic,
-            difficulty: wordDifficulty,
+            crowd: crowd,
+            difficulty: byAge ? .mixed : wordDifficulty,
             avoiding: recentWords,
             using: &rng
         )
@@ -425,7 +498,11 @@ final class RoomDirector {
         recentWords.formUnion(words.map(\.key))
 
         let game = DrawingGame(
-            settings: .init(rounds: drawRounds, subtitle: "\(wordTopicName) · \(wordDifficulty.name)"),
+            settings: .init(
+                rounds: drawRounds,
+                subtitle: "\(wordTopicName) · \(byAge ? Self.byAgeName : wordDifficulty.name)",
+                wordsByAge: byAge
+            ),
             words: words,
             context: self,
             rng: rng
@@ -516,8 +593,10 @@ final class RoomDirector {
         switch screen {
         case .lobby:
             if isLeader, let buttonID, buttonID.hasPrefix("game-"),
-               let info = Self.games.first(where: { "game-\($0.id)" == buttonID }) {
+               let info = games.first(where: { "game-\($0.id)" == buttonID }) {
                 choose(info)
+            } else if isLeader, buttonID == "cycleCrowd" {
+                crowd = crowd.next
             } else if isLeader, buttonID == "toggleMusic" {
                 musicOn.toggle()
             } else if isLeader, buttonID == "addBot", debugMode {
@@ -582,7 +661,8 @@ final class RoomDirector {
                     showsScoreboard: true
                 )
             }
-            var options = Self.games.map { ControllerLayout.Option(id: "game-\($0.id)", label: $0.name, color: .green) }
+            var options = games.map { ControllerLayout.Option(id: "game-\($0.id)", label: $0.name, color: .green) }
+            options.append(.init(id: "cycleCrowd", label: "Crowd: \(crowd.name)", color: .purple))
             options.append(.init(id: "toggleMusic", label: musicOn ? "Music: on" : "Music: off"))
             if debugMode {
                 options.append(.init(id: "buzz", label: "Test my buzzer", color: player.color))
@@ -590,7 +670,7 @@ final class RoomDirector {
                     options.append(.init(id: "addBot", label: "Add a bot"))
                 }
             }
-            return ControllerLayout(id: "lobby-leader-\(debugMode)-\(musicOn)", content: .buttons(.init(
+            return ControllerLayout(id: "lobby-leader-\(debugMode)-\(musicOn)-\(crowd.rawValue)", content: .buttons(.init(
                 prompt: "You're the leader. Pick a game:",
                 options: options
             )), showsScoreboard: true)

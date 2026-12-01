@@ -1,0 +1,424 @@
+{
+  "id": "after-dark-1",
+  "title": "After Dark",
+  "topic": "After Dark",
+  "rating": "afterDark",
+  "questions": [
+    {
+      "id": "ad1",
+      "prompt": "What does the X stand for in 'XOXO'?",
+      "answers": [
+        "Kisses",
+        "Hugs",
+        "Love",
+        "Goodbye"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 1
+    },
+    {
+      "id": "ad2",
+      "prompt": "Running naked through a public place is called what?",
+      "answers": [
+        "Streaking",
+        "Mooning",
+        "Flashing",
+        "Skinny dipping"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 1
+    },
+    {
+      "id": "ad3",
+      "prompt": "Skinny dipping means swimming how?",
+      "answers": [
+        "Naked",
+        "At night",
+        "In a lake",
+        "With your clothes on"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 1
+    },
+    {
+      "id": "ad4",
+      "prompt": "Someone 'going commando' isn't wearing what?",
+      "answers": [
+        "Underwear",
+        "Shoes",
+        "A shirt",
+        "Deodorant"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 1
+    },
+    {
+      "id": "ad5",
+      "prompt": "'Hair of the dog' is supposed to cure what?",
+      "answers": [
+        "A hangover",
+        "Fleas",
+        "Baldness",
+        "Hiccups"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 1
+    },
+    {
+      "id": "ad6",
+      "prompt": "The 'Kama Sutra' comes from which country?",
+      "answers": [
+        "India",
+        "China",
+        "Egypt",
+        "Greece"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 1
+    },
+    {
+      "id": "ad7",
+      "prompt": "Which body part has the 'funny bone'?",
+      "answers": [
+        "Elbow",
+        "Knee",
+        "Ankle",
+        "Wrist"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 1
+    },
+    {
+      "id": "ad8",
+      "prompt": "Tequila is made from which plant?",
+      "answers": [
+        "Blue agave",
+        "Sugar cane",
+        "Potatoes",
+        "Cactus pear"
+      ],
+      "correct": 0,
+      "category": "Drinks",
+      "difficulty": 1
+    },
+    {
+      "id": "ad9",
+      "prompt": "To be called champagne, sparkling wine must come from which country?",
+      "answers": [
+        "France",
+        "Italy",
+        "Spain",
+        "Germany"
+      ],
+      "correct": 0,
+      "category": "Drinks",
+      "difficulty": 1
+    },
+    {
+      "id": "ad10",
+      "prompt": "What mostly causes morning breath?",
+      "answers": [
+        "Bacteria in your mouth",
+        "Dreaming",
+        "Snoring",
+        "Your pillow"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 1
+    },
+    {
+      "id": "ad11",
+      "prompt": "Which part of the body did Victorian ladies keep covered because showing it was scandalous?",
+      "answers": [
+        "Ankles",
+        "Elbows",
+        "Ears",
+        "Thumbs"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 1
+    },
+    {
+      "id": "ad12",
+      "prompt": "Joining the 'mile high club' means doing the deed where?",
+      "answers": [
+        "On an airplane",
+        "On a mountain",
+        "In a skyscraper",
+        "In a hot air balloon"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 1
+    },
+    {
+      "id": "ad13",
+      "prompt": "At a salon, what does a 'Brazilian' remove?",
+      "answers": [
+        "Pubic hair",
+        "Eyebrow hair",
+        "Nose hair",
+        "Leg hair"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 1
+    },
+    {
+      "id": "ad14",
+      "prompt": "Ancient Romans reportedly used what to whiten their teeth?",
+      "answers": [
+        "Urine",
+        "Milk",
+        "Wine",
+        "Honey"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 2
+    },
+    {
+      "id": "ad15",
+      "prompt": "About how many times a day does the average person pass gas?",
+      "answers": [
+        "About 15",
+        "About 2",
+        "About 50",
+        "About 100"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "ad16",
+      "prompt": "In which city did the bikini make its debut in 1946?",
+      "answers": [
+        "Paris",
+        "Rio de Janeiro",
+        "Los Angeles",
+        "Rome"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 2
+    },
+    {
+      "id": "ad17",
+      "prompt": "The word 'gym' comes from a Greek word meaning what?",
+      "answers": [
+        "Naked",
+        "Strong",
+        "Sweaty",
+        "Muscle"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 2
+    },
+    {
+      "id": "ad18",
+      "prompt": "What was a Roman 'vomitorium' really for?",
+      "answers": [
+        "Letting crowds out of a stadium",
+        "Throwing up between courses",
+        "Storing wine",
+        "Bathing"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 2
+    },
+    {
+      "id": "ad19",
+      "prompt": "Viagra was first tested as a treatment for what?",
+      "answers": [
+        "Chest pain from heart disease",
+        "Baldness",
+        "Jet lag",
+        "Snoring"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 2
+    },
+    {
+      "id": "ad20",
+      "prompt": "Which hormone is nicknamed the 'cuddle hormone'?",
+      "answers": [
+        "Oxytocin",
+        "Adrenaline",
+        "Insulin",
+        "Melatonin"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 2
+    },
+    {
+      "id": "ad21",
+      "prompt": "Which country drinks the most beer per person?",
+      "answers": [
+        "Czech Republic",
+        "Germany",
+        "Ireland",
+        "United States"
+      ],
+      "correct": 0,
+      "category": "Drinks",
+      "difficulty": 2
+    },
+    {
+      "id": "ad22",
+      "prompt": "Where on your body is the thinnest skin?",
+      "answers": [
+        "Eyelids",
+        "Lips",
+        "Earlobes",
+        "Fingertips"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "ad23",
+      "prompt": "Which country gave the world the sauna, where people traditionally sit in the nude?",
+      "answers": [
+        "Finland",
+        "Japan",
+        "Turkey",
+        "Russia"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 2
+    },
+    {
+      "id": "ad24",
+      "prompt": "In 1914, Mary Phelps Jacob got a U.S. patent for an early version of what?",
+      "answers": [
+        "The bra",
+        "The bikini",
+        "The thong",
+        "Pantyhose"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 2
+    },
+    {
+      "id": "ad25",
+      "prompt": "Gymnophobia is the fear of what?",
+      "answers": [
+        "Being naked",
+        "Gyms",
+        "Sweat",
+        "Mirrors"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 3
+    },
+    {
+      "id": "ad26",
+      "prompt": "What is a merkin?",
+      "answers": [
+        "A wig for pubic hair",
+        "A tiny swimsuit",
+        "A Victorian corset",
+        "A drinking horn"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 3
+    },
+    {
+      "id": "ad27",
+      "prompt": "Relative to its body size, which animal has the longest penis?",
+      "answers": [
+        "Barnacle",
+        "Blue whale",
+        "Elephant",
+        "Horse"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 3
+    },
+    {
+      "id": "ad28",
+      "prompt": "Which tiny animal makes sperm about 20 times longer than its own body?",
+      "answers": [
+        "A fruit fly",
+        "A mosquito",
+        "An ant",
+        "A flea"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 3
+    },
+    {
+      "id": "ad29",
+      "prompt": "The Aztec word the avocado is named after also meant what?",
+      "answers": [
+        "Testicle",
+        "Butter",
+        "Green egg",
+        "Heart"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 3
+    },
+    {
+      "id": "ad30",
+      "prompt": "What is borborygmus?",
+      "answers": [
+        "Your stomach rumbling",
+        "A hiccup",
+        "A sneeze",
+        "Snoring"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 3
+    },
+    {
+      "id": "ad31",
+      "prompt": "What is the medical name for a hangover?",
+      "answers": [
+        "Veisalgia",
+        "Cephalgia",
+        "Halitosis",
+        "Vertigo"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 3
+    },
+    {
+      "id": "ad32",
+      "prompt": "What's the name of the groove between your nose and your upper lip?",
+      "answers": [
+        "Philtrum",
+        "Glabella",
+        "Septum",
+        "Frenulum"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 3
+    }
+  ]
+}

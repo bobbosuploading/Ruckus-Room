@@ -3,7 +3,7 @@ import Observation
 
 /// Tap Frenzy, decided on the TV: everyone mashes a big button on their phone for a few
 /// seconds; every tap counts. Several rounds, and the total wins. No reading needed, so it
-/// suits young kids. Kid mode (`Player.isKid`) counts each tap a bit more.
+/// suits young kids. Kids' taps count a bit more, the younger the more (`Player.band`).
 ///
 /// Taps are timed by when the finger hit the phone (offset-corrected), so a tap made just
 /// before the buzzer still counts even if it arrives a moment late.
@@ -50,7 +50,8 @@ public final class TapFrenzyGame: PausableGame {
         name: "Tap Frenzy",
         tagline: "Mash the big button as fast as you can. Most taps wins!",
         minPlayers: 1,
-        maxPlayers: 12
+        maxPlayers: 12,
+        isKidFriendly: true
     )
 
     public let settings: Settings
@@ -152,7 +153,14 @@ public final class TapFrenzyGame: PausableGame {
 
     private func points(for player: Player) -> Int {
         let taps = roundTaps[player.id, default: 0]
-        return player.kid ? Int((Double(taps) * settings.kidMultiplier).rounded()) : taps
+        // 7–9 get `kidMultiplier`; 4–6 a bit more, 10–12 a bit less.
+        let multiplier: Double = switch player.band {
+        case .grownUp: 1
+        case .tenToTwelve: 1 + (settings.kidMultiplier - 1) / 2
+        case .sevenToNine: settings.kidMultiplier
+        case .fourToSix: settings.kidMultiplier + 0.5
+        }
+        return multiplier == 1 ? taps : Int((Double(taps) * multiplier).rounded())
     }
 
     public func setPaused(_ paused: Bool, now: TimeInterval) {

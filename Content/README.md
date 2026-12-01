@@ -7,9 +7,13 @@ Rules:
 - Write everything yourself or use content you have the rights to. No trademarked game
   names, characters, or copied question sets.
 - Keep one pack per file. `id` must be unique across packs of the same type.
-- Content is rated for a Family / After Dark switch (planned in M2b, see `docs/PLAN.md` 1a).
+- Every pack has a `rating` for the TV's crowd switch (`docs/PLAN.md` 3c): `"kids"`,
+  `"family"` (the default when missing) or `"afterDark"`. Family plays family packs (and the
+  Kids topic when picked), After Dark adds the After Dark packs, Kids plays kids packs only.
   After Dark can be spicy, crude, or raunchy, but never about infidelity (cheating, exes, who'd
-  hook up with whom in the room): groups are often married couples.
+  hook up with whom in the room): groups are often married couples. No drinking rules.
+- In kids packs, `difficulty` means age: 1 is 4–6, 2 is 7–9, 3 is 10–12. The Kids crowd
+  matches questions and drawing words to each player's age band, so keep all three stocked.
 - `ci_scripts/ci_pre_xcodebuild.sh` checks that every file here is valid JSON.
 
 ## trivia/*.json

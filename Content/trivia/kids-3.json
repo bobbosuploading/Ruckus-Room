@@ -1,0 +1,945 @@
+{
+  "id": "kids-3",
+  "title": "Kids 3",
+  "topic": "Kids",
+  "inMix": false,
+  "rating": "kids",
+  "questions": [
+    {
+      "id": "m1",
+      "prompt": "What instrument has black and white keys?",
+      "answers": [
+        "Piano",
+        "Guitar",
+        "Drum",
+        "Trumpet"
+      ],
+      "correct": 0,
+      "category": "Music",
+      "difficulty": 1
+    },
+    {
+      "id": "m2",
+      "prompt": "Which part of your body do you think with?",
+      "answers": [
+        "Brain",
+        "Elbow",
+        "Knee",
+        "Toe"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 1
+    },
+    {
+      "id": "m3",
+      "prompt": "What do you hear with?",
+      "answers": [
+        "Ears",
+        "Eyes",
+        "Nose",
+        "Hands"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 1
+    },
+    {
+      "id": "m4",
+      "prompt": "Which animal says 'oink'?",
+      "answers": [
+        "Pig",
+        "Horse",
+        "Sheep",
+        "Owl"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "m5",
+      "prompt": "What color is grass?",
+      "answers": [
+        "Green",
+        "Purple",
+        "Orange",
+        "Pink"
+      ],
+      "correct": 0,
+      "category": "Colors",
+      "difficulty": 1
+    },
+    {
+      "id": "m6",
+      "prompt": "What do you use to cut paper?",
+      "answers": [
+        "Scissors",
+        "A spoon",
+        "A pillow",
+        "A sock"
+      ],
+      "correct": 0,
+      "category": "Everyday",
+      "difficulty": 1
+    },
+    {
+      "id": "m7",
+      "prompt": "Which planet is the biggest in our solar system?",
+      "answers": [
+        "Jupiter",
+        "Mars",
+        "Earth",
+        "Venus"
+      ],
+      "correct": 0,
+      "category": "Space",
+      "difficulty": 2
+    },
+    {
+      "id": "m8",
+      "prompt": "How many continents are there?",
+      "answers": [
+        "Seven",
+        "Five",
+        "Nine",
+        "Three"
+      ],
+      "correct": 0,
+      "category": "Geography",
+      "difficulty": 2
+    },
+    {
+      "id": "m9",
+      "prompt": "What is 6 × 2?",
+      "answers": [
+        "12",
+        "8",
+        "10",
+        "14"
+      ],
+      "correct": 0,
+      "category": "Numbers",
+      "difficulty": 2
+    },
+    {
+      "id": "m10",
+      "prompt": "How many minutes are in an hour?",
+      "answers": [
+        "60",
+        "100",
+        "30",
+        "24"
+      ],
+      "correct": 0,
+      "category": "Numbers",
+      "difficulty": 2
+    },
+    {
+      "id": "m11",
+      "prompt": "What is the biggest ocean on Earth?",
+      "answers": [
+        "Pacific",
+        "Atlantic",
+        "Indian",
+        "Arctic"
+      ],
+      "correct": 0,
+      "category": "Geography",
+      "difficulty": 2
+    },
+    {
+      "id": "m12",
+      "prompt": "Which of these animals is a mammal?",
+      "answers": [
+        "Dolphin",
+        "Shark",
+        "Salmon",
+        "Octopus"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 2
+    },
+    {
+      "id": "m13",
+      "prompt": "Which part of your body pumps blood?",
+      "answers": [
+        "Heart",
+        "Lungs",
+        "Stomach",
+        "Brain"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "m14",
+      "prompt": "Which direction does the sun rise in?",
+      "answers": [
+        "East",
+        "West",
+        "North",
+        "South"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 2
+    },
+    {
+      "id": "m15",
+      "prompt": "How many sides does a hexagon have?",
+      "answers": [
+        "Six",
+        "Five",
+        "Seven",
+        "Eight"
+      ],
+      "correct": 0,
+      "category": "Shapes",
+      "difficulty": 2
+    },
+    {
+      "id": "m16",
+      "prompt": "What is the name of our galaxy?",
+      "answers": [
+        "The Milky Way",
+        "The Rainbow Way",
+        "The Star Road",
+        "The Sky Path"
+      ],
+      "correct": 0,
+      "category": "Space",
+      "difficulty": 2
+    },
+    {
+      "id": "m17",
+      "prompt": "What does a caterpillar make before it turns into a butterfly?",
+      "answers": [
+        "A chrysalis",
+        "A nest",
+        "A web",
+        "A shell"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 2
+    },
+    {
+      "id": "m18",
+      "prompt": "What is the capital city of the United States?",
+      "answers": [
+        "Washington, D.C.",
+        "New York City",
+        "Los Angeles",
+        "Chicago"
+      ],
+      "correct": 0,
+      "category": "Geography",
+      "difficulty": 2
+    },
+    {
+      "id": "m19",
+      "prompt": "How many players does a soccer team have on the field?",
+      "answers": [
+        "11",
+        "9",
+        "5",
+        "15"
+      ],
+      "correct": 0,
+      "category": "Sports",
+      "difficulty": 2
+    },
+    {
+      "id": "m20",
+      "prompt": "What is 15 + 7?",
+      "answers": [
+        "22",
+        "21",
+        "23",
+        "20"
+      ],
+      "correct": 0,
+      "category": "Numbers",
+      "difficulty": 2
+    },
+    {
+      "id": "m21",
+      "prompt": "What is a baby kangaroo called?",
+      "answers": [
+        "A joey",
+        "A cub",
+        "A kit",
+        "A calf"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 2
+    },
+    {
+      "id": "m22",
+      "prompt": "What is the tallest mountain in the world?",
+      "answers": [
+        "Mount Everest",
+        "Mount Fuji",
+        "Mount Rushmore",
+        "Mount Kilimanjaro"
+      ],
+      "correct": 0,
+      "category": "Geography",
+      "difficulty": 2
+    },
+    {
+      "id": "m23",
+      "prompt": "What do you call a group of fish swimming together?",
+      "answers": [
+        "A school",
+        "A herd",
+        "A flock",
+        "A pack"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 2
+    },
+    {
+      "id": "m24",
+      "prompt": "Who built the pyramids at Giza?",
+      "answers": [
+        "Ancient Egyptians",
+        "Ancient Romans",
+        "Vikings",
+        "Pirates"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 2
+    },
+    {
+      "id": "m25",
+      "prompt": "What is a baby goat called?",
+      "answers": [
+        "A kid",
+        "A puppy",
+        "A foal",
+        "A chick"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 2
+    },
+    {
+      "id": "m26",
+      "prompt": "Which of these is NOT a primary color of paint?",
+      "answers": [
+        "Green",
+        "Red",
+        "Yellow",
+        "Blue"
+      ],
+      "correct": 0,
+      "category": "Colors",
+      "difficulty": 2
+    },
+    {
+      "id": "m27",
+      "prompt": "How many years are in a century?",
+      "answers": [
+        "100",
+        "10",
+        "50",
+        "1,000"
+      ],
+      "correct": 0,
+      "category": "Numbers",
+      "difficulty": 2
+    },
+    {
+      "id": "m28",
+      "prompt": "In which country is the Eiffel Tower?",
+      "answers": [
+        "France",
+        "Italy",
+        "Spain",
+        "England"
+      ],
+      "correct": 0,
+      "category": "Geography",
+      "difficulty": 2
+    },
+    {
+      "id": "m29",
+      "prompt": "What does a thermometer measure?",
+      "answers": [
+        "Temperature",
+        "Weight",
+        "Time",
+        "Distance"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 2
+    },
+    {
+      "id": "m30",
+      "prompt": "Which planet has big rings you can see with a telescope?",
+      "answers": [
+        "Saturn",
+        "Mercury",
+        "Mars",
+        "Earth"
+      ],
+      "correct": 0,
+      "category": "Space",
+      "difficulty": 2
+    },
+    {
+      "id": "m31",
+      "prompt": "What force pulls things down to the ground?",
+      "answers": [
+        "Gravity",
+        "Magnetism",
+        "Wind",
+        "Electricity"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 2
+    },
+    {
+      "id": "m32",
+      "prompt": "What do bees collect from flowers to make honey?",
+      "answers": [
+        "Nectar",
+        "Leaves",
+        "Seeds",
+        "Water"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 2
+    },
+    {
+      "id": "m33",
+      "prompt": "What is a baby horse called?",
+      "answers": [
+        "A foal",
+        "A kitten",
+        "A lamb",
+        "A piglet"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 2
+    },
+    {
+      "id": "m34",
+      "prompt": "Which ocean is between North America and Europe?",
+      "answers": [
+        "Atlantic",
+        "Pacific",
+        "Indian",
+        "Arctic"
+      ],
+      "correct": 0,
+      "category": "Geography",
+      "difficulty": 2
+    },
+    {
+      "id": "m35",
+      "prompt": "What is the capital city of England?",
+      "answers": [
+        "London",
+        "Paris",
+        "Dublin",
+        "Rome"
+      ],
+      "correct": 0,
+      "category": "Geography",
+      "difficulty": 2
+    },
+    {
+      "id": "m36",
+      "prompt": "Which of these is a reptile?",
+      "answers": [
+        "Turtle",
+        "Frog",
+        "Whale",
+        "Penguin"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 2
+    },
+    {
+      "id": "m37",
+      "prompt": "What is the biggest land animal?",
+      "answers": [
+        "Elephant",
+        "Giraffe",
+        "Hippo",
+        "Rhino"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 2
+    },
+    {
+      "id": "m38",
+      "prompt": "Which is the hottest planet in our solar system?",
+      "answers": [
+        "Venus",
+        "Mercury",
+        "Mars",
+        "Jupiter"
+      ],
+      "correct": 0,
+      "category": "Space",
+      "difficulty": 3
+    },
+    {
+      "id": "m39",
+      "prompt": "At what temperature does water boil, in degrees Celsius?",
+      "answers": [
+        "100",
+        "50",
+        "212",
+        "0"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 3
+    },
+    {
+      "id": "m40",
+      "prompt": "How many bones are in an adult human body?",
+      "answers": [
+        "206",
+        "106",
+        "306",
+        "56"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 3
+    },
+    {
+      "id": "m41",
+      "prompt": "Which gas do plants take in from the air?",
+      "answers": [
+        "Carbon dioxide",
+        "Oxygen",
+        "Helium",
+        "Nitrogen"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 3
+    },
+    {
+      "id": "m42",
+      "prompt": "What is the biggest hot desert in the world?",
+      "answers": [
+        "Sahara",
+        "Gobi",
+        "Mojave",
+        "Kalahari"
+      ],
+      "correct": 0,
+      "category": "Geography",
+      "difficulty": 3
+    },
+    {
+      "id": "m43",
+      "prompt": "Who wrote the play Romeo and Juliet?",
+      "answers": [
+        "William Shakespeare",
+        "Charles Dickens",
+        "Mark Twain",
+        "Dr. Seuss"
+      ],
+      "correct": 0,
+      "category": "Books",
+      "difficulty": 3
+    },
+    {
+      "id": "m44",
+      "prompt": "What is 9 × 8?",
+      "answers": [
+        "72",
+        "64",
+        "81",
+        "63"
+      ],
+      "correct": 0,
+      "category": "Numbers",
+      "difficulty": 3
+    },
+    {
+      "id": "m45",
+      "prompt": "What is the smallest planet in our solar system?",
+      "answers": [
+        "Mercury",
+        "Mars",
+        "Venus",
+        "Earth"
+      ],
+      "correct": 0,
+      "category": "Space",
+      "difficulty": 3
+    },
+    {
+      "id": "m46",
+      "prompt": "What is H₂O better known as?",
+      "answers": [
+        "Water",
+        "Salt",
+        "Air",
+        "Sugar"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 3
+    },
+    {
+      "id": "m47",
+      "prompt": "What is the imaginary line around the middle of the Earth called?",
+      "answers": [
+        "The equator",
+        "The horizon",
+        "The meridian",
+        "The orbit"
+      ],
+      "correct": 0,
+      "category": "Geography",
+      "difficulty": 3
+    },
+    {
+      "id": "m48",
+      "prompt": "Which planet is closest to the Sun?",
+      "answers": [
+        "Mercury",
+        "Venus",
+        "Earth",
+        "Neptune"
+      ],
+      "correct": 0,
+      "category": "Space",
+      "difficulty": 3
+    },
+    {
+      "id": "m49",
+      "prompt": "What is the longest bone in your body?",
+      "answers": [
+        "Thigh bone (femur)",
+        "Arm bone",
+        "Rib",
+        "Backbone"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 3
+    },
+    {
+      "id": "m50",
+      "prompt": "Which famous ship sank in 1912 after hitting an iceberg?",
+      "answers": [
+        "Titanic",
+        "Mayflower",
+        "Santa Maria",
+        "Endeavour"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 3
+    },
+    {
+      "id": "m51",
+      "prompt": "What is the hardest natural material on Earth?",
+      "answers": [
+        "Diamond",
+        "Gold",
+        "Iron",
+        "Granite"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 3
+    },
+    {
+      "id": "m52",
+      "prompt": "How many strings does a standard guitar have?",
+      "answers": [
+        "Six",
+        "Four",
+        "Eight",
+        "Twelve"
+      ],
+      "correct": 0,
+      "category": "Music",
+      "difficulty": 3
+    },
+    {
+      "id": "m53",
+      "prompt": "What is 100 ÷ 4?",
+      "answers": [
+        "25",
+        "20",
+        "40",
+        "50"
+      ],
+      "correct": 0,
+      "category": "Numbers",
+      "difficulty": 3
+    },
+    {
+      "id": "m54",
+      "prompt": "On which continent is Kenya?",
+      "answers": [
+        "Africa",
+        "Asia",
+        "South America",
+        "Europe"
+      ],
+      "correct": 0,
+      "category": "Geography",
+      "difficulty": 3
+    },
+    {
+      "id": "m55",
+      "prompt": "Which river is the longest in South America?",
+      "answers": [
+        "Amazon",
+        "Nile",
+        "Mississippi",
+        "Thames"
+      ],
+      "correct": 0,
+      "category": "Geography",
+      "difficulty": 3
+    },
+    {
+      "id": "m56",
+      "prompt": "Who was the first person to walk on the Moon?",
+      "answers": [
+        "Neil Armstrong",
+        "Buzz Lightyear",
+        "Yuri Gagarin",
+        "Sally Ride"
+      ],
+      "correct": 0,
+      "category": "Space",
+      "difficulty": 3
+    },
+    {
+      "id": "m57",
+      "prompt": "What do you call a scientist who studies dinosaur fossils?",
+      "answers": [
+        "Paleontologist",
+        "Astronomer",
+        "Botanist",
+        "Geologist"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 3
+    },
+    {
+      "id": "m58",
+      "prompt": "What do you call a word that means the opposite of another word?",
+      "answers": [
+        "Antonym",
+        "Synonym",
+        "Verb",
+        "Rhyme"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 3
+    },
+    {
+      "id": "m59",
+      "prompt": "How many hearts does an octopus have?",
+      "answers": [
+        "Three",
+        "One",
+        "Two",
+        "Eight"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 3
+    },
+    {
+      "id": "m60",
+      "prompt": "What is the main language spoken in Brazil?",
+      "answers": [
+        "Portuguese",
+        "Spanish",
+        "Brazilian",
+        "French"
+      ],
+      "correct": 0,
+      "category": "Geography",
+      "difficulty": 3
+    },
+    {
+      "id": "m61",
+      "prompt": "Which planet has a giant storm called the Great Red Spot?",
+      "answers": [
+        "Jupiter",
+        "Mars",
+        "Saturn",
+        "Neptune"
+      ],
+      "correct": 0,
+      "category": "Space",
+      "difficulty": 3
+    },
+    {
+      "id": "m62",
+      "prompt": "At what temperature does water freeze, in degrees Fahrenheit?",
+      "answers": [
+        "32",
+        "0",
+        "100",
+        "50"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 3
+    },
+    {
+      "id": "m63",
+      "prompt": "How many days are in a leap year?",
+      "answers": [
+        "366",
+        "365",
+        "364",
+        "360"
+      ],
+      "correct": 0,
+      "category": "Numbers",
+      "difficulty": 3
+    },
+    {
+      "id": "m64",
+      "prompt": "Spiders aren't insects. What group of animals are they?",
+      "answers": [
+        "Arachnids",
+        "Reptiles",
+        "Amphibians",
+        "Mammals"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 3
+    },
+    {
+      "id": "m65",
+      "prompt": "Which part of a plant makes food using sunlight?",
+      "answers": [
+        "The leaves",
+        "The roots",
+        "The flowers",
+        "The seeds"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 3
+    },
+    {
+      "id": "m66",
+      "prompt": "What is the largest country in the world by area?",
+      "answers": [
+        "Russia",
+        "Canada",
+        "China",
+        "Brazil"
+      ],
+      "correct": 0,
+      "category": "Geography",
+      "difficulty": 3
+    },
+    {
+      "id": "m67",
+      "prompt": "How many sides does a pentagon have?",
+      "answers": [
+        "Five",
+        "Six",
+        "Four",
+        "Eight"
+      ],
+      "correct": 0,
+      "category": "Shapes",
+      "difficulty": 3
+    },
+    {
+      "id": "m68",
+      "prompt": "Which metal is liquid at room temperature?",
+      "answers": [
+        "Mercury",
+        "Iron",
+        "Silver",
+        "Copper"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 3
+    },
+    {
+      "id": "m69",
+      "prompt": "Which organ helps you breathe?",
+      "answers": [
+        "Lungs",
+        "Liver",
+        "Kidneys",
+        "Heart"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "m70",
+      "prompt": "What is the largest mammal that has ever lived?",
+      "answers": [
+        "Blue whale",
+        "African elephant",
+        "Woolly mammoth",
+        "Giraffe"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 3
+    },
+    {
+      "id": "m71",
+      "prompt": "How many players are on a basketball team on the court?",
+      "answers": [
+        "Five",
+        "Six",
+        "Eleven",
+        "Seven"
+      ],
+      "correct": 0,
+      "category": "Sports",
+      "difficulty": 3
+    },
+    {
+      "id": "m72",
+      "prompt": "Which explorer's ships first sailed all the way around the world?",
+      "answers": [
+        "Ferdinand Magellan's",
+        "Christopher Columbus's",
+        "Marco Polo's",
+        "Neil Armstrong's"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 3
+    }
+  ]
+}

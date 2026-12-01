@@ -246,6 +246,45 @@ at a hidden 8–22 s; survivors score, kids a bit more). Hot Potato uses a PASS 
 the planned flick so it works in the browser too. Their TV screens live at the end of
 `RoomView.swift` so no project regeneration was needed.
 
+## 3c. Crowd switch and age bands (added Dec 1, 2026, for build 12)
+
+**Crowd** (`Crowd`, TV only): **Family**, **After Dark** or **Kids**, switched with the
+"Crowd" button under the lobby's games or the leader's phone ("Crowd: Family"). The lobby shows
+it under the status line. Remembered on the TV, except After Dark: a fresh launch never opens
+on After Dark.
+- Packs carry `rating` (`kids`, `family` default, `afterDark`). Family plays family packs plus
+  the Kids topic when picked; After Dark adds the After Dark packs (in the mix and as a topic);
+  Kids plays kids packs only. `TriviaPack/WordPack.isPlayed(for:crowd:)`.
+- Kids shows only games with `GameInfo.isKidFriendly` (all of today's except Buzzer Trivia,
+  which is a reading race). New games are left out of Kids until they opt in.
+- First After Dark packs: `trivia/after-dark-1.json` (32 questions) and
+  `words/after-dark-1.json` (67 words). Cheeky, never about infidelity.
+- After Dark with a kid's age picked on a phone: the lobby shows a heads-up.
+
+**Age bands** (`AgeBand`, replaces the Kid mode switch): each phone picks "Who's playing?":
+Grown-up, 10–12, 7–9 or 4–6 (join screen; mid-game in the app's "…" menu or the browser's age
+chip). Sent in `PlayerOptions.ageBand` alongside `isKid` (older TVs keep working); stored as
+`Player.ageBand`, with `Player.band` falling back to 7–9 for an old phone's kid mode. Privacy:
+a band, never a birthday; phone → TV on the local network only, never stored on the TV or sent
+anywhere else. Don't list the app in the App Store Kids category (parental gates, extra review).
+
+| | 4–6 | 7–9 (old kid mode) | 10–12 | Grown-up |
+|---|---|---|---|---|
+| Trivia answers on the phone | 2 | 2 | 3 | all |
+| Drawing word buttons after | 6 s | 12 s | 24 s | never |
+| Drawing: forgiving spelling, first letter | yes | yes | yes | no |
+| Echo lives | 4 | 3 | 2 | 1 |
+| Tap Frenzy tap value | 2× | 1.5× | 1.25× | 1× |
+
+Kids who draw are offered the easiest words in the pool. Echo flashes slower when a 4–6 year-old
+is playing.
+
+**Kids crowd tailoring:** in kids packs, difficulty means age (1: 4–6, 2: 7–9, 3: 10–12).
+Trivia questions take turns between the bands in the room (`PreparedQuestion.pickTakingTurns`)
+and the TV labels each one ("Ages 4–6 · Animals"); drawing gives each drawer words for their own
+band (`DrawingGame.Settings.wordsByAge`). The setup screen drops the difficulty switch. Kids
+content: 152 questions (59 / 55 / 38 by band) and 151 words (62 / 46 / 43).
+
 ## 4. Milestones
 
 Each milestone ends with the spec's rule: tested on real devices with at least 2 phones.
@@ -292,7 +331,7 @@ Exit: 3+ people play a full Trivia round on real devices; a phone locked mid-que
 Exit: drawing appears on TV with no visible lag on peer-to-peer.
 
 ### M2b: Party games, wave 1 (next)
-- [ ] Content rating switch: `rating` field on every pack (`family` default, `afterDark`), a Family / After Dark picker on the TV setup screen and the leader's phone, and existing trivia/word packs tagged `family`. Recently used prompts are avoided across launches, like trivia.
+- [x] Content rating switch: done as the Family / After Dark / Kids crowd switch in the lobby (section 3c). Prompt packs for the new games need `rating` too.
 - [ ] Prompt packs in `Content/prompts/` (Face Off and Who's Most Likely) and `Content/samebrain/`, each with family and After Dark packs. After Dark may be spicy or crude but never about infidelity (see section 1a).
 - [ ] `vote` layout (pick one of N options or players, optional "can't vote for yourself"); reused by M5.
 - [ ] **Face Off**: pair players, both answer on phones (`textInput`), TV shows the two answers anonymously, everyone else votes, reveal authors and score by share of votes. Odd player counts: one player answers twice or a bot fills in.

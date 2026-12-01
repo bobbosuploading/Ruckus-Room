@@ -1,0 +1,322 @@
+{
+  "id": "after-dark-1",
+  "title": "After Dark",
+  "topic": "After Dark",
+  "rating": "afterDark",
+  "words": [
+    {
+      "word": "hangover",
+      "difficulty": 1
+    },
+    {
+      "word": "beer belly",
+      "difficulty": 1
+    },
+    {
+      "word": "wedgie",
+      "difficulty": 1
+    },
+    {
+      "word": "bikini",
+      "difficulty": 1
+    },
+    {
+      "word": "speedo",
+      "difficulty": 1
+    },
+    {
+      "word": "thong",
+      "difficulty": 1
+    },
+    {
+      "word": "bra",
+      "difficulty": 1,
+      "alternates": [
+        "bras"
+      ]
+    },
+    {
+      "word": "fart",
+      "difficulty": 1,
+      "alternates": [
+        "farting"
+      ]
+    },
+    {
+      "word": "burp",
+      "difficulty": 1,
+      "alternates": [
+        "belch"
+      ]
+    },
+    {
+      "word": "toilet paper",
+      "difficulty": 1
+    },
+    {
+      "word": "butt",
+      "difficulty": 1,
+      "alternates": [
+        "bum",
+        "booty",
+        "rear"
+      ]
+    },
+    {
+      "word": "belly button",
+      "difficulty": 1,
+      "alternates": [
+        "navel",
+        "bellybutton"
+      ]
+    },
+    {
+      "word": "mustache",
+      "difficulty": 1,
+      "alternates": [
+        "moustache"
+      ]
+    },
+    {
+      "word": "unibrow",
+      "difficulty": 1
+    },
+    {
+      "word": "mullet",
+      "difficulty": 1
+    },
+    {
+      "word": "hot tub",
+      "difficulty": 1
+    },
+    {
+      "word": "handcuffs",
+      "difficulty": 1,
+      "alternates": [
+        "handcuff"
+      ]
+    },
+    {
+      "word": "whipped cream",
+      "difficulty": 1
+    },
+    {
+      "word": "eggplant",
+      "difficulty": 1
+    },
+    {
+      "word": "peach",
+      "difficulty": 1
+    },
+    {
+      "word": "bubble bath",
+      "difficulty": 1
+    },
+    {
+      "word": "sunburn",
+      "difficulty": 1
+    },
+    {
+      "word": "snoring",
+      "difficulty": 1
+    },
+    {
+      "word": "armpit hair",
+      "difficulty": 1
+    },
+    {
+      "word": "nudist",
+      "difficulty": 1,
+      "alternates": [
+        "naked person"
+      ]
+    },
+    {
+      "word": "mooning",
+      "difficulty": 1
+    },
+    {
+      "word": "hickey",
+      "difficulty": 1,
+      "alternates": [
+        "hickie",
+        "love bite"
+      ]
+    },
+    {
+      "word": "lingerie",
+      "difficulty": 1
+    },
+    {
+      "word": "condom",
+      "difficulty": 1
+    },
+    {
+      "word": "belly flop",
+      "difficulty": 1
+    },
+    {
+      "word": "skinny dipping",
+      "difficulty": 2
+    },
+    {
+      "word": "streaker",
+      "difficulty": 2
+    },
+    {
+      "word": "love handles",
+      "difficulty": 2
+    },
+    {
+      "word": "food baby",
+      "difficulty": 2
+    },
+    {
+      "word": "pole dancer",
+      "difficulty": 2
+    },
+    {
+      "word": "massage",
+      "difficulty": 2
+    },
+    {
+      "word": "tan lines",
+      "difficulty": 2
+    },
+    {
+      "word": "pregnancy test",
+      "difficulty": 2
+    },
+    {
+      "word": "bachelor party",
+      "difficulty": 2
+    },
+    {
+      "word": "honeymoon",
+      "difficulty": 2
+    },
+    {
+      "word": "dad bod",
+      "difficulty": 2
+    },
+    {
+      "word": "muffin top",
+      "difficulty": 2
+    },
+    {
+      "word": "morning breath",
+      "difficulty": 2
+    },
+    {
+      "word": "nose picking",
+      "difficulty": 2
+    },
+    {
+      "word": "back hair",
+      "difficulty": 2
+    },
+    {
+      "word": "butt crack",
+      "difficulty": 2
+    },
+    {
+      "word": "lap dance",
+      "difficulty": 2
+    },
+    {
+      "word": "spanking",
+      "difficulty": 2
+    },
+    {
+      "word": "toga party",
+      "difficulty": 2
+    },
+    {
+      "word": "karaoke",
+      "difficulty": 2
+    },
+    {
+      "word": "sumo wrestler",
+      "difficulty": 2
+    },
+    {
+      "word": "stripper",
+      "difficulty": 2,
+      "alternates": [
+        "exotic dancer"
+      ]
+    },
+    {
+      "word": "bikini wax",
+      "difficulty": 2,
+      "alternates": [
+        "brazilian"
+      ]
+    },
+    {
+      "word": "nip slip",
+      "difficulty": 2
+    },
+    {
+      "word": "wardrobe malfunction",
+      "difficulty": 3
+    },
+    {
+      "word": "midlife crisis",
+      "difficulty": 3
+    },
+    {
+      "word": "beer goggles",
+      "difficulty": 3
+    },
+    {
+      "word": "sleep talking",
+      "difficulty": 3
+    },
+    {
+      "word": "boob job",
+      "difficulty": 3,
+      "alternates": [
+        "breast implants"
+      ]
+    },
+    {
+      "word": "plumber's crack",
+      "difficulty": 3,
+      "alternates": [
+        "plumbers crack"
+      ]
+    },
+    {
+      "word": "mile high club",
+      "difficulty": 3,
+      "alternates": [
+        "mile-high club"
+      ]
+    },
+    {
+      "word": "bad tattoo",
+      "difficulty": 3
+    },
+    {
+      "word": "chest hair",
+      "difficulty": 3
+    },
+    {
+      "word": "sex toy",
+      "difficulty": 3
+    },
+    {
+      "word": "clothing optional",
+      "difficulty": 3
+    },
+    {
+      "word": "designated driver",
+      "difficulty": 3
+    },
+    {
+      "word": "shotgun wedding",
+      "difficulty": 3
+    }
+  ]
+}

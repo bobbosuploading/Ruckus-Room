@@ -6,8 +6,8 @@ import UIKit
 struct GameView: View {
     let session: ControllerSession
     let onLeave: () -> Void
-    /// Same setting as the join sheet's toggle; changing it here tells the TV at once.
-    @AppStorage("kidMode") private var kidMode = false
+    /// Same setting as the join sheet's "Who's playing?"; changing it here tells the TV at once.
+    @AppStorage("ageBand") private var ageBand: AgeBand = .grownUp
 
     var body: some View {
         VStack(spacing: 12) {
@@ -59,14 +59,18 @@ struct GameView: View {
                     }
                 }
             }
-            // In the "…" menu: kid mode can be switched mid-game (e.g. passing the phone to a kid).
+            // In the "…" menu: the age band can change mid-game (e.g. passing the phone to a kid).
             ToolbarItem(placement: .secondaryAction) {
-                Toggle(isOn: $kidMode) {
-                    Label("Kid mode (easier spelling)", systemImage: "figure.child")
+                Picker(selection: $ageBand) {
+                    ForEach(AgeBand.allCases, id: \.self) { band in
+                        Text(band.pickerName).tag(band)
+                    }
+                } label: {
+                    Label("Who's playing?", systemImage: "figure.child")
                 }
             }
         }
-        .onChange(of: kidMode) { _, isKid in session.setKid(isKid) }
+        .onChange(of: ageBand) { _, band in session.setAgeBand(band) }
         // Keep the screen awake while in a game.
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true

@@ -14,7 +14,7 @@ app. No internet needed; everything runs on the local Wi-Fi.
 - The page (`RuckusCore/Sources/RuckusCore/Web/controller.html`) renders every
   `ControllerLayout` kind generically in the Neon Party look: buttons, big buzzer, text
   guesses, drawing pad, vote, secret card, tilt (where the browser allows motion), scoreboard,
-  leader hand-off, Kid mode (join screen toggle and a "Kid" chip; sends `playerOptions`),
+  leader hand-off, age band ("Who's playing?" on the join screen and an age chip that steps through the bands; sends `playerOptions` with `ageBand` and `isKid`),
   kid word buttons under text guesses (`TextInput.choices`), Leave. Choices can sit in a grid (`Buttons.columns`), as Echo pads (`style: "pads"`), with letter or piece badges (`Option.badge`), and the big button can be a die (`BigButton.shape`), so phones match the TV. A big button with `pressID` is hold-to-act (Pachisi: hold the die, let go to roll); shake-to-roll (`shakeToTap`) is iPhone-app only.
 - **Timing stays fair.** The page answers the TV's 10×/s pings with its own clock
   (`performance.timeOrigin + performance.now()`), and stamps taps with the touch event's own

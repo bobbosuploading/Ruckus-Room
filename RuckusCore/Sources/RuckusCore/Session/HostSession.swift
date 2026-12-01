@@ -44,7 +44,7 @@ public final class HostSession {
     /// The lobby or the running game sets this so late and returning players catch up.
     /// Called after the leader changes hands, so the TV can refresh the leader's controls.
     @ObservationIgnored public var onLeaderChanged: (@MainActor () -> Void)?
-    /// Called after a player's options (kid mode) change, so the TV can refresh their screen.
+    /// Called after a player's options (kid mode, age band) change, so the TV can refresh their screen.
     @ObservationIgnored public var onPlayerOptionsChanged: (@MainActor (PlayerID) -> Void)?
     @ObservationIgnored public var layoutForJoiningPlayer: (@MainActor (Player) -> ControllerLayout)?
 
@@ -206,8 +206,15 @@ public final class HostSession {
     /// Applies a phone's own options. Unset fields leave the current value alone.
     public func setOptions(_ options: PlayerOptions, for player: PlayerID) {
         guard let index = players.firstIndex(where: { $0.id == player }) else { return }
-        guard let isKid = options.isKid, players[index].kid != isKid else { return }
-        players[index].isKid = isKid
+        var player = players[index]
+        if let isKid = options.isKid { player.isKid = isKid }
+        // The band wins when both are sent (a build 12+ phone sends both).
+        if let band = options.ageBand {
+            player.ageBand = band
+            player.isKid = band.isKid
+        }
+        guard player != players[index] else { return }
+        players[index] = player
         broadcastLobby()
         onPlayerOptionsChanged?(player)
     }

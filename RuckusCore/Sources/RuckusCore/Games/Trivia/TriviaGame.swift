@@ -9,7 +9,7 @@ import Observation
 ///   not arrival or sound), then that player picks the answer. Wrong answers cost points and
 ///   lock the player out of that question; the others can buzz again.
 ///
-/// Kid mode (`Player.isKid`): kids see two answers instead of four, and a wrong buzz-in
+/// Kid mode (`Player.band`): kids see two or three answers instead of four, and a wrong buzz-in
 /// answer costs them nothing.
 ///
 /// Driven by `tick(now:)` with the host's monotonic time; all deadlines are in game time
@@ -77,7 +77,8 @@ public final class TriviaGame: PartyGame {
     public static let info = GameInfo(
         id: "trivia",
         name: "Trivia",
-        tagline: "Everyone answers on their phone. Faster right answers score more."
+        tagline: "Everyone answers on their phone. Faster right answers score more.",
+        isKidFriendly: true
     )
     public static let buzzInfo = GameInfo(
         id: "trivia-buzz",
@@ -492,14 +493,16 @@ public final class TriviaGame: PartyGame {
         return index
     }
 
-    /// Kids (`Player.isKid`) get two answers: the right one and one wrong one, which varies
-    /// from question to question. Ids keep the original indexes, so judging is unchanged.
+    /// Kids get fewer answers (`AgeBand.triviaAnswerCount`: two up to age 9, three for 10–12):
+    /// the right one plus wrong ones that vary from question to question. Ids keep the
+    /// original indexes, so judging is unchanged.
     private func answerOptions(_ question: PreparedQuestion, for player: Player) -> [ControllerLayout.Option] {
         let all = answerOptions(question)
-        guard player.kid, all.count > 2 else { return all }
+        guard let count = player.band.triviaAnswerCount, all.count > count, count >= 2 else { return all }
         let wrong = all.indices.filter { $0 != question.correctIndex }
-        let keep = wrong[(questionIndex + player.id.rawValue.count) % wrong.count]
-        return all.indices.filter { $0 == question.correctIndex || $0 == keep }.map { all[$0] }
+        let first = (questionIndex + player.id.rawValue.count) % wrong.count
+        let keep = Set((0..<(count - 1)).map { wrong[(first + $0) % wrong.count] })
+        return all.indices.filter { $0 == question.correctIndex || keep.contains($0) }.map { all[$0] }
     }
 
     /// "A", "B", "C"… as on the TV's answer tiles.
