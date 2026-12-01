@@ -2,7 +2,7 @@ import Foundation
 
 /// A pretend player that runs inside the TV, for trying 6–8 player games alone.
 /// It joins over a `LoopbackHub` and taps randomly on whatever layout it's shown:
-/// answers and ready buttons, and sometimes a Buzz! button. In the drawing game it picks a
+/// answers and ready buttons, Pachisi's Roll! and pieces, and sometimes a Buzz! button. In the drawing game it picks a
 /// word and scribbles, or types (mostly wrong) guesses. It never presses leader controls.
 @MainActor
 public final class BotPlayer {
@@ -36,8 +36,11 @@ public final class BotPlayer {
     public static func choice(for layout: ControllerLayout, using rng: inout SeededGenerator) -> InputValue? {
         switch layout.content {
         case .buttons(let buttons):
-            let answers = buttons.options.filter { $0.id.hasPrefix("answer-") || $0.id.hasPrefix("word-") || $0.id == "ready" }
+            let answers = buttons.options.filter { $0.id.hasPrefix("answer-") || $0.id.hasPrefix("word-") || $0.id.hasPrefix("piece-") || $0.id == "ready" }
             return answers.randomElement(using: &rng).map { .button(id: $0.id) }
+        case .bigButton where layout.id.hasPrefix("pachisi-"):
+            // Pachisi's Roll! button: always roll.
+            return .tap
         case .bigButton:
             // Buzz in about half the time, so humans get a chance.
             return Bool.random(using: &rng) ? .tap : nil

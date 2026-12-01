@@ -25,7 +25,7 @@ final class RoomDirector {
         let color: PlayerColor
     }
 
-    static let games = [TriviaGame.info, TriviaGame.buzzInfo, DrawingGame.info, TapFrenzyGame.info, EchoGame.info, HotPotatoGame.info]
+    static let games = [TriviaGame.info, TriviaGame.buzzInfo, DrawingGame.info, TapFrenzyGame.info, EchoGame.info, HotPotatoGame.info, PachisiGame.info]
     /// Quick games with no setup choices and no content to load.
     static let minigameIDs: Set<String> = [TapFrenzyGame.info.id, EchoGame.info.id, HotPotatoGame.info.id]
     static let questionsPerGame = 10
@@ -79,6 +79,19 @@ final class RoomDirector {
     /// Times each player draws in a game: 1–3.
     var drawRounds = max(1, min(3, UserDefaults.standard.integer(forKey: "drawRounds"))) {
         didSet { UserDefaults.standard.set(drawRounds, forKey: "drawRounds") }
+    }
+
+    /// Pachisi settings, remembered on the TV. Pieces each side races home: 1–4.
+    var pachisiPieces = UserDefaults.standard.object(forKey: "pachisiPieces") as? Int ?? 2 {
+        didSet { UserDefaults.standard.set(pachisiPieces, forKey: "pachisiPieces") }
+    }
+    /// 0 is automatic (everyone alone up to 4 players, then 4 teams); 2–4 forces that many teams.
+    var pachisiTeams = UserDefaults.standard.integer(forKey: "pachisiTeams") {
+        didSet { UserDefaults.standard.set(pachisiTeams, forKey: "pachisiTeams") }
+    }
+    /// Rolls that bring a piece out: "1 or 6" (default), "6" (classic), or any roll (quickest).
+    var pachisiStart = UserDefaults.standard.string(forKey: "pachisiStart") ?? "1or6" {
+        didSet { UserDefaults.standard.set(pachisiStart, forKey: "pachisiStart") }
     }
 
     let session: HostSession
@@ -159,6 +172,16 @@ final class RoomDirector {
     /// The settings a game offers before it starts, as buttons for the TV and the leader's phone.
     func setupChoices(for info: GameInfo) -> [SetupChoice] {
         if Self.minigameIDs.contains(info.id) { return [] }
+        if info.id == PachisiGame.info.id {
+            let teams = pachisiTeams == 0
+                ? (connectedCount <= 4 ? "Teams: off" : "Teams: 4 (auto)")
+                : "Teams: \(pachisiTeams)"
+            return [
+                .init(id: "cyclePieces", label: pachisiPieces == 1 ? "1 piece each" : "\(pachisiPieces) pieces each", color: .blue),
+                .init(id: "cycleTeams", label: teams, color: .purple),
+                .init(id: "cycleStart", label: pachisiStartName, color: .orange),
+            ]
+        }
         if info.id == DrawingGame.info.id {
             return [
                 .init(id: "cycleWordTopic", label: "Words: \(wordTopicName)", color: .blue),
@@ -180,9 +203,28 @@ final class RoomDirector {
         case "cycleWordTopic": wordTopic = Self.next(after: wordTopic, in: wordTopics)
         case "cycleWordDifficulty": wordDifficulty = Self.next(after: wordDifficulty)
         case "cycleRounds": drawRounds = drawRounds % 3 + 1
+        case "cyclePieces": pachisiPieces = pachisiPieces % 4 + 1
+        case "cycleTeams": pachisiTeams = [0: 2, 2: 3, 3: 4][pachisiTeams] ?? 0
+        case "cycleStart": pachisiStart = ["1or6": "6", "6": "any"][pachisiStart] ?? "1or6"
         default: return
         }
         refreshLeaderLayout()
+    }
+
+    var pachisiStartName: String {
+        switch pachisiStart {
+        case "6": "Come out on a 6"
+        case "any": "Come out on any roll"
+        default: "Come out on 1 or 6"
+        }
+    }
+
+    private var pachisiEnterRolls: Set<Int> {
+        switch pachisiStart {
+        case "6": [6]
+        case "any": Set(1...6)
+        default: [1, 6]
+        }
     }
 
     var leader: Player? { session.players.first(where: \.isVIP) }
@@ -195,7 +237,11 @@ final class RoomDirector {
     /// Why a game can't be played at all (its content is missing), if so.
     func problem(for info: GameInfo) -> String? {
         if Self.minigameIDs.contains(info.id) { return nil }
-        return info.id == DrawingGame.info.id ? wordsProblem : contentProblem
+        switch info.id {
+        case DrawingGame.info.id: return wordsProblem
+        case PachisiGame.info.id: return nil
+        default: return contentProblem
+        }
     }
 
     func canStart(_ info: GameInfo) -> Bool {
@@ -278,6 +324,10 @@ final class RoomDirector {
             startDrawing(info)
             return
         }
+        if info.id == PachisiGame.info.id {
+            startPachisi(info)
+            return
+        }
         if Self.minigameIDs.contains(info.id) {
             let game: any PausableGame = switch info.id {
             case TapFrenzyGame.info.id: TapFrenzyGame(context: self)
@@ -346,6 +396,23 @@ final class RoomDirector {
             words: words,
             context: self,
             rng: rng
+        )
+        session.clearReady()
+        screen = .playing(info, game)
+        game.start(now: MonotonicClock.now())
+        startTicking(game)
+    }
+
+    private func startPachisi(_ info: GameInfo) {
+        let pieces = pachisiPieces == 1 ? "1 piece each" : "\(pachisiPieces) pieces each"
+        let game = PachisiGame(
+            settings: .init(
+                piecesPerSide: pachisiPieces,
+                enterRolls: pachisiEnterRolls,
+                teamCount: pachisiTeams == 0 ? nil : pachisiTeams,
+                subtitle: "\(pieces) · \(pachisiStartName)"
+            ),
+            context: self
         )
         session.clearReady()
         screen = .playing(info, game)

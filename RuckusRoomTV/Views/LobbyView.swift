@@ -211,6 +211,7 @@ struct GameCardLabel: View {
         case TapFrenzyGame.info.id: "hand.tap.fill"
         case EchoGame.info.id: "square.grid.2x2.fill"
         case HotPotatoGame.info.id: "flame.fill"
+        case PachisiGame.info.id: "die.face.5.fill"
         default: "sparkles"
         }
     }

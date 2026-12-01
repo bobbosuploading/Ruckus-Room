@@ -19,10 +19,17 @@ public protocol PausableGame: PartyGame {
     /// Seconds left on the clock players are racing right now (answering, buzzing in,
     /// drawing), or nil between rounds. The TV ticks over the last few seconds.
     var countdownTimeLeft: TimeInterval? { get }
+    /// Headline for the results screen when the default ("Ada wins!" / "It's a tie!") is
+    /// wrong, e.g. a team win. Nil uses the default.
+    var resultsTitle: String? { get }
     /// "Skip" while waiting for dropped players: they sit out until they reconnect.
     func skipWaiting(now: TimeInterval)
     /// The pause menu's skip button.
     func skip(now: TimeInterval)
+}
+
+extension PausableGame {
+    public var resultsTitle: String? { nil }
 }
 
 extension TriviaGame: PausableGame {
