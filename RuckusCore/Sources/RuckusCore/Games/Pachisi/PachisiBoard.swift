@@ -52,6 +52,9 @@ public enum PachisiBoard {
     /// Start squares and the star squares eight steps after them. Nobody gets bumped here.
     public static let safeIndices: Set<Int> = Set((0..<4).flatMap { [startIndex(side: $0), startIndex(side: $0) + 8] })
 
+    /// "?" squares: four and ten steps after each start square (never a safe square).
+    public static let surpriseIndices: Set<Int> = Set((0..<4).flatMap { [startIndex(side: $0) + 4, startIndex(side: $0) + 10] })
+
     /// Which board sides are used for a number of teams, spread out for fairness.
     public static func sides(forTeams count: Int) -> [Int] {
         switch count {

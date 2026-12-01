@@ -5,8 +5,8 @@ import Testing
 @MainActor
 @Suite("Pachisi")
 struct PachisiGameTests {
-    func makeGame(_ context: FakeContext, pieces: Int = 2, teams: Int? = nil) -> PachisiGame {
-        let settings = PachisiGame.Settings(piecesPerSide: pieces, teamCount: teams, introTime: 5)
+    func makeGame(_ context: FakeContext, pieces: Int = 2, teams: Int? = nil, surprises: Bool = false) -> PachisiGame {
+        let settings = PachisiGame.Settings(piecesPerSide: pieces, teamCount: teams, introTime: 5, surprises: surprises)
         return PachisiGame(settings: settings, context: context, rng: SeededGenerator(seed: 7))
     }
 
@@ -157,6 +157,7 @@ struct PachisiGameTests {
         }
         #expect(button.label == "Roll!")
         #expect(button.color == .red)
+        #expect(button.shape == .die, "Drawn like the TV's die")
         #expect(context.layouts[context.id("Bo")].map { if case .waiting = $0.content { true } else { false } } == true)
         // Bo can't roll for Ada.
         let envelope = Envelope(message: .input(Input(layoutID: context.layouts[context.id("Ada")]!.id, value: .tap)), seq: 1, t: 1006, from: context.id("Bo"))
@@ -204,6 +205,8 @@ struct PachisiGameTests {
         }
         #expect(buttons.options.map(\.id) == ["piece-0", "piece-1"])
         #expect(buttons.options.map(\.label) == ["Piece 1", "Piece 2: come out"])
+        #expect(buttons.options.map(\.badge) == ["1", "2"], "Numbered like the pieces on the TV")
+        #expect(buttons.options.allSatisfy { $0.badgeStyle == .piece && $0.color == .red })
         #expect(game.movablePieces == [0, 1])
         press(game, context, "Ada", "piece-1", at: game.gameTime + 1000 + 0.1)
         #expect(game.phase == .moving)
@@ -320,4 +323,172 @@ struct PachisiGameTests {
         game.tick(now: 1140)
         #expect(game.die != nil, "Rolls for you after 40 s of play time")
     }
+
+    // MARK: Knockouts and surprises
+
+    @Test func surpriseSquaresAreOnTheLoopAndNeverSafe() {
+        #expect(PachisiBoard.surpriseIndices.count == 8)
+        #expect(PachisiBoard.surpriseIndices.isDisjoint(with: PachisiBoard.safeIndices))
+        #expect(PachisiBoard.surpriseIndices.allSatisfy { (0..<PachisiBoard.trackLength).contains($0) })
+        let context = FakeContext(["Ada", "Bo"])
+        let off = makeGame(context, surprises: false)
+        off.start(now: 1000)
+        #expect(off.surpriseSquares.isEmpty)
+        let on = makeGame(context, surprises: true)
+        on.start(now: 1000)
+        #expect(on.surpriseSquares == PachisiBoard.surpriseIndices)
+    }
+
+    @Test func aKnockoutIsABigMoment() {
+        let context = FakeContext(["Ada", "Bo"])
+        let game = makeGame(context, pieces: 1)
+        game.riggedRoll = { _ in 3 }
+        game.start(now: 1000)
+        // Bo's piece is 1 along from loop square 26, on square 27: Ada's progress 27.
+        game.placePieces([24], forSide: 0)
+        game.placePieces([1], forSide: 1)
+        run(game, context, from: 1000) { game.phase == .landed }
+        #expect(game.sides[1].pieces == [nil])
+        #expect(game.sides[0].pieces == [27])
+        #expect(game.knockoutCount == 1)
+        #expect(game.timesKnockedOut[1] == [1])
+        #expect(game.lastEvent == .bumped(by: 0, sides: [1]))
+        #expect(context.sounds.contains(.knockout))
+        #expect(context.sounds.contains(.diceRoll))
+        #expect(game.timeLeft > 2, "The knockout holds the screen a little longer")
+    }
+
+    @Test func zoomAheadHopsThreeMore() {
+        let context = FakeContext(["Ada", "Bo"])
+        let game = makeGame(context, pieces: 1, surprises: true)
+        game.riggedRoll = { _ in 4 }
+        game.riggedSurprise = .zoomAhead
+        game.start(now: 1000)
+        game.placePieces([0], forSide: 0)
+        run(game, context, from: 1000) { game.phase == .surprise }
+        #expect(game.sides[0].pieces == [4])
+        #expect(game.surprise == .zoomAhead)
+        #expect(game.surpriseRevealed)
+        #expect(context.sounds.contains(.surprise))
+        run(game, context, from: 1000 + game.gameTime) { game.phase == .landed }
+        #expect(game.sides[0].pieces == [7])
+    }
+
+    @Test func rollAgainSurpriseGivesAnotherRoll() {
+        let context = FakeContext(["Ada", "Bo"])
+        let game = makeGame(context, pieces: 1, surprises: true)
+        game.riggedRoll = { _ in 4 }
+        game.riggedSurprise = .rollAgain
+        game.start(now: 1000)
+        game.placePieces([0], forSide: 0)
+        let t = run(game, context, from: 1000) { game.phase == .surprise }
+        game.tick(now: t + 3)
+        game.tick(now: t + 4)
+        #expect(game.phase == .rolling)
+        #expect(game.turnSide == 0, "Ada rolls again even though she didn't roll a 6")
+        guard case .bigButton(let button) = context.layouts[context.id("Ada")]?.content else {
+            Issue.record("Ada should roll again")
+            return
+        }
+        #expect(button.label == "Roll again!")
+    }
+
+    @Test func swapTradesPlacesWithSomeoneAhead() {
+        let context = FakeContext(["Ada", "Bo"])
+        let game = makeGame(context, pieces: 1, surprises: true)
+        game.riggedRoll = { _ in 2 }
+        game.riggedSurprise = .swap
+        game.start(now: 1000)
+        // Bo's piece 10 along from square 26 is on square 36: Ada's progress 36.
+        game.placePieces([2], forSide: 0)
+        game.placePieces([10], forSide: 1)
+        let t = run(game, context, from: 1000) { game.phase == .surprise }
+        #expect(game.swapTarget(for: 0) == .init(side: 1, piece: 0))
+        game.tick(now: t + 3)
+        #expect(game.sides[0].pieces == [36])
+        // Ada was on square 4, which is Bo's progress 30.
+        #expect(game.sides[1].pieces == [30])
+        #expect(game.lastEvent == .swapped(side: 0, with: 1))
+    }
+
+    @Test func noSwapWhenNobodyIsAhead() {
+        let context = FakeContext(["Ada", "Bo"])
+        let game = makeGame(context, pieces: 1, surprises: true)
+        game.start(now: 1000)
+        game.placePieces([30], forSide: 0)
+        game.placePieces([nil], forSide: 1)
+        #expect(game.swapTarget(for: 0) == nil)
+        // Bo behind Ada (square 27, Ada's 27 < 30) isn't worth swapping with either.
+        game.placePieces([1], forSide: 1)
+        #expect(game.swapTarget(for: 0) == nil)
+    }
+
+    @Test func aKnockoutOnASurpriseSquareGoesFirst() {
+        let context = FakeContext(["Ada", "Bo"])
+        let game = makeGame(context, pieces: 1, surprises: true)
+        game.riggedRoll = { _ in 4 }
+        game.riggedSurprise = .rollAgain
+        game.start(now: 1000)
+        // Bo on square 4 (his progress 30); Ada lands there from her start.
+        game.placePieces([0], forSide: 0)
+        game.placePieces([30], forSide: 1)
+        let t = run(game, context, from: 1000) { game.phase == .surprise }
+        #expect(game.sides[1].pieces == [nil])
+        #expect(game.lastEvent == .bumped(by: 0, sides: [1]))
+        #expect(!game.surpriseRevealed, "The knockout has its moment first")
+        #expect(!context.sounds.contains(.surprise))
+        game.tick(now: t + 1.3)
+        #expect(game.surpriseRevealed)
+        #expect(context.sounds.contains(.surprise))
+    }
+
+    // MARK: Hold to roll
+
+    @Test func rollButtonIsHoldToRollWithShake() {
+        let context = FakeContext(["Ada", "Bo"])
+        let game = makeGame(context)
+        game.start(now: 1000)
+        game.tick(now: 1005)
+        guard case .bigButton(let button) = context.layouts[context.id("Ada")]?.content else {
+            Issue.record("Ada should get the Roll! die")
+            return
+        }
+        #expect(button.pressID == "shake")
+        #expect(button.shakeToTap == true)
+        #expect(button.heldLabel == "Let go!")
+    }
+
+    @Test func holdingShakesTheDiceUntilLetGo() {
+        let context = FakeContext(["Ada", "Bo"])
+        let game = makeGame(context)
+        game.riggedRoll = { _ in 2 }
+        game.start(now: 1000)
+        game.tick(now: 1005)
+        press(game, context, "Ada", "shake", at: 1005.5)
+        #expect(game.isShakingDice)
+        #expect(game.die == nil)
+        game.tick(now: 1006)
+        game.tick(now: 1006.5)
+        #expect(context.sounds.filter { $0 == .diceShake }.count >= 3, "Rattles every \(PachisiGame.rattleInterval) s")
+        // Bo can't shake Ada's dice.
+        press(game, context, "Bo", "shake", at: 1006.6)
+        tapRoll(game, context, at: 1007)
+        #expect(!game.isShakingDice)
+        #expect(game.die == 2)
+        #expect(context.sounds.contains(.diceRoll))
+    }
+
+    @Test func diceRollThemselvesIfHeldTooLong() {
+        let context = FakeContext(["Ada", "Bo"])
+        let game = makeGame(context)
+        game.start(now: 1000)
+        game.tick(now: 1005)
+        press(game, context, "Ada", "shake", at: 1005)
+        game.tick(now: 1010)
+        #expect(game.die == nil)
+        game.tick(now: 1011.1)
+        #expect(game.die != nil, "Held for 6 s: the dice roll")
+        #expect(!game.isShakingDice)
+    }
 }
+

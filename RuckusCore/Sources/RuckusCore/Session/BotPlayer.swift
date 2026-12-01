@@ -3,7 +3,9 @@ import Foundation
 /// A pretend player that runs inside the TV, for trying 6–8 player games alone.
 /// It joins over a `LoopbackHub` and taps randomly on whatever layout it's shown:
 /// answers and ready buttons, Pachisi's Roll! and pieces, and sometimes a Buzz! button. In the drawing game it picks a
-/// word and scribbles, or types (mostly wrong) guesses. It never presses leader controls.
+/// word and scribbles, or types (mostly wrong) guesses. In the minigames it mashes Tap Frenzy's
+/// button, passes the hot potato after a second or two, and taps a random Echo pad (it can't see
+/// the TV, so it usually slips up). It never presses leader controls.
 @MainActor
 public final class BotPlayer {
     public static let names = ["Robo", "Beep", "Sprocket", "Gizmo", "Widget", "Bolt", "Pixel", "Servo"]
@@ -36,10 +38,12 @@ public final class BotPlayer {
     public static func choice(for layout: ControllerLayout, using rng: inout SeededGenerator) -> InputValue? {
         switch layout.content {
         case .buttons(let buttons):
-            let answers = buttons.options.filter { $0.id.hasPrefix("answer-") || $0.id.hasPrefix("word-") || $0.id.hasPrefix("piece-") || $0.id == "ready" }
+            let answers = buttons.options.filter {
+                $0.id.hasPrefix("answer-") || $0.id.hasPrefix("word-") || $0.id.hasPrefix("piece-") || $0.id.hasPrefix("pad-") || $0.id == "ready"
+            }
             return answers.randomElement(using: &rng).map { .button(id: $0.id) }
-        case .bigButton where layout.id.hasPrefix("pachisi-"):
-            // Pachisi's Roll! button: always roll.
+        case .bigButton where layout.id.hasPrefix("pachisi-") || isPotato(layout) || isMash(layout):
+            // Pachisi's Roll!, the hot potato's PASS and Tap Frenzy's button: always press.
             return .tap
         case .bigButton:
             // Buzz in about half the time, so humans get a chance.
@@ -49,6 +53,17 @@ public final class BotPlayer {
         default:
             return nil
         }
+    }
+
+    /// Hot Potato's PASS button.
+    static func isPotato(_ layout: ControllerLayout) -> Bool { layout.id.hasPrefix("potato-") }
+    /// Tap Frenzy's button, which wants as many taps as possible.
+    static func isMash(_ layout: ControllerLayout) -> Bool { layout.id.hasPrefix("tap-") }
+
+    /// How long to wait before pressing. The potato goes fast (fuses can be 8 s), so a bot
+    /// holding it passes within a couple of seconds instead of the usual 1.5–9 s.
+    public func delay(for layout: ControllerLayout) -> ClosedRange<Double> {
+        Self.isPotato(layout) || Self.isMash(layout) ? 0.5...2.2 : reactionTime
     }
 
     private func react(to layout: ControllerLayout) {
@@ -62,12 +77,20 @@ public final class BotPlayer {
         pending?.cancel()
         scribblingOn = nil
         guard let value = Self.choice(for: layout, using: &rng) else { return }
-        let delay = Double.random(in: reactionTime, using: &rng)
+        let wait = Double.random(in: delay(for: layout), using: &rng)
         let layoutID = layout.id
+        let mash = Self.isMash(layout)
+        let tapsPerSecond = Double.random(in: 4...8, using: &rng)
         pending = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(delay))
+            try? await Task.sleep(for: .seconds(wait))
             guard !Task.isCancelled, let self, self.session.layout?.id == layoutID else { return }
             self.session.sendInput(value)
+            // Tap Frenzy: keep tapping until the TV moves on.
+            while mash {
+                try? await Task.sleep(for: .seconds(1 / tapsPerSecond))
+                guard !Task.isCancelled, self.session.layout?.id == layoutID else { return }
+                self.session.sendInput(value)
+            }
         }
     }
 

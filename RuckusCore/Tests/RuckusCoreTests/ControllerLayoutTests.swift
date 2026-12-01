@@ -9,7 +9,14 @@ struct ControllerLayoutTests {
             .init(id: "a", label: "Paris", color: .blue),
             .init(id: "b", label: "Lyon"),
         ])),
+        .buttons(.init(prompt: "Which piece?", options: [
+            .init(id: "answer-0", label: "Paris", color: .pink, badge: "A"),
+            .init(id: "piece-1", label: "Piece 2", color: .red, badge: "2", badgeStyle: .piece),
+        ], columns: 2)),
+        .buttons(.init(prompt: "Tap them back", options: [.init(id: "pad-0", label: "Red", color: .red)], columns: 2, style: .pads)),
         .bigButton(.init(label: "TAP!", color: .red)),
+        .bigButton(.init(label: "Roll!", color: .blue, shape: .die)),
+        .bigButton(.init(label: "Roll!", color: .green, shape: .die, pressID: "shake", shakeToTap: true, heldLabel: "Let go!")),
         .textInput(.init(prompt: "Your guess", placeholder: "Type here", maxLength: 30)),
         .drawCanvas(.init(prompt: "Draw: lighthouse", palette: ["#000000", "#FF3B30"])),
         .drawCanvas(.init(prompt: "Draw: cat", palette: ["#000000"], actions: [.init(id: "undo", label: "Undo")], strokes: [
@@ -48,6 +55,22 @@ struct ControllerLayoutTests {
         #expect(pad.content == .drawCanvas(.init(palette: ["#000000"])))
         let text = try JSONDecoder().decode(ControllerLayout.self, from: Data(#"{"id":"x","kind":"textInput","prompt":"Guess","maxLength":40}"#.utf8))
         #expect(text.content == .textInput(.init(prompt: "Guess")))
+    }
+
+    @Test func matchTheTVFieldsAreOptional() throws {
+        // Layouts from an older TV, without grid, pad, badge or die fields.
+        let buttons = try JSONDecoder().decode(ControllerLayout.self, from: Data(#"{"id":"x","kind":"buttons","options":[{"id":"a","label":"Yes"}]}"#.utf8))
+        #expect(buttons.content == .buttons(.init(options: [.init(id: "a", label: "Yes")])))
+        let big = try JSONDecoder().decode(ControllerLayout.self, from: Data(#"{"id":"x","kind":"bigButton","label":"Buzz!"}"#.utf8))
+        #expect(big.content == .bigButton(.init(label: "Buzz!")))
+        // And the new fields are plain strings and numbers, for the browser controller.
+        let echo = ControllerLayout(id: "e", content: .buttons(.init(options: [.init(id: "p", label: "Red", badge: "1", badgeStyle: .piece)], columns: 2, style: .pads)))
+        let json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(echo)) as? [String: Any])
+        #expect(json["columns"] as? Int == 2)
+        #expect(json["style"] as? String == "pads")
+        let option = try #require((json["options"] as? [[String: Any]])?.first)
+        #expect(option["badge"] as? String == "1")
+        #expect(option["badgeStyle"] as? String == "piece")
     }
 
     @Test func wireFormatIsFlat() throws {

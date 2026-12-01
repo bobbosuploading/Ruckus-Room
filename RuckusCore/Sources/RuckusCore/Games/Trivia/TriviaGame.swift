@@ -502,12 +502,21 @@ public final class TriviaGame: PartyGame {
         return all.indices.filter { $0 == question.correctIndex || $0 == keep }.map { all[$0] }
     }
 
+    /// "A", "B", "C"… as on the TV's answer tiles.
+    public static func answerLetter(_ index: Int) -> String {
+        String(UnicodeScalar(UInt8(65 + index % 26)))
+    }
+
+    /// Answers sit two to a row, in the same spots as the TV's grid (A B / C D).
+    static let answerColumns = 2
+
     private func answerOptions(_ question: PreparedQuestion) -> [ControllerLayout.Option] {
         question.answers.enumerated().map { index, answer in
             ControllerLayout.Option(
                 id: "answer-\(index)",
                 label: answer,
-                color: Self.answerColors[index % Self.answerColors.count]
+                color: Self.answerColors[index % Self.answerColors.count],
+                badge: Self.answerLetter(index)
             )
         }
     }
@@ -553,13 +562,13 @@ public final class TriviaGame: PartyGame {
                 }
                 return ControllerLayout(
                     id: questionLayoutID,
-                    content: .buttons(.init(prompt: question.prompt, options: answerOptions(question, for: player)))
+                    content: .buttons(.init(prompt: question.prompt, options: answerOptions(question, for: player), columns: Self.answerColumns))
                 )
             case .buzzIn:
                 if buzzer == player.id {
                     return ControllerLayout(
                         id: buzzAnswerLayoutID,
-                        content: .buttons(.init(prompt: "You buzzed in! Pick your answer.", options: answerOptions(question, for: player)))
+                        content: .buttons(.init(prompt: "You buzzed in! Pick your answer.", options: answerOptions(question, for: player), columns: Self.answerColumns))
                     )
                 }
                 if let buzzer {
