@@ -257,7 +257,8 @@ public final class HotPotatoGame: PausableGame {
             if player.id == holder {
                 return ControllerLayout(
                     id: holderLayoutID,
-                    content: .bigButton(.init(label: "🥔 PASS!", color: .orange)),
+                    // The holder's own color: on the TV their avatar glows in it under the potato.
+                    content: .bigButton(.init(label: "🥔 PASS!", color: player.color)),
                     hapticOnShow: .heavy
                 )
             }

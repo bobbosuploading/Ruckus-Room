@@ -157,6 +157,7 @@ struct PachisiGameTests {
         }
         #expect(button.label == "Roll!")
         #expect(button.color == .red)
+        #expect(button.shape == .die, "Drawn like the TV's die")
         #expect(context.layouts[context.id("Bo")].map { if case .waiting = $0.content { true } else { false } } == true)
         // Bo can't roll for Ada.
         let envelope = Envelope(message: .input(Input(layoutID: context.layouts[context.id("Ada")]!.id, value: .tap)), seq: 1, t: 1006, from: context.id("Bo"))
@@ -204,6 +205,8 @@ struct PachisiGameTests {
         }
         #expect(buttons.options.map(\.id) == ["piece-0", "piece-1"])
         #expect(buttons.options.map(\.label) == ["Piece 1", "Piece 2: come out"])
+        #expect(buttons.options.map(\.badge) == ["1", "2"], "Numbered like the pieces on the TV")
+        #expect(buttons.options.allSatisfy { $0.badgeStyle == .piece && $0.color == .red })
         #expect(game.movablePieces == [0, 1])
         press(game, context, "Ada", "piece-1", at: game.gameTime + 1000 + 0.1)
         #expect(game.phase == .moving)

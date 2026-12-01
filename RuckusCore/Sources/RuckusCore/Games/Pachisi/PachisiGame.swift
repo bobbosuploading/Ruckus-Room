@@ -821,7 +821,7 @@ public final class PachisiGame: PausableGame {
                 let again = lastEvent == .rollAgain(side: turnSide)
                 return ControllerLayout(
                     id: rollLayoutID,
-                    content: .bigButton(.init(label: again ? "Roll again!" : "Roll!", color: side.color)),
+                    content: .bigButton(.init(label: again ? "Roll again!" : "Roll!", color: side.color, shape: .die)),
                     hapticOnShow: .medium
                 )
             }
@@ -836,7 +836,7 @@ public final class PachisiGame: PausableGame {
                     id: chooseLayoutID,
                     content: .buttons(.init(
                         prompt: "You rolled \(die)! Which piece?",
-                        options: choices.map { .init(id: "piece-\($0.piece)", label: label(for: $0), color: side.color) }
+                        options: choices.map { .init(id: "piece-\($0.piece)", label: label(for: $0), color: side.color, badge: "\($0.piece + 1)", badgeStyle: .piece) }
                     )),
                     hapticOnShow: .light
                 )

@@ -76,12 +76,23 @@ function offset(pid) {
 
 const menu = {
   kind: "buttons", prompt: "Try a controller screen",
-  options: ["buttons", "bigButton", "textInput", "kidGuess", "drawCanvas", "vote", "secretCard", "waiting", "tilt", "scoreboard"]
+  options: ["buttons", "triviaGrid", "echoPads", "pieces", "roll", "bigButton", "textInput", "kidGuess", "drawCanvas", "vote", "secretCard", "waiting", "tilt", "scoreboard"]
     .map((k, i) => ({ id: "demo-" + k, label: k })),
 };
 const demos = {
   buttons: { kind: "buttons", prompt: "What's the capital of Australia?", options: [
     { id: "a", label: "Sydney" }, { id: "b", label: "Canberra" }, { id: "c", label: "Melbourne" }, { id: "d", label: "Perth" }] },
+  // Shaped like the TV: trivia's lettered 2 × 2 grid, Echo's pads, Pachisi's pieces and die.
+  triviaGrid: { kind: "buttons", prompt: "What's the capital of Australia?", columns: 2, options: [
+    { id: "a", label: "Sydney", color: "pink", badge: "A" }, { id: "b", label: "Canberra", color: "blue", badge: "B" },
+    { id: "c", label: "Melbourne", color: "purple", badge: "C" }, { id: "d", label: "Perth", color: "orange", badge: "D" }] },
+  echoPads: { kind: "buttons", prompt: "Tap the 4 colors in order", columns: 2, style: "pads", options: [
+    { id: "pad-0", label: "Red", color: "red" }, { id: "pad-1", label: "Blue", color: "blue" },
+    { id: "pad-2", label: "Green", color: "green" }, { id: "pad-3", label: "Yellow", color: "yellow" }] },
+  pieces: { kind: "buttons", prompt: "You rolled 6! Which piece?", options: [
+    { id: "piece-0", label: "Piece 1: bump Bo!", color: "red", badge: "1", badgeStyle: "piece" },
+    { id: "piece-2", label: "Piece 3: come out", color: "red", badge: "3", badgeStyle: "piece" }] },
+  roll: (p) => ({ kind: "bigButton", label: "Roll!", color: p.color, shape: "die" }),
   bigButton: (p) => ({ kind: "bigButton", label: "Buzz!", color: p.color }),
   textInput: { kind: "textInput", prompt: "Guess the drawing! (type menu to go back)", placeholder: "Your guess", maxLength: 30, hint: "_ _ _ _ _" },
   kidGuess: { kind: "textInput", prompt: "What is Ada drawing? Tap it or type it.", placeholder: "Spell it how it sounds", maxLength: 30, hint: "C _ _",

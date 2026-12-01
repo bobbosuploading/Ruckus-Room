@@ -79,6 +79,10 @@ struct TriviaGameTests {
         startAndOpenFirstQuestion(game)
         if case .buttons(let buttons) = context.layouts[context.id("Ada")]?.content {
             #expect(buttons.options.map(\.label) == ["3", "4", "5", "22"])
+            // Same letters, colors and 2 × 2 spots as the TV's answer grid.
+            #expect(buttons.options.map(\.badge) == ["A", "B", "C", "D"])
+            #expect(buttons.options.map(\.color) == Array(TriviaGame.answerColors.prefix(4)))
+            #expect(buttons.columns == 2)
         } else {
             Issue.record("Expected answer buttons")
         }
@@ -107,6 +111,7 @@ struct TriviaGameTests {
         #expect(grownUp.options.count == 4)
         #expect(kid.options.count == 2)
         #expect(kid.options.contains { $0.id == "answer-1" && $0.label == "4" }, "The right answer is always there")
+        #expect(kid.options.first { $0.id == "answer-1" }?.badge == "B", "Letters match the TV even with two answers")
         press(game, "Bo", .button(id: "answer-1"), at: 1005)
         // Scores land at the reveal, once everyone has answered.
         press(game, "Ada", .button(id: "answer-0"), at: 1006)
