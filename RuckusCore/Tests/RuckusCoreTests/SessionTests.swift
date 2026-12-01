@@ -176,6 +176,26 @@ struct SessionTests {
         #expect(ada.lobby?.players.first?.lastGameScore == 500)
     }
 
+    @Test func gameWaitsForEveryoneButTheLeaderToBeReady() async throws {
+        let host = await makeHost()
+        let ada = makePhone("Ada")
+        let bo = makePhone("Bo")
+        await ada.connect()
+        try await waitUntil { ada.playerID != nil }
+        await bo.connect()
+        try await waitUntil { bo.playerID != nil }
+        let adaID = try #require(ada.playerID)
+        let boID = try #require(bo.playerID)
+        host.makeLeader(adaID)
+
+        // The leader never needs to ready up; everyone else does.
+        #expect(host.playersNotReady.map(\.id) == [boID])
+        host.setReady(true, for: boID)
+        #expect(host.playersNotReady.isEmpty)
+        host.clearReady()
+        #expect(host.playersNotReady.map(\.id) == [boID])
+    }
+
     @Test func botsJoinThroughACompositeTransport() async throws {
         let botHub = LoopbackHub()
         let composite = CompositeHostTransport([hub.makeHost(), botHub.makeHost()])

@@ -181,6 +181,12 @@ public final class HostSession {
         broadcastLobby()
     }
 
+    /// Connected players, other than the leader, who haven't tapped "I'm ready!". A game starts
+    /// only when this is empty, unless the leader chooses "Start anyway".
+    public var playersNotReady: [Player] {
+        players.filter { $0.isConnected && !$0.isVIP && !$0.isReady }
+    }
+
     public func clearReady() {
         guard players.contains(where: \.isReady) else { return }
         for index in players.indices { players[index].isReady = false }

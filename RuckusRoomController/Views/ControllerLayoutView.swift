@@ -93,7 +93,7 @@ struct ControllerLayoutView: View {
     static func symbol(for id: String) -> String? {
         switch id {
         case "ready": "hand.thumbsup.fill"
-        case "start", "playAgain", "resume": "play.fill"
+        case "start", "confirmStart", "playAgain", "resume": "play.fill"
         case "endGame": "stop.fill"
         case "buzz": "bolt.fill"
         default: id.hasPrefix("game-") ? "gamecontroller.fill" : nil
