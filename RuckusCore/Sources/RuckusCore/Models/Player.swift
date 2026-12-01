@@ -40,6 +40,8 @@ public struct Player: Identifiable, Codable, Sendable, Equatable {
     public var lastGameScore: Int?
     /// Sum of all finished games since the TV app started. Added in build 5.
     public var totalScore: Int?
+    /// Kid mode, set from the phone with `PlayerOptions`. Added in build 10.
+    public var isKid: Bool?
 
     public init(
         id: PlayerID,
@@ -50,7 +52,8 @@ public struct Player: Identifiable, Codable, Sendable, Equatable {
         isConnected: Bool = true,
         isReady: Bool = false,
         lastGameScore: Int? = nil,
-        totalScore: Int? = nil
+        totalScore: Int? = nil,
+        isKid: Bool? = nil
     ) {
         self.id = id
         self.name = name
@@ -61,5 +64,9 @@ public struct Player: Identifiable, Codable, Sendable, Equatable {
         self.isReady = isReady
         self.lastGameScore = lastGameScore
         self.totalScore = totalScore
+        self.isKid = isKid
     }
+
+    /// True when this player turned kid mode on.
+    public var kid: Bool { isKid == true }
 }

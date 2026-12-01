@@ -136,6 +136,28 @@ struct SessionTests {
         #expect(changes == 1)
     }
 
+    @Test func kidModeReachesTheTVAndSurvivesARejoin() async throws {
+        let host = await makeHost()
+        var changed: [PlayerID] = []
+        host.onPlayerOptionsChanged = { changed.append($0) }
+        let ada = makePhone("Ada")
+        ada.setKid(true) // before joining: sent with the welcome
+        await ada.connect()
+        try await waitUntil { host.players.first?.isKid == true }
+        let adaID = try #require(ada.playerID)
+        #expect(changed == [adaID])
+        try await waitUntil { ada.lobby?.players.first?.isKid == true }
+
+        ada.setKid(false) // switched off mid-game
+        try await waitUntil { host.players.first?.isKid == false }
+        #expect(changed == [adaID, adaID])
+
+        // The same options again change nothing.
+        host.setOptions(PlayerOptions(isKid: false), for: adaID)
+        host.setOptions(PlayerOptions(), for: adaID)
+        #expect(changed.count == 2)
+    }
+
     @Test func scoresAndReadyStatesReachPhones() async throws {
         let host = await makeHost()
         let ada = makePhone("Ada")

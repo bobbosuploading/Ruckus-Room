@@ -7,16 +7,25 @@ public struct WordPack: Codable, Sendable, Equatable {
     /// What players pick on the setup screen, e.g. "Animals". Packs sharing a topic are
     /// pooled. Defaults to the title.
     public var topic: String?
+    /// False keeps the pack out of "Mix of everything" (e.g. the Kids packs); it's only
+    /// played when its topic is picked. Missing means true.
+    public var inMix: Bool?
     public var words: [DrawingWord]
 
-    public init(id: String, title: String, topic: String? = nil, words: [DrawingWord]) {
+    public init(id: String, title: String, topic: String? = nil, inMix: Bool? = nil, words: [DrawingWord]) {
         self.id = id
         self.title = title
         self.topic = topic
+        self.inMix = inMix
         self.words = words
     }
 
     public var topicName: String { topic ?? title }
+
+    /// Whether this pack is played for `topic` (nil: "Mix of everything").
+    public func isPlayed(for topic: String?) -> Bool {
+        topic == nil ? inMix != false : topicName == topic
+    }
 
     /// Every topic across packs, in a stable order.
     public static func topics(in packs: [WordPack]) -> [String] {
@@ -116,7 +125,7 @@ public struct PreparedWord: Sendable, Equatable {
     ) -> [PreparedWord] {
         var seen: Set<String> = []
         let all = packs
-            .filter { topic == nil || $0.topicName == topic }
+            .filter { $0.isPlayed(for: topic) }
             .flatMap { pack in
                 pack.words.map {
                     PreparedWord(key: "\(pack.id)/\($0.word)", word: $0.word, alternates: $0.alternates ?? [], level: $0.level)
@@ -156,7 +165,16 @@ public enum GuessMatcher {
         return String(String.UnicodeScalarView(folded.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) })).lowercased()
     }
 
-    public static func judge(_ guess: String, against word: String, alternates: [String] = []) -> Verdict {
+    /// `forgiving` is kid mode: spelled-like-it-sounds guesses ("elefant", "jiraf", "kat"),
+    /// swapped letters, a plural, and more typos all count. See `forgivingJudge`.
+    public static func judge(_ guess: String, against word: String, alternates: [String] = [], forgiving: Bool = false) -> Verdict {
+        let strict = strictJudge(guess, against: word, alternates: alternates)
+        guard forgiving, strict != .correct else { return strict }
+        let kid = forgivingJudge(guess, against: word, alternates: alternates)
+        return kid == .wrong ? strict : kid
+    }
+
+    private static func strictJudge(_ guess: String, against word: String, alternates: [String]) -> Verdict {
         let typed = normalize(guess)
         guard !typed.isEmpty else { return .wrong }
         var best = Verdict.wrong
@@ -173,6 +191,96 @@ public enum GuessMatcher {
             }
         }
         return best
+    }
+
+    /// Kid mode. Right when the guess starts with the same sound and is spelled the way the
+    /// word sounds (same `soundKey`), or is within a few typos counting a swapped pair as one:
+    /// none for 3-letter words, one up to 6 letters, two from 7. A plural ("cats" for "cat")
+    /// is fine. Close is looser still.
+    static func forgivingJudge(_ guess: String, against word: String, alternates: [String]) -> Verdict {
+        let typed = normalize(guess)
+        guard !typed.isEmpty else { return .wrong }
+        var best = Verdict.wrong
+        for answer in [word] + alternates {
+            let target = normalize(answer)
+            guard target.count >= 2 else { continue }
+            var attempt = typed
+            // "cats" or "foxes" for "cat" / "fox".
+            if !target.hasSuffix("s"), attempt.count > target.count {
+                if attempt.hasSuffix("es"), attempt.count == target.count + 2 { attempt.removeLast(2) }
+                else if attempt.hasSuffix("s"), attempt.count == target.count + 1 { attempt.removeLast() }
+            }
+            if attempt == target { return .correct }
+            let typedSound = soundKey(attempt), targetSound = soundKey(target)
+            let distance = transpositionDistance(attempt, target, limit: 4)
+            // Kids nearly always get the first sound right (and the hint shows the first
+            // letter), so a different start ("fish" for "dish") is a different word.
+            if typedSound.first == targetSound.first {
+                let typoLimit = target.count <= 3 ? 0 : target.count <= 6 ? 1 : 2
+                if distance <= typoLimit { return .correct }
+                if target.count >= 3, typedSound == targetSound { return .correct }
+                if target.count >= 5, targetSound.count >= 3,
+                   transpositionDistance(typedSound, targetSound, limit: 2) <= 1 {
+                    return .correct
+                }
+            }
+            // So close: a few letters off, or the start of the word.
+            let closeLimit = target.count <= 3 ? 1 : target.count <= 5 ? 2 : 3
+            if distance <= closeLimit
+                || (target.count >= 4 && attempt.count >= 3 && target.hasPrefix(attempt))
+                || (target.count >= 4 && typedSound.first == targetSound.first
+                    && transpositionDistance(typedSound, targetSound, limit: 3) <= 2) {
+                best = .close
+            }
+        }
+        return best
+    }
+
+    /// A rough "sounds like" key for kid spelling: hard C/CK/Q become K, soft C and Z become
+    /// S, PH becomes F, silent starts (KN, WR) drop, doubled letters collapse, and vowels
+    /// (and Y) after the first letter drop. "elephant" and "elefent" both give "elfnt".
+    public static func soundKey(_ text: String) -> String {
+        var s = normalize(text)
+        guard !s.isEmpty else { return "" }
+        for (prefix, replacement) in [("kn", "n"), ("wr", "r"), ("wh", "w"), ("ps", "s")] where s.hasPrefix(prefix) {
+            s = replacement + s.dropFirst(prefix.count)
+        }
+        let rules: [(String, String)] = [
+            ("tch", "ch"), ("ph", "f"), ("gh", "g"), ("ck", "k"), ("qu", "kw"), ("q", "k"), ("x", "ks"),
+            ("ce", "se"), ("ci", "si"), ("cy", "sy"), ("c", "k"), ("z", "s"), ("dge", "j"),
+            ("ge", "je"), ("gi", "ji"),
+        ]
+        for (from, to) in rules { s = s.replacingOccurrences(of: from, with: to) }
+        var collapsed: [Character] = []
+        for character in s where character != collapsed.last { collapsed.append(character) }
+        guard let first = collapsed.first else { return "" }
+        let vowels: Set<Character> = ["a", "e", "i", "o", "u", "y"]
+        var key = String(first)
+        for character in collapsed.dropFirst() where !vowels.contains(character) {
+            if key.last != character { key.append(character) }
+        }
+        return key
+    }
+
+    /// Edit distance where swapping two neighboring letters ("frgo" for "frog") counts as one.
+    public static func transpositionDistance(_ a: String, _ b: String, limit: Int = .max) -> Int {
+        let a = Array(a), b = Array(b)
+        if abs(a.count - b.count) > limit { return limit + 1 }
+        if a.isEmpty { return b.count }
+        if b.isEmpty { return a.count }
+        var d = Array(repeating: Array(repeating: 0, count: b.count + 1), count: a.count + 1)
+        for i in 0...a.count { d[i][0] = i }
+        for j in 0...b.count { d[0][j] = j }
+        for i in 1...a.count {
+            for j in 1...b.count {
+                let cost = a[i - 1] == b[j - 1] ? 0 : 1
+                d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+                if i > 1, j > 1, a[i - 1] == b[j - 2], a[i - 2] == b[j - 1] {
+                    d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
+                }
+            }
+        }
+        return d[a.count][b.count]
     }
 
     /// Edit distance (insert, delete, substitute), stopping early once it exceeds `limit`.

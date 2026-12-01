@@ -1,0 +1,528 @@
+{
+  "id": "kids-2",
+  "title": "Kids 2",
+  "topic": "Kids",
+  "inMix": false,
+  "questions": [
+    {
+      "id": "j1",
+      "prompt": "What color do you get when you mix red and yellow?",
+      "answers": [
+        "Orange",
+        "Green",
+        "Blue",
+        "Purple"
+      ],
+      "correct": 0,
+      "category": "Colors",
+      "difficulty": 1
+    },
+    {
+      "id": "j2",
+      "prompt": "How many legs does an insect have?",
+      "answers": [
+        "Six",
+        "Eight",
+        "Four",
+        "Two"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "j3",
+      "prompt": "What is the biggest animal in the ocean?",
+      "answers": [
+        "Blue whale",
+        "Shark",
+        "Dolphin",
+        "Octopus"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "j4",
+      "prompt": "Which body part do you use to smell?",
+      "answers": [
+        "Nose",
+        "Ears",
+        "Elbows",
+        "Knees"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 1
+    },
+    {
+      "id": "j5",
+      "prompt": "What do you call a baby frog?",
+      "answers": [
+        "Tadpole",
+        "Puppy",
+        "Lamb",
+        "Kid"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "j6",
+      "prompt": "What is 5 + 5?",
+      "answers": [
+        "10",
+        "8",
+        "55",
+        "12"
+      ],
+      "correct": 0,
+      "category": "Numbers",
+      "difficulty": 1
+    },
+    {
+      "id": "j7",
+      "prompt": "Which month comes right after January?",
+      "answers": [
+        "February",
+        "March",
+        "December",
+        "June"
+      ],
+      "correct": 0,
+      "category": "Calendar",
+      "difficulty": 1
+    },
+    {
+      "id": "j8",
+      "prompt": "What gas do people need to breathe?",
+      "answers": [
+        "Oxygen",
+        "Smoke",
+        "Helium",
+        "Steam"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 1
+    },
+    {
+      "id": "j9",
+      "prompt": "How many sides does a square have?",
+      "answers": [
+        "Four",
+        "Three",
+        "Five",
+        "Six"
+      ],
+      "correct": 0,
+      "category": "Shapes",
+      "difficulty": 1
+    },
+    {
+      "id": "j10",
+      "prompt": "Which animal is called the king of the jungle?",
+      "answers": [
+        "Lion",
+        "Mouse",
+        "Turtle",
+        "Goat"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "j11",
+      "prompt": "What is the closest star to Earth?",
+      "answers": [
+        "The Sun",
+        "The Moon",
+        "Mars",
+        "The North Star"
+      ],
+      "correct": 0,
+      "category": "Space",
+      "difficulty": 1
+    },
+    {
+      "id": "j12",
+      "prompt": "What do pandas love to eat?",
+      "answers": [
+        "Bamboo",
+        "Pizza",
+        "Fish",
+        "Carrots"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "j13",
+      "prompt": "Which of these is a fruit?",
+      "answers": [
+        "Apple",
+        "Potato",
+        "Onion",
+        "Lettuce"
+      ],
+      "correct": 0,
+      "category": "Food",
+      "difficulty": 1
+    },
+    {
+      "id": "j14",
+      "prompt": "What do we call the colorful arch in the sky after rain?",
+      "answers": [
+        "Rainbow",
+        "Tornado",
+        "Comet",
+        "Fog"
+      ],
+      "correct": 0,
+      "category": "Weather",
+      "difficulty": 1
+    },
+    {
+      "id": "j15",
+      "prompt": "How many colors are in a rainbow?",
+      "answers": [
+        "Seven",
+        "Three",
+        "Ten",
+        "Two"
+      ],
+      "correct": 0,
+      "category": "Weather",
+      "difficulty": 1
+    },
+    {
+      "id": "j16",
+      "prompt": "Which animal sleeps upside down?",
+      "answers": [
+        "Bat",
+        "Dog",
+        "Fish",
+        "Horse"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "j17",
+      "prompt": "What is the opposite of up?",
+      "answers": [
+        "Down",
+        "Left",
+        "Out",
+        "Over"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 1
+    },
+    {
+      "id": "j18",
+      "prompt": "Which of these can you see at night in the sky?",
+      "answers": [
+        "The Moon",
+        "A rainbow",
+        "A cloud of bees",
+        "A sunrise"
+      ],
+      "correct": 0,
+      "category": "Space",
+      "difficulty": 1
+    },
+    {
+      "id": "j19",
+      "prompt": "What do you call a doctor for animals?",
+      "answers": [
+        "Vet",
+        "Chef",
+        "Pilot",
+        "Teacher"
+      ],
+      "correct": 0,
+      "category": "Jobs",
+      "difficulty": 1
+    },
+    {
+      "id": "j20",
+      "prompt": "What is 10 - 3?",
+      "answers": [
+        "7",
+        "6",
+        "13",
+        "8"
+      ],
+      "correct": 0,
+      "category": "Numbers",
+      "difficulty": 1
+    },
+    {
+      "id": "j21",
+      "prompt": "Which animal has black and white stripes?",
+      "answers": [
+        "Zebra",
+        "Elephant",
+        "Lion",
+        "Bear"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "j22",
+      "prompt": "What season has the most snow?",
+      "answers": [
+        "Winter",
+        "Summer",
+        "Spring",
+        "Fall"
+      ],
+      "correct": 0,
+      "category": "Seasons",
+      "difficulty": 1
+    },
+    {
+      "id": "j23",
+      "prompt": "What do you call the hard part of your body that protects your brain?",
+      "answers": [
+        "Skull",
+        "Elbow",
+        "Toe",
+        "Belly"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 1
+    },
+    {
+      "id": "j24",
+      "prompt": "Which of these animals lays eggs?",
+      "answers": [
+        "Chicken",
+        "Dog",
+        "Cat",
+        "Cow"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "j25",
+      "prompt": "What do you call a shape with eight sides?",
+      "answers": [
+        "Octagon",
+        "Triangle",
+        "Circle",
+        "Square"
+      ],
+      "correct": 0,
+      "category": "Shapes",
+      "difficulty": 1
+    },
+    {
+      "id": "j26",
+      "prompt": "What color is a stop sign?",
+      "answers": [
+        "Red",
+        "Blue",
+        "Green",
+        "Purple"
+      ],
+      "correct": 0,
+      "category": "Everyday",
+      "difficulty": 1
+    },
+    {
+      "id": "j27",
+      "prompt": "Which animal is slow and carries its house on its back?",
+      "answers": [
+        "Snail",
+        "Rabbit",
+        "Cheetah",
+        "Squirrel"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "j28",
+      "prompt": "What do you call water falling from the sky as white flakes?",
+      "answers": [
+        "Snow",
+        "Hail",
+        "Fog",
+        "Dew"
+      ],
+      "correct": 0,
+      "category": "Weather",
+      "difficulty": 1
+    },
+    {
+      "id": "j29",
+      "prompt": "How many hours are in a day?",
+      "answers": [
+        "24",
+        "12",
+        "10",
+        "100"
+      ],
+      "correct": 0,
+      "category": "Numbers",
+      "difficulty": 1
+    },
+    {
+      "id": "j30",
+      "prompt": "What is the name for a group of wolves?",
+      "answers": [
+        "Pack",
+        "Herd",
+        "Flock",
+        "School"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "j31",
+      "prompt": "Which of these melts in the sun?",
+      "answers": [
+        "Ice cream",
+        "A rock",
+        "A shoe",
+        "A spoon"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 1
+    },
+    {
+      "id": "j32",
+      "prompt": "What part of a plant is usually under the ground?",
+      "answers": [
+        "Roots",
+        "Petals",
+        "Leaves",
+        "Flowers"
+      ],
+      "correct": 0,
+      "category": "Nature",
+      "difficulty": 1
+    },
+    {
+      "id": "j33",
+      "prompt": "Which animal is famous for being very fast?",
+      "answers": [
+        "Cheetah",
+        "Sloth",
+        "Turtle",
+        "Snail"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "j34",
+      "prompt": "What do you call the first meal of the day?",
+      "answers": [
+        "Breakfast",
+        "Lunch",
+        "Dinner",
+        "Dessert"
+      ],
+      "correct": 0,
+      "category": "Food",
+      "difficulty": 1
+    },
+    {
+      "id": "j35",
+      "prompt": "What is the opposite of big?",
+      "answers": [
+        "Small",
+        "Tall",
+        "Loud",
+        "Wide"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 1
+    },
+    {
+      "id": "j36",
+      "prompt": "Which ocean animal has eight arms?",
+      "answers": [
+        "Octopus",
+        "Crab",
+        "Starfish",
+        "Seal"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "j37",
+      "prompt": "What do you call a baby sheep?",
+      "answers": [
+        "Lamb",
+        "Calf",
+        "Kitten",
+        "Piglet"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    },
+    {
+      "id": "j38",
+      "prompt": "Which planet is called the Red Planet?",
+      "answers": [
+        "Mars",
+        "Earth",
+        "Venus",
+        "Neptune"
+      ],
+      "correct": 0,
+      "category": "Space",
+      "difficulty": 1
+    },
+    {
+      "id": "j39",
+      "prompt": "What do you call frozen rain that falls as little balls of ice?",
+      "answers": [
+        "Hail",
+        "Snow",
+        "Mist",
+        "Thunder"
+      ],
+      "correct": 0,
+      "category": "Weather",
+      "difficulty": 1
+    },
+    {
+      "id": "j40",
+      "prompt": "How many legs does a dog have?",
+      "answers": [
+        "Four",
+        "Two",
+        "Six",
+        "Eight"
+      ],
+      "correct": 0,
+      "category": "Animals",
+      "difficulty": 1
+    }
+  ]
+}

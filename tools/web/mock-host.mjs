@@ -76,7 +76,7 @@ function offset(pid) {
 
 const menu = {
   kind: "buttons", prompt: "Try a controller screen",
-  options: ["buttons", "bigButton", "textInput", "drawCanvas", "vote", "secretCard", "waiting", "tilt", "scoreboard"]
+  options: ["buttons", "bigButton", "textInput", "kidGuess", "drawCanvas", "vote", "secretCard", "waiting", "tilt", "scoreboard"]
     .map((k, i) => ({ id: "demo-" + k, label: k })),
 };
 const demos = {
@@ -84,6 +84,8 @@ const demos = {
     { id: "a", label: "Sydney" }, { id: "b", label: "Canberra" }, { id: "c", label: "Melbourne" }, { id: "d", label: "Perth" }] },
   bigButton: (p) => ({ kind: "bigButton", label: "Buzz!", color: p.color }),
   textInput: { kind: "textInput", prompt: "Guess the drawing! (type menu to go back)", placeholder: "Your guess", maxLength: 30, hint: "_ _ _ _ _" },
+  kidGuess: { kind: "textInput", prompt: "What is Ada drawing? Tap it or type it.", placeholder: "Spell it how it sounds", maxLength: 30, hint: "C _ _",
+    choices: [{ id: "pick-0", label: "Dog", color: "blue" }, { id: "pick-1", label: "Cat", color: "green" }, { id: "pick-2", label: "Fish", color: "orange" }, { id: "pick-3", label: "Bird", color: "purple" }] },
   drawCanvas: { kind: "drawCanvas", prompt: "Draw: a pineapple", palette: ["#1C1C1E", "#FF3B30", "#FF9500", "#FFCC00", "#34C759", "#007AFF", "#AF52DE", "#8E5A2B", "#FFFFFF"],
     actions: [{ id: "undo", label: "Undo" }, { id: "clear", label: "Clear" }, { id: "done", label: "Done", color: "green" }] },
   vote: { kind: "vote", prompt: "Who'd survive longest on a desert island?", options: [{ id: "p1", label: "Grandpa", color: "orange" }, { id: "p2", label: "Aunt Jo", color: "teal" }] },
@@ -92,6 +94,7 @@ const demos = {
   tilt: { kind: "tilt", prompt: "Roll your marble", hz: 20 },
   scoreboard: { kind: "buttons", prompt: "Pick the next game", showsScoreboard: true, options: [{ id: "game-trivia", label: "Trivia" }, { id: "playAgain", label: "Play again" }] },
 };
+const KID_PICKS = demos.kidGuess.choices.slice();
 const toMenu = (pid, ms = 1200) => setTimeout(() => show(pid, menu), ms);
 
 function onInput(pid, env) {
@@ -102,6 +105,7 @@ function onInput(pid, env) {
   if (v.kind === "button" && v.id.startsWith("demo-")) {
     const name = v.id.slice(5);
     if (name === "scoreboard") { players.forEach((x, i) => { x.lastGameScore = 300 - i * 100; x.totalScore = 900 - i * 200; x.score = 0; }); lobby(); }
+    if (name === "kidGuess") demos.kidGuess.choices = KID_PICKS.slice();
     const d = demos[name]; show(pid, typeof d === "function" ? d(p) : d);
     if (name === "waiting" || name === "secretCard") toMenu(pid, name === "waiting" ? 3000 : 8000);
     return;
@@ -118,6 +122,11 @@ function onInput(pid, env) {
     case "vote": send(pid, "haptic", { style: "medium" }); toMenu(pid); break;
     case "text":
       if (v.text.toLowerCase() === "menu") return toMenu(pid, 0);
+      if (env.payload.layoutID && demos.kidGuess.choices.some((o) => o.label === v.text)) {
+        if (v.text === "Cat") { send(pid, "haptic", { style: "success" }); return toMenu(pid); }
+        demos.kidGuess.choices = demos.kidGuess.choices.filter((o) => o.label !== v.text);
+        return show(pid, Object.assign({}, demos.kidGuess, { feedback: `Not "${v.text}". Keep guessing!` }));
+      }
       show(pid, Object.assign({}, demos.textInput, { feedback: `"${v.text}"? So close!` }));
       break;
   }
@@ -155,6 +164,7 @@ function onMessage(sock, state, env) {
     }
     case "input": onInput(pid, env); break;
     case "motion": if (Math.random() < 0.05) console.log(`[motion] x=${env.payload.x.toFixed(2)} y=${env.payload.y.toFixed(2)}`); break;
+    case "playerOptions": { const p = players.find((x) => x.id === pid); p.isKid = !!env.payload.isKid; console.log(`[options] ${p.name}: kid mode ${p.isKid ? "on" : "off"}`); lobby(); break; }
     case "setLeader": players.forEach((x) => (x.isVIP = x.id === env.payload.playerID)); lobby(); break;
     case "bye": players.splice(players.findIndex((x) => x.id === pid), 1); conns.delete(pid); lobby(); sock.destroy(); break;
   }

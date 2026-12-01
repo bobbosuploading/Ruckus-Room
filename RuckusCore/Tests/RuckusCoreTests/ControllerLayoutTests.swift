@@ -16,6 +16,7 @@ struct ControllerLayoutTests {
             Stroke(id: 1, color: "#000000", width: 0.01, points: [StrokePoint(x: 0.5, y: 0.5)], isEnd: true),
         ])),
         .textInput(.init(prompt: "What is Ada drawing?", hint: "_ _ _", feedback: "So close!")),
+        .textInput(.init(prompt: "Tap it or type it", hint: "C _ _", choices: [.init(id: "pick-0", label: "Cat", color: .green), .init(id: "pick-1", label: "Dog")])),
         .tilt(.init(prompt: "Tilt to roll", hz: 60)),
         .vote(.init(prompt: "Who did it?", options: [.init(id: "p1", label: "Ada")])),
         .secretCard(.init(title: "Your role", body: "You are the butler.")),

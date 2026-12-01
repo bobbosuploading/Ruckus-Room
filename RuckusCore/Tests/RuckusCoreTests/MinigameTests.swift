@@ -1,0 +1,145 @@
+import Foundation
+import Testing
+@testable import RuckusCore
+
+@MainActor
+@Suite("Minigames")
+struct MinigameTests {
+    let context = FakeContext(["Ada", "Bo", "Cy"])
+
+    func send(_ game: some PartyGame, _ name: String, _ value: InputValue, at time: TimeInterval) {
+        let id = context.id(name)
+        let layoutID = context.layouts[id]?.id ?? "none"
+        let envelope = Envelope(message: .input(Input(layoutID: layoutID, value: value)), seq: 1, t: time, from: id)
+        game.handle(envelope, from: id, now: time)
+    }
+
+    // MARK: Tap Frenzy
+
+    /// Intro 1000–1005, ready 1005–1008, tapping 1008–1018.
+    func startTapping(_ game: TapFrenzyGame) {
+        game.start(now: 1000)
+        game.tick(now: 1005)
+        #expect(game.phase == .ready)
+        game.tick(now: 1008)
+        #expect(game.phase == .tapping)
+    }
+
+    @Test func tapFrenzyCountsTapsAndKidsGetABonus() {
+        context.setKid("Bo")
+        let game = TapFrenzyGame(settings: .init(rounds: 1), context: context)
+        startTapping(game)
+        guard case .bigButton = context.layouts[context.id("Ada")]?.content else {
+            Issue.record("Everyone gets the big button")
+            return
+        }
+        for i in 0..<10 { send(game, "Ada", .tap, at: 1008.1 + Double(i) * 0.1) }
+        for i in 0..<10 { send(game, "Bo", .tap, at: 1008.1 + Double(i) * 0.1) }
+        // Too fast to be a finger: ignored.
+        send(game, "Cy", .tap, at: 1009.0)
+        send(game, "Cy", .tap, at: 1009.01)
+        #expect(game.roundTaps[context.id("Ada")] == 10)
+        #expect(game.roundTaps[context.id("Cy")] == 1)
+
+        game.tick(now: 1018)
+        #expect(game.phase == .reveal)
+        // A tap made just before the buzzer that arrives late still counts.
+        let late = Envelope(message: .input(Input(layoutID: "tap-r1", value: .tap)), seq: 2, t: 1017.99, from: context.id("Cy"))
+        game.handle(late, from: context.id("Cy"), now: 1018.05)
+        #expect(game.roundTaps[context.id("Cy")] == 2)
+        #expect(game.scores[context.id("Cy")] == 2)
+
+        #expect(game.scores[context.id("Ada")] == 10)
+        #expect(game.scores[context.id("Bo")] == 15)
+        game.tick(now: 1023)
+        #expect(game.isFinished)
+        #expect(context.finished)
+    }
+
+    // MARK: Echo
+
+    @Test func echoRoundsGrowAndMistakesCostLives() throws {
+        context.setKid("Cy")
+        let game = EchoGame(settings: .init(startLength: 3, lives: 1, kidLives: 3), context: context, rng: SeededGenerator(seed: 4))
+        game.start(now: 1000)
+        game.tick(now: 1005)
+        #expect(game.phase == .showing)
+        #expect(game.sequence.count == 3)
+        #expect(game.lives[context.id("Cy")] == 3)
+        if case .waiting = context.layouts[context.id("Ada")]?.content {} else { Issue.record("Watch the TV while it shows") }
+
+        // The TV lights the first pad after a short beat.
+        game.tick(now: 1005.7)
+        #expect(game.litPad == game.sequence[0])
+
+        game.tick(now: 1009)
+        #expect(game.phase == .repeating)
+        let sequence = game.sequence
+        for pad in sequence { send(game, "Ada", .button(id: "pad-\(pad)"), at: 1010) }
+        #expect(game.progress[context.id("Ada")] == .done)
+        let wrong = (sequence[0] + 1) % EchoGame.pads.count
+        send(game, "Bo", .button(id: "pad-\(wrong)"), at: 1010)
+        send(game, "Cy", .button(id: "pad-\(wrong)"), at: 1010)
+        // Everyone has finished or slipped: the round ends early.
+        #expect(game.phase == .roundEnd)
+        #expect(game.scores[context.id("Ada")] == 300)
+        #expect(game.isOut(context.id("Bo")))
+        #expect(!game.isOut(context.id("Cy")), "Kids get extra lives")
+
+        game.tick(now: 1014)
+        #expect(game.phase == .showing)
+        #expect(game.sequence.count == 4)
+        #expect(Array(game.sequence.prefix(3)) == sequence, "The same sequence, one longer")
+        #expect(game.progress[context.id("Bo")] == nil, "Bo is out")
+    }
+
+    @Test func echoEndsWhenEveryoneIsOut() {
+        let game = EchoGame(settings: .init(lives: 1), context: context, rng: SeededGenerator(seed: 1))
+        game.start(now: 1000)
+        game.tick(now: 1005)
+        game.tick(now: 1010)
+        #expect(game.phase == .repeating)
+        game.tick(now: 1030) // nobody answered: everyone runs out of time
+        #expect(game.phase == .roundEnd)
+        game.tick(now: 1034)
+        #expect(game.isFinished)
+    }
+
+    // MARK: Hot Potato
+
+    @Test func hotPotatoPassesAndPops() throws {
+        context.setKid("Cy")
+        let game = HotPotatoGame(settings: .init(rounds: 1, shortestFuse: 10, longestFuse: 10), context: context, rng: SeededGenerator(seed: 3))
+        game.start(now: 1000)
+        game.tick(now: 1005)
+        #expect(game.phase == .ready)
+        game.tick(now: 1008)
+        #expect(game.phase == .passing)
+        let first = try #require(game.holder)
+        let firstName = context.players.first { $0.id == first }!.name
+        guard case .bigButton = context.layouts[first]?.content else {
+            Issue.record("The holder gets the PASS button")
+            return
+        }
+        // Not-holders can't pass, and holding for a moment is required.
+        let other = context.players.first { $0.id != first }!.name
+        send(game, other, .tap, at: 1009)
+        #expect(game.holder == first)
+        send(game, firstName, .tap, at: 1008.1)
+        #expect(game.holder == first)
+        send(game, firstName, .tap, at: 1009)
+        let second = try #require(game.holder)
+        #expect(second != first)
+        #expect(game.passes == 1)
+
+        game.tick(now: 1018)
+        #expect(game.phase == .popped)
+        #expect(game.lastPopped == second)
+        #expect(game.scores[second] == 0)
+        for player in context.players where player.id != second {
+            #expect(game.scores[player.id] == (player.kid ? 150 : 100))
+        }
+        game.tick(now: 1023)
+        #expect(game.isFinished)
+    }
+}

@@ -7,16 +7,25 @@ public struct TriviaPack: Codable, Sendable, Equatable {
     /// What players pick on the setup screen, e.g. "History". Packs sharing a topic are
     /// pooled. Defaults to the title.
     public var topic: String?
+    /// False keeps the pack out of "Mix of everything" (e.g. the Kids packs); it's only
+    /// played when its topic is picked. Missing means true.
+    public var inMix: Bool?
     public var questions: [TriviaQuestion]
 
-    public init(id: String, title: String, topic: String? = nil, questions: [TriviaQuestion]) {
+    public init(id: String, title: String, topic: String? = nil, inMix: Bool? = nil, questions: [TriviaQuestion]) {
         self.id = id
         self.title = title
         self.topic = topic
+        self.inMix = inMix
         self.questions = questions
     }
 
     public var topicName: String { topic ?? title }
+
+    /// Whether this pack is played for `topic` (nil: "Mix of everything").
+    public func isPlayed(for topic: String?) -> Bool {
+        topic == nil ? inMix != false : topicName == topic
+    }
 
     /// Every topic across packs, in a stable order.
     public static func topics(in packs: [TriviaPack]) -> [String] {
@@ -135,7 +144,7 @@ public struct PreparedQuestion: Sendable, Equatable {
         avoiding recentlyUsed: Set<String> = [],
         using rng: inout SeededGenerator
     ) -> [PreparedQuestion] {
-        let chosen = packs.filter { topic == nil || $0.topicName == topic }
+        let chosen = packs.filter { $0.isPlayed(for: topic) }
         // A question without its own category shows its pack's topic on the TV.
         let all = chosen.flatMap { pack in
             pack.questions.map { question in

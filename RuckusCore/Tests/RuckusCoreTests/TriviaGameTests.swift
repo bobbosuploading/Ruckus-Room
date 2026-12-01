@@ -31,6 +31,12 @@ final class FakeContext: GameContext {
     func play(_ sound: GameSound) { sounds.append(sound) }
     func gameDidFinish() { finished = true }
 
+    func setKid(_ name: String, _ isKid: Bool = true) {
+        if let index = players.firstIndex(where: { $0.id == id(name) }) {
+            players[index].isKid = isKid
+        }
+    }
+
     func setConnected(_ name: String, _ connected: Bool) {
         if let index = players.firstIndex(where: { $0.id == id(name) }) {
             players[index].isConnected = connected
@@ -87,6 +93,44 @@ struct TriviaGameTests {
         #expect(game.answerCounts == [1, 2, 0, 0])
         #expect(context.sounds.contains(.correct))
         #expect(context.haptics.contains { $0 == (.fail, context.id("Cy")) })
+    }
+
+    @Test func kidsSeeTwoAnswersAndStillScore() {
+        context.setKid("Bo")
+        let game = makeGame()
+        startAndOpenFirstQuestion(game)
+        guard case .buttons(let kid) = context.layouts[context.id("Bo")]?.content,
+              case .buttons(let grownUp) = context.layouts[context.id("Ada")]?.content else {
+            Issue.record("Expected answer buttons")
+            return
+        }
+        #expect(grownUp.options.count == 4)
+        #expect(kid.options.count == 2)
+        #expect(kid.options.contains { $0.id == "answer-1" && $0.label == "4" }, "The right answer is always there")
+        press(game, "Bo", .button(id: "answer-1"), at: 1005)
+        // Scores land at the reveal, once everyone has answered.
+        press(game, "Ada", .button(id: "answer-0"), at: 1006)
+        press(game, "Cy", .button(id: "answer-0"), at: 1006)
+        #expect(game.phase == .reveal)
+        #expect(context.scores[context.id("Bo")] == 1000)
+    }
+
+    @Test func kidsLoseNothingForAWrongBuzz() throws {
+        context.setKid("Bo")
+        let game = makeGame(.buzzIn)
+        startAndOpenFirstQuestion(game)
+        press(game, "Bo", .tap, at: 1006)
+        game.tick(now: 1006.2)
+        #expect(game.buzzer == context.id("Bo"))
+        guard case .buttons(let kid) = context.layouts[context.id("Bo")]?.content else {
+            Issue.record("Kid should pick an answer after buzzing")
+            return
+        }
+        #expect(kid.options.count == 2)
+        let wrong = try #require(kid.options.first { $0.id != "answer-1" })
+        press(game, "Bo", .button(id: wrong.id), at: 1007)
+        #expect(game.lockedOut == [context.id("Bo")])
+        #expect(context.scores[context.id("Bo")] == 0)
     }
 
     @Test func pressTimeCountsNotArrivalTime() {

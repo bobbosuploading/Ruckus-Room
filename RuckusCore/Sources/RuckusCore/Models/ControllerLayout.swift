@@ -97,13 +97,18 @@ public struct ControllerLayout: Codable, Sendable, Equatable, Identifiable {
         public var hint: String?
         /// A line about the last attempt, e.g. "So close!". Added in build 6.
         public var feedback: String?
+        /// Buttons under the field (kid mode's word picks). Tapping one sends its `label` as
+        /// `.text`, exactly as if it was typed. While there are choices the keyboard doesn't
+        /// pop up on its own, so it can't cover them. Added in build 10; older phones ignore it.
+        public var choices: [Option]?
 
-        public init(prompt: String, placeholder: String? = nil, maxLength: Int = 40, hint: String? = nil, feedback: String? = nil) {
+        public init(prompt: String, placeholder: String? = nil, maxLength: Int = 40, hint: String? = nil, feedback: String? = nil, choices: [Option]? = nil) {
             self.prompt = prompt
             self.placeholder = placeholder
             self.maxLength = maxLength
             self.hint = hint
             self.feedback = feedback
+            self.choices = choices
         }
     }
 
