@@ -10,14 +10,32 @@ struct GameView: View {
     @AppStorage("kidMode") private var kidMode = false
 
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: 12) {
             statusBar
-            Spacer()
-            content
-                .shake(on: misses)
-            Spacer()
+                .padding(.horizontal)
+            // Long layouts (the leader's game picker grows with every new game) scroll here
+            // instead of pushing the status bar up under the clock and the Leave button.
+            // Short ones stay centered and don't move.
+            GeometryReader { proxy in
+                if isDrawing {
+                    // Drags on the pad must draw, not scroll; the pad sizes itself to fit.
+                    content
+                        .shake(on: misses)
+                        .padding(.horizontal)
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                } else {
+                    ScrollView {
+                        content
+                            .shake(on: misses)
+                            .padding(.horizontal)
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                }
+            }
         }
-        .padding()
+        .padding(.top, 8)
         .foregroundStyle(RuckusTheme.current.ink)
         .overlay {
             ConfettiBurst(trigger: celebrations, count: 70, duration: 2.6).ignoresSafeArea()
@@ -72,6 +90,11 @@ struct GameView: View {
         case .textInput, .drawCanvas: layout.content.kind.rawValue
         default: layout.id
         }
+    }
+
+    private var isDrawing: Bool {
+        if session.status == .joined, case .drawCanvas = session.layout?.content { return true }
+        return false
     }
 
     @State private var celebrations = 0

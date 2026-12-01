@@ -92,7 +92,10 @@ const demos = {
   secretCard: { kind: "secretCard", title: "You're the detective", body: "The butler was in the garden at 9 pm." },
   waiting: { kind: "waiting", message: "Look at the TV! Back to the menu in 3 s." },
   tilt: { kind: "tilt", prompt: "Roll your marble", hz: 20 },
-  scoreboard: { kind: "buttons", prompt: "Pick the next game", showsScoreboard: true, options: [{ id: "game-trivia", label: "Trivia" }, { id: "playAgain", label: "Play again" }] },
+  // Like the leader's picker on the TV: every game, then Music, then the scores (should scroll on a phone).
+  scoreboard: { kind: "buttons", prompt: "You're the leader. Pick a game.", showsScoreboard: true, options: [
+    ...["Trivia", "Buzzer Trivia", "Draw & Guess", "Tap Frenzy", "Echo", "Hot Potato", "Pachisi"].map((label) => ({ id: "game-" + label.toLowerCase().replace(/\W+/g, "-"), label, color: "green" })),
+    { id: "toggleMusic", label: "Music: on", color: "blue" }] },
 };
 const KID_PICKS = demos.kidGuess.choices.slice();
 const toMenu = (pid, ms = 1200) => setTimeout(() => show(pid, menu), ms);
@@ -114,7 +117,7 @@ function onInput(pid, env) {
     case "tap": send(pid, "haptic", { style: "success" }); p.score += 100; lobby(); toMenu(pid, 1500); break;
     case "button":
       if (v.id === "undo" || v.id === "clear") return;
-      if (v.id === "done" || v.id === "playAgain" || v.id === "game-trivia") return toMenu(pid, 200);
+      if (v.id === "done" || v.id === "playAgain" || v.id === "toggleMusic" || v.id.startsWith("game-")) return toMenu(pid, 200);
       send(pid, "haptic", { style: v.id === "b" ? "success" : "fail" });
       if (v.id === "b") { p.score += 250; lobby(); }
       toMenu(pid);
