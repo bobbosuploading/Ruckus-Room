@@ -216,7 +216,7 @@ public final class HostSession {
         guard player != players[index] else { return }
         players[index] = player
         broadcastLobby()
-        onPlayerOptionsChanged?(player)
+        onPlayerOptionsChanged?(player.id)
     }
 
     /// Converts a phone timestamp to host time using that phone's clock offset.

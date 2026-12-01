@@ -40,7 +40,7 @@ struct CrowdTests {
         #expect(!plain.isPlayed(for: nil, crowd: .kids))
     }
 
-    @Test func kidsCrowdOnlyOffersKidFriendlyGames() {
+    @MainActor @Test func kidsCrowdOnlyOffersKidFriendlyGames() {
         #expect(TriviaGame.info.isOffered(for: .kids))
         #expect(DrawingGame.info.isOffered(for: .kids))
         #expect(EchoGame.info.isOffered(for: .kids))
