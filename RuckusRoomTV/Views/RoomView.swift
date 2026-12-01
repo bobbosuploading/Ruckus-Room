@@ -20,6 +20,8 @@ struct RoomView: View {
                 TriviaView(director: director, game: game)
             case .playing(_, let game as DrawingGame):
                 DrawingView(director: director, game: game)
+            case .playing(_, let game as PachisiGame):
+                PachisiView(director: director, game: game)
             case .playing(let info, _):
                 Text("\(info.name) isn't on this TV yet.")
             }
@@ -234,7 +236,7 @@ struct GameResultsView: View {
                             }
                             .popIn()
                     }
-                    RuckusTitle(tied.count > 1 ? "It's a tie!" : "\(winner.player.name) wins!", size: 110)
+                    RuckusTitle(game.resultsTitle ?? (tied.count > 1 ? "It's a tie!" : "\(winner.player.name) wins!"), size: 110)
                         .popIn(delay: 0.15)
                         .pulse(amount: 0.03, period: 1.6)
                 }

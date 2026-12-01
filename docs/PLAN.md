@@ -59,7 +59,7 @@ Names below are working titles. All games are original designs; describe genres 
 | 19 | **Wolves & Villagers** (working title) | Classic hidden-role game: secret roles on phones, wolves pick a target at night, everyone discusses and votes by day. TV narrates. | 3 (M5) |
 | 20 | **Farkle** | Push-your-luck dice: roll 6, keep scorers, bank or risk it. Dice on TV, keep/bank/roll on phone. | 4 (M5b) |
 | 21 | **Pass the Chips** | Left/center/right chip-passing dice game; pure luck, quick laughs. (Original name; don't use the "LCR" brand.) | 4 (M5b) |
-| 22 | **Pachisi** | Traditional race board game: roll, move pieces home, land on others to send them back. Generic name only. | 4 (M5b) |
+| 22 | **Pachisi** | Traditional race board game: roll, move pieces home, land on others to send them back. Generic name only. **Pulled forward for the Dec 11 trip** (kid-friendly rules, teams for big groups). | 4 (M5b) |
 | 23 | **Dominoes** | Point scoring ("all fives" style: score when open ends total a multiple of 5) plus pips left in opponents' hands; target score chosen by players (100 / 150 / 200 / 250). Tiles in hand on the phone. | 4 (M5b) |
 | 24 | **Bingo** | TV calls numbers, each phone is your card (auto-mark optional); patterns selectable. | 4 (M5b) |
 | 25 | **Crazy Eights** | Match suit or rank, eights wild, first out wins; multi-round with points. Hand on the phone. | 4 (M5b) |
@@ -67,7 +67,8 @@ Names below are working titles. All games are original designs; describe genres 
 **Players: 2–12** (agreed Nov 30, 2026; today `HostSession.maxPlayers` is 8 with 8 colors).
 Games outside 2–12: Draw & Guess, Face Off, Same Brain, Who's Most Likely, Hot Potato, Bluff Stuff,
 Pass the Chips 3–12; Scribble Chain, Odd One Out, Charades 4–12; Wolves & Villagers 6–12;
-Murder Mystery 4–10; Marble Run, Party Board, Crazy Eights 2–8; Pachisi 2–6; Dominoes 2–4.
+Murder Mystery 4–10; Marble Run, Party Board, Crazy Eights 2–8; Dominoes 2–4. Pachisi is 2–12: up to
+four sides, so five or more players (or the Teams setting) play as teams that share a side.
 Set these as each game's `minPlayers`/`maxPlayers`; the TV greys out games that don't fit the room.
 With **Debug tools** on (the existing lobby toggle, which also works in TestFlight builds), every
 game is selectable at any player count, including 1. Each game must still start and finish
@@ -295,7 +296,15 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 
 ### M5b: Classic games (public domain)
 - [ ] Shared pieces: dice roller on the TV (rolls decided by the host's seeded RNG), a `hand` layout (cards or domino tiles on the phone, tap to play, playable ones highlighted), a host-side card deck/shuffler, and an end-of-round score sheet with a target score the players pick.
-- [ ] Farkle, Pass the Chips, Bingo, Crazy Eights, Dominoes, Pachisi (Pachisi reuses the M4 board scene).
+- [ ] Farkle, Pass the Chips, Bingo, Crazy Eights, Dominoes.
+- [x] Pachisi (built early for the Dec 11 trip; its own board view, not the M4 board scene). Rules are
+      tuned for a 7-year-old: Roll! is the phone's big button, piece buttons say "Piece 1/2…" to match
+      the numbers on the TV, the TV moves when there's only one choice, no exact roll needed to get
+      home, a 6 rolls again (max 3 in a row), star and start squares are safe. Setup: 1–4 pieces each
+      (default 2, about 15 minutes), Teams off/auto/2/3/4 (teammates take turns rolling; a teammate
+      takes over if the roller's phone drops), come out on 1 or 6 / 6 / any roll. The TV rolls for
+      skipped players. Uses only the `bigButton` and `buttons` layouts, so the iPhone app and the
+      browser controller need no changes.
 - [ ] Rules: use traditional, public-domain games only, under generic names with our own art. Never use brand names (e.g. LCR, Parcheesi, Uno, Yahtzee). No poker or other simulated gambling (it would raise the whole app to 17+).
 
 ### M6: Remote play (after App Store launch, as the first big free update)

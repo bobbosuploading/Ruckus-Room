@@ -203,6 +203,7 @@ struct GameCardLabel: View {
         case TriviaGame.info.id: "questionmark"
         case TriviaGame.buzzInfo.id: "bolt.fill"
         case DrawingGame.info.id: "pencil.tip"
+        case PachisiGame.info.id: "die.face.5.fill"
         default: "sparkles"
         }
     }
