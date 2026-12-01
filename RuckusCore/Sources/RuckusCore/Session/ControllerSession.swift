@@ -31,6 +31,8 @@ public final class ControllerSession {
     public var name: String
     public var color: PlayerColor
     public let appVersion: String
+    /// Kid mode (easier spelling, fewer trivia answers). Change it with `setKid(_:)`.
+    public private(set) var isKid: Bool
 
     /// Every new layout from the host (bots use this to react).
     @ObservationIgnored public var onLayout: (@MainActor (ControllerLayout) -> Void)?
@@ -49,12 +51,14 @@ public final class ControllerSession {
         color: PlayerColor,
         appVersion: String,
         rejoinToken: String? = nil,
+        isKid: Bool = false,
         makeTransport: @escaping @MainActor () -> any GameTransport
     ) {
         self.name = name
         self.color = color
         self.appVersion = appVersion
         self.rejoinToken = rejoinToken
+        self.isKid = isKid
         self.makeTransport = makeTransport
     }
 
@@ -116,6 +120,13 @@ public final class ControllerSession {
         send(.input(Input(layoutID: layout.id, value: value)))
     }
 
+    /// Turns kid mode on or off and tells the TV right away (or with the next welcome).
+    public func setKid(_ isKid: Bool) {
+        guard isKid != self.isKid else { return }
+        self.isKid = isKid
+        if status == .joined { sendOptions() }
+    }
+
     /// Leader only: hand the leader role to another player. The TV checks it.
     public func makeLeader(_ player: PlayerID) {
         send(.setLeader(SetLeader(playerID: player)))
@@ -132,6 +143,10 @@ public final class ControllerSession {
     }
 
     // MARK: Private
+
+    private func sendOptions() {
+        send(.playerOptions(PlayerOptions(isKid: isKid)))
+    }
 
     private func send(_ message: Message) {
         seq += 1
@@ -165,6 +180,8 @@ public final class ControllerSession {
             roomName = welcome.roomName
             reconnectAttempts = 0
             status = .joined
+            // Every join and rejoin; the TV only acts on a change.
+            sendOptions()
         case .lobbyState(let state):
             lobby = state
         case .layout(let newLayout):

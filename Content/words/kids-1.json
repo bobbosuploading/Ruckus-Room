@@ -1,0 +1,269 @@
+{
+  "id": "kids-1",
+  "title": "Kids",
+  "topic": "Kids",
+  "inMix": false,
+  "words": [
+    {
+      "word": "sun",
+      "difficulty": 1
+    },
+    {
+      "word": "moon",
+      "difficulty": 1
+    },
+    {
+      "word": "star",
+      "difficulty": 1
+    },
+    {
+      "word": "cat",
+      "difficulty": 1
+    },
+    {
+      "word": "dog",
+      "difficulty": 1
+    },
+    {
+      "word": "fish",
+      "difficulty": 1
+    },
+    {
+      "word": "bird",
+      "difficulty": 1
+    },
+    {
+      "word": "cow",
+      "difficulty": 1
+    },
+    {
+      "word": "pig",
+      "difficulty": 1
+    },
+    {
+      "word": "duck",
+      "difficulty": 1
+    },
+    {
+      "word": "frog",
+      "difficulty": 1
+    },
+    {
+      "word": "snake",
+      "difficulty": 1
+    },
+    {
+      "word": "bee",
+      "difficulty": 1
+    },
+    {
+      "word": "spider",
+      "difficulty": 1
+    },
+    {
+      "word": "apple",
+      "difficulty": 1
+    },
+    {
+      "word": "banana",
+      "difficulty": 1
+    },
+    {
+      "word": "pizza",
+      "difficulty": 1
+    },
+    {
+      "word": "cake",
+      "difficulty": 1
+    },
+    {
+      "word": "cookie",
+      "difficulty": 1
+    },
+    {
+      "word": "ice cream",
+      "difficulty": 1,
+      "alternates": [
+        "icecream"
+      ]
+    },
+    {
+      "word": "egg",
+      "difficulty": 1
+    },
+    {
+      "word": "carrot",
+      "difficulty": 1
+    },
+    {
+      "word": "ball",
+      "difficulty": 1
+    },
+    {
+      "word": "kite",
+      "difficulty": 1
+    },
+    {
+      "word": "car",
+      "difficulty": 1
+    },
+    {
+      "word": "bus",
+      "difficulty": 1
+    },
+    {
+      "word": "boat",
+      "difficulty": 1
+    },
+    {
+      "word": "train",
+      "difficulty": 1
+    },
+    {
+      "word": "plane",
+      "difficulty": 1,
+      "alternates": [
+        "airplane",
+        "aeroplane"
+      ]
+    },
+    {
+      "word": "rocket",
+      "difficulty": 1
+    },
+    {
+      "word": "house",
+      "difficulty": 1
+    },
+    {
+      "word": "tree",
+      "difficulty": 1
+    },
+    {
+      "word": "flower",
+      "difficulty": 1
+    },
+    {
+      "word": "rain",
+      "difficulty": 1
+    },
+    {
+      "word": "cloud",
+      "difficulty": 1
+    },
+    {
+      "word": "rainbow",
+      "difficulty": 1
+    },
+    {
+      "word": "snowman",
+      "difficulty": 1
+    },
+    {
+      "word": "hat",
+      "difficulty": 1
+    },
+    {
+      "word": "shoe",
+      "difficulty": 1
+    },
+    {
+      "word": "sock",
+      "difficulty": 1
+    },
+    {
+      "word": "bed",
+      "difficulty": 1
+    },
+    {
+      "word": "cup",
+      "difficulty": 1
+    },
+    {
+      "word": "book",
+      "difficulty": 1
+    },
+    {
+      "word": "clock",
+      "difficulty": 1
+    },
+    {
+      "word": "key",
+      "difficulty": 1
+    },
+    {
+      "word": "door",
+      "difficulty": 1
+    },
+    {
+      "word": "window",
+      "difficulty": 1
+    },
+    {
+      "word": "chair",
+      "difficulty": 1
+    },
+    {
+      "word": "heart",
+      "difficulty": 1
+    },
+    {
+      "word": "smile",
+      "difficulty": 1
+    },
+    {
+      "word": "ghost",
+      "difficulty": 1
+    },
+    {
+      "word": "robot",
+      "difficulty": 1
+    },
+    {
+      "word": "crown",
+      "difficulty": 1
+    },
+    {
+      "word": "balloon",
+      "difficulty": 1
+    },
+    {
+      "word": "dinosaur",
+      "difficulty": 1,
+      "alternates": [
+        "dino"
+      ]
+    },
+    {
+      "word": "castle",
+      "difficulty": 1
+    },
+    {
+      "word": "bike",
+      "difficulty": 1,
+      "alternates": [
+        "bicycle"
+      ]
+    },
+    {
+      "word": "drum",
+      "difficulty": 1
+    },
+    {
+      "word": "spoon",
+      "difficulty": 1
+    },
+    {
+      "word": "worm",
+      "difficulty": 1
+    },
+    {
+      "word": "turtle",
+      "difficulty": 1
+    },
+    {
+      "word": "owl",
+      "difficulty": 1
+    }
+  ]
+}

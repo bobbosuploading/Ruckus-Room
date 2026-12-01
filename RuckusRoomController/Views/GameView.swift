@@ -6,6 +6,8 @@ import UIKit
 struct GameView: View {
     let session: ControllerSession
     let onLeave: () -> Void
+    /// Same setting as the join sheet's toggle; changing it here tells the TV at once.
+    @AppStorage("kidMode") private var kidMode = false
 
     var body: some View {
         VStack(spacing: 24) {
@@ -39,7 +41,14 @@ struct GameView: View {
                     }
                 }
             }
+            // In the "…" menu: kid mode can be switched mid-game (e.g. passing the phone to a kid).
+            ToolbarItem(placement: .secondaryAction) {
+                Toggle(isOn: $kidMode) {
+                    Label("Kid mode (easier spelling)", systemImage: "figure.child")
+                }
+            }
         }
+        .onChange(of: kidMode) { _, isKid in session.setKid(isKid) }
         // Keep the screen awake while in a game.
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true

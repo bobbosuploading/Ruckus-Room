@@ -44,6 +44,8 @@ public final class HostSession {
     /// The lobby or the running game sets this so late and returning players catch up.
     /// Called after the leader changes hands, so the TV can refresh the leader's controls.
     @ObservationIgnored public var onLeaderChanged: (@MainActor () -> Void)?
+    /// Called after a player's options (kid mode) change, so the TV can refresh their screen.
+    @ObservationIgnored public var onPlayerOptionsChanged: (@MainActor (PlayerID) -> Void)?
     @ObservationIgnored public var layoutForJoiningPlayer: (@MainActor (Player) -> ControllerLayout)?
 
     @ObservationIgnored private let transport: any GameTransport
@@ -195,6 +197,15 @@ public final class HostSession {
         onLeaderChanged?()
     }
 
+    /// Applies a phone's own options. Unset fields leave the current value alone.
+    public func setOptions(_ options: PlayerOptions, for player: PlayerID) {
+        guard let index = players.firstIndex(where: { $0.id == player }) else { return }
+        guard let isKid = options.isKid, players[index].kid != isKid else { return }
+        players[index].isKid = isKid
+        broadcastLobby()
+        onPlayerOptionsChanged?(player)
+    }
+
     /// Converts a phone timestamp to host time using that phone's clock offset.
     /// Use this, not arrival order, to judge buzz-ins and reaction games.
     public func hostTime(of envelope: Envelope, from player: PlayerID) -> TimeInterval? {
@@ -263,6 +274,8 @@ public final class HostSession {
             // Only the current leader can hand the role on.
             guard players.first(where: { $0.id == player })?.isVIP == true, request.playerID != player else { return }
             makeLeader(request.playerID)
+        case .playerOptions(let options):
+            setOptions(options, for: player)
         default:
             break
         }

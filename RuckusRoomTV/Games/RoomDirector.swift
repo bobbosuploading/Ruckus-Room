@@ -25,7 +25,9 @@ final class RoomDirector {
         let color: PlayerColor
     }
 
-    static let games = [TriviaGame.info, TriviaGame.buzzInfo, DrawingGame.info]
+    static let games = [TriviaGame.info, TriviaGame.buzzInfo, DrawingGame.info, TapFrenzyGame.info, EchoGame.info, HotPotatoGame.info]
+    /// Quick games with no setup choices and no content to load.
+    static let minigameIDs: Set<String> = [TapFrenzyGame.info.id, EchoGame.info.id, HotPotatoGame.info.id]
     static let questionsPerGame = 10
 
     private(set) var screen: Screen = .lobby {
@@ -128,6 +130,11 @@ final class RoomDirector {
         session.onLeaderChanged = { [weak self] in
             self?.refreshLayouts()
         }
+        // Kid mode changes what a player's phone shows (word buttons, fewer answers).
+        session.onPlayerOptionsChanged = { [weak self] id in
+            guard let self, let player = self.session.players.first(where: { $0.id == id }), player.isConnected else { return }
+            self.session.showLayout(self.layout(for: player), to: id)
+        }
     }
 
     /// Every trivia topic in the bundled packs.
@@ -151,6 +158,7 @@ final class RoomDirector {
 
     /// The settings a game offers before it starts, as buttons for the TV and the leader's phone.
     func setupChoices(for info: GameInfo) -> [SetupChoice] {
+        if Self.minigameIDs.contains(info.id) { return [] }
         if info.id == DrawingGame.info.id {
             return [
                 .init(id: "cycleWordTopic", label: "Words: \(wordTopicName)", color: .blue),
@@ -186,7 +194,8 @@ final class RoomDirector {
 
     /// Why a game can't be played at all (its content is missing), if so.
     func problem(for info: GameInfo) -> String? {
-        info.id == DrawingGame.info.id ? wordsProblem : contentProblem
+        if Self.minigameIDs.contains(info.id) { return nil }
+        return info.id == DrawingGame.info.id ? wordsProblem : contentProblem
     }
 
     func canStart(_ info: GameInfo) -> Bool {
@@ -269,8 +278,20 @@ final class RoomDirector {
             startDrawing(info)
             return
         }
+        if Self.minigameIDs.contains(info.id) {
+            let game: any PausableGame = switch info.id {
+            case TapFrenzyGame.info.id: TapFrenzyGame(context: self)
+            case EchoGame.info.id: EchoGame(context: self)
+            default: HotPotatoGame(context: self)
+            }
+            session.clearReady()
+            screen = .playing(info, game)
+            game.start(now: MonotonicClock.now())
+            startTicking(game)
+            return
+        }
         var rng = SeededGenerator()
-        let topicPacks = packs.filter { topic == nil || $0.topicName == topic }
+        let topicPacks = packs.filter { $0.isPlayed(for: topic) }
         let allKeys = Set(topicPacks.flatMap { pack in pack.questions.map { "\(pack.id)/\($0.id)" } })
         // Once nearly everything in this topic has been asked, start its rotation over.
         if allKeys.subtracting(recentQuestions).count < Self.questionsPerGame {
@@ -303,7 +324,7 @@ final class RoomDirector {
         var rng = SeededGenerator()
         let turns = connectedCount * drawRounds
         let needed = turns * 3
-        let topicPacks = wordPacks.filter { wordTopic == nil || $0.topicName == wordTopic }
+        let topicPacks = wordPacks.filter { $0.isPlayed(for: wordTopic) }
         let allKeys = Set(topicPacks.flatMap { pack in pack.words.map { "\(pack.id)/\($0.word)" } })
         // Once nearly every word in this topic has been offered, start its rotation over.
         if allKeys.subtracting(recentWords).count < needed {

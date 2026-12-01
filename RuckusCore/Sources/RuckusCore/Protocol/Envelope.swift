@@ -4,6 +4,8 @@ public enum MessageType: String, Codable, Sendable, CaseIterable {
     case hello, welcome, lobbyState, layout, input, motion, haptic, ping, pong, kick, bye
     /// Added in build 4. An older TV answers it with a protocol error and ignores it.
     case setLeader
+    /// Added in build 10: per-player options such as kid mode. An older TV ignores it.
+    case playerOptions
 }
 
 public enum Message: Sendable, Equatable {
@@ -19,6 +21,7 @@ public enum Message: Sendable, Equatable {
     case kick(Kick)
     case bye(Bye)
     case setLeader(SetLeader)
+    case playerOptions(PlayerOptions)
 
     public var type: MessageType {
         switch self {
@@ -34,6 +37,7 @@ public enum Message: Sendable, Equatable {
         case .kick: .kick
         case .bye: .bye
         case .setLeader: .setLeader
+        case .playerOptions: .playerOptions
         }
     }
 }
@@ -96,6 +100,7 @@ public struct Envelope: Codable, Sendable, Equatable {
         case .kick: message = .kick(try c.decode(Kick.self, forKey: .payload))
         case .bye: message = .bye(try c.decode(Bye.self, forKey: .payload))
         case .setLeader: message = .setLeader(try c.decode(SetLeader.self, forKey: .payload))
+        case .playerOptions: message = .playerOptions(try c.decode(PlayerOptions.self, forKey: .payload))
         }
     }
 
@@ -119,6 +124,7 @@ public struct Envelope: Codable, Sendable, Equatable {
         case .kick(let p): try c.encode(p, forKey: .payload)
         case .bye(let p): try c.encode(p, forKey: .payload)
         case .setLeader(let p): try c.encode(p, forKey: .payload)
+        case .playerOptions(let p): try c.encode(p, forKey: .payload)
         }
     }
 }

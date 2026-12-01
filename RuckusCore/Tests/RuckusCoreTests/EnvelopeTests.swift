@@ -21,6 +21,7 @@ struct EnvelopeTests {
         .kick(Kick(reason: .roomFull, message: "Full")),
         .bye(Bye(reason: nil)),
         .setLeader(SetLeader(playerID: PlayerID("p2"))),
+        .playerOptions(PlayerOptions(isKid: true)),
     ]
 
     @Test("Every message type survives a round trip", arguments: EnvelopeTests.sampleMessages)

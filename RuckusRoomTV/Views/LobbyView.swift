@@ -9,8 +9,8 @@ struct LobbyView: View {
     private var session: HostSession { director.session }
 
     var body: some View {
-        VStack(spacing: hasScores ? 28 : 44) {
-            RuckusTitle("Ruckus Room", size: hasScores ? 80 : 124)
+        VStack(spacing: hasScores ? 24 : 36) {
+            RuckusTitle("Ruckus Room", size: hasScores ? 80 : 110)
                 .popIn()
 
             statusLine
@@ -48,7 +48,8 @@ struct LobbyView: View {
                     .foregroundStyle(theme.inkSecondary)
             }
 
-            HStack(spacing: 44) {
+            // Three across, so more games wrap onto a second row.
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(520), spacing: 44), count: 3), spacing: 32) {
                 ForEach(Array(RoomDirector.games.enumerated()), id: \.element.id) { index, info in
                     Button {
                         director.choose(info)
@@ -152,6 +153,9 @@ private struct PlayerTile: View {
             if player.isVIP {
                 Text("Leader").font(.ruckus(22, weight: .heavy)).foregroundStyle(theme.highlight)
             }
+            if player.kid {
+                Text("Kid mode").font(.ruckus(22, weight: .heavy)).foregroundStyle(theme.accent2)
+            }
             if !player.isConnected {
                 Text("Reconnecting…").font(.ruckus(22, weight: .semibold)).foregroundStyle(theme.inkSecondary)
             }
@@ -179,13 +183,14 @@ struct GameCardLabel: View {
                 .font(.ruckus(24, weight: .medium))
                 .foregroundStyle(theme.cardInkSecondary)
                 .multilineTextAlignment(.leading)
-                .lineLimit(3)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
                 .padding(.trailing, 70)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 32)
         .padding(.vertical, 26)
-        .frame(width: 520, height: 210, alignment: .topLeading)
+        .frame(width: 520, height: 160, alignment: .topLeading)
         .overlay(alignment: .topTrailing) {
             Image(systemName: Self.symbol(for: info))
                 .font(.system(size: 36, weight: .heavy))
@@ -203,6 +208,9 @@ struct GameCardLabel: View {
         case TriviaGame.info.id: "questionmark"
         case TriviaGame.buzzInfo.id: "bolt.fill"
         case DrawingGame.info.id: "pencil.tip"
+        case TapFrenzyGame.info.id: "hand.tap.fill"
+        case EchoGame.info.id: "square.grid.2x2.fill"
+        case HotPotatoGame.info.id: "flame.fill"
         default: "sparkles"
         }
     }

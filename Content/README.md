@@ -28,6 +28,8 @@ Rules:
 topic are pooled, so "History 2" can join "History 1". `difficulty` (optional) is 1 easy,
 2 medium, 3 hard; missing means easy. A game prefers the chosen difficulty and fills from
 the nearest one when a topic runs short. `make test-core` validates every pack.
+`"inMix": false` (optional, trivia and words) keeps a pack out of "Mix of everything": it's
+only played when its topic is picked. The Kids packs use it so grown-up games stay grown-up.
 
 ## words/*.json (drawing game)
 ```json

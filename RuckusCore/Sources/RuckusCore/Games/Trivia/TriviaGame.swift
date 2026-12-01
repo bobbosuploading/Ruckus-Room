@@ -9,6 +9,9 @@ import Observation
 ///   not arrival or sound), then that player picks the answer. Wrong answers cost points and
 ///   lock the player out of that question; the others can buzz again.
 ///
+/// Kid mode (`Player.isKid`): kids see two answers instead of four, and a wrong buzz-in
+/// answer costs them nothing.
+///
 /// Driven by `tick(now:)` with the host's monotonic time; all deadlines are in game time
 /// (`GameClock`), so pausing freezes them.
 @MainActor
@@ -366,8 +369,9 @@ public final class TriviaGame: PartyGame {
             reveal(at: t, sound: .correct)
             return
         }
-        // A wrong answer costs points; running out of time just locks the player out.
-        let penalty = choice == nil ? 0 : settings.wrongBuzzPenalty
+        // A wrong answer costs points (not for kids); running out of time just locks the player out.
+        let isKid = context.players.first { $0.id == player }?.kid == true
+        let penalty = choice == nil || isKid ? 0 : settings.wrongBuzzPenalty
         results[player] = Result(choice: choice, points: -penalty, isCorrect: false)
         scores[player, default: 0] -= penalty
         context.setScores(scores)
@@ -488,6 +492,16 @@ public final class TriviaGame: PartyGame {
         return index
     }
 
+    /// Kids (`Player.isKid`) get two answers: the right one and one wrong one, which varies
+    /// from question to question. Ids keep the original indexes, so judging is unchanged.
+    private func answerOptions(_ question: PreparedQuestion, for player: Player) -> [ControllerLayout.Option] {
+        let all = answerOptions(question)
+        guard player.kid, all.count > 2 else { return all }
+        let wrong = all.indices.filter { $0 != question.correctIndex }
+        let keep = wrong[(questionIndex + player.id.rawValue.count) % wrong.count]
+        return all.indices.filter { $0 == question.correctIndex || $0 == keep }.map { all[$0] }
+    }
+
     private func answerOptions(_ question: PreparedQuestion) -> [ControllerLayout.Option] {
         question.answers.enumerated().map { index, answer in
             ControllerLayout.Option(
@@ -539,13 +553,13 @@ public final class TriviaGame: PartyGame {
                 }
                 return ControllerLayout(
                     id: questionLayoutID,
-                    content: .buttons(.init(prompt: question.prompt, options: answerOptions(question)))
+                    content: .buttons(.init(prompt: question.prompt, options: answerOptions(question, for: player)))
                 )
             case .buzzIn:
                 if buzzer == player.id {
                     return ControllerLayout(
                         id: buzzAnswerLayoutID,
-                        content: .buttons(.init(prompt: "You buzzed in! Pick your answer.", options: answerOptions(question)))
+                        content: .buttons(.init(prompt: "You buzzed in! Pick your answer.", options: answerOptions(question, for: player)))
                     )
                 }
                 if let buzzer {

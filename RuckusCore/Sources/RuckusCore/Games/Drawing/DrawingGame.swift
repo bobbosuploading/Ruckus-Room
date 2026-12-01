@@ -7,6 +7,10 @@ import Observation
 /// right guesses score more, and the drawer scores for each player who gets it. The drawer
 /// rotates through everyone, `rounds` times.
 ///
+/// Kid mode (`Player.isKid`) helps young guessers spell: sounds-like guesses count, the hint
+/// starts with the first letter, and after `kidPicksAfter` seconds a few word buttons appear
+/// under the field (the answer plus decoys) so they can tap instead of type.
+///
 /// Driven by `tick(now:)` with the host's monotonic time; deadlines are in game time
 /// (`GameClock`), so pausing freezes them.
 @MainActor
@@ -31,6 +35,10 @@ public final class DrawingGame: PausableGame {
         public var hintTimes: [Double]
         /// Shown on the intro screen, e.g. "Animals · Easy".
         public var subtitle: String?
+        /// Seconds into the drawing before kids get word buttons to tap.
+        public var kidPicksAfter: TimeInterval
+        /// How many word buttons kids get (the answer plus decoys).
+        public var kidPickCount: Int
 
         public init(
             rounds: Int = 1,
@@ -43,7 +51,9 @@ public final class DrawingGame: PausableGame {
             minGuessPoints: Int = 400,
             drawerPointsPerGuess: Int = 200,
             hintTimes: [Double] = [0.5, 0.75],
-            subtitle: String? = nil
+            subtitle: String? = nil,
+            kidPicksAfter: TimeInterval = 12,
+            kidPickCount: Int = 4
         ) {
             self.rounds = rounds
             self.wordChoices = wordChoices
@@ -56,6 +66,8 @@ public final class DrawingGame: PausableGame {
             self.drawerPointsPerGuess = drawerPointsPerGuess
             self.hintTimes = hintTimes
             self.subtitle = subtitle
+            self.kidPicksAfter = kidPicksAfter
+            self.kidPickCount = kidPickCount
         }
     }
 
@@ -126,6 +138,11 @@ public final class DrawingGame: PausableGame {
     @ObservationIgnored private var feedback: [PlayerID: String] = [:]
     @ObservationIgnored private var pointCount = 0
     @ObservationIgnored private var rng: SeededGenerator
+    /// Word buttons for kids this turn (the answer plus decoys), in display order.
+    @ObservationIgnored private var kidPicks: [String] = []
+    /// Buttons each kid already tried (wrong ones disappear).
+    @ObservationIgnored private var kidPicksTried: [PlayerID: Set<String>] = [:]
+    @ObservationIgnored private var kidPicksShown = false
 
     /// `words` should hold at least `wordChoices` per turn; it's reused from the start if it runs out.
     public init(settings: Settings, words: [PreparedWord], context: any GameContext, rng: SeededGenerator = SeededGenerator()) {
@@ -217,6 +234,7 @@ public final class DrawingGame: PausableGame {
                 reveal(at: t, sound: nil)
             } else {
                 revealHints(at: t)
+                showKidPicksIfDue(at: t)
             }
         case .reveal:
             if t >= phaseEndsAt { beginTurn(after: turnIndex, at: t) }
@@ -314,6 +332,9 @@ public final class DrawingGame: PausableGame {
         revealedLetters = []
         attempts = [:]
         feedback = [:]
+        kidPicks = []
+        kidPicksTried = [:]
+        kidPicksShown = false
         choices = takeWords(settings.wordChoices)
         phase = .choosing
         phaseEndsAt = t + settings.chooseTime
@@ -332,6 +353,7 @@ public final class DrawingGame: PausableGame {
 
     private func choose(_ chosen: PreparedWord, at t: TimeInterval) {
         word = chosen
+        kidPicks = makeKidPicks(answer: chosen)
         phase = .drawing
         drawStartedAt = t
         phaseEndsAt = t + settings.drawTime
@@ -359,7 +381,12 @@ public final class DrawingGame: PausableGame {
 
     private func judge(_ text: String, from player: PlayerID, word: PreparedWord, elapsed: TimeInterval, at t: TimeInterval) {
         guard let context else { return }
-        let verdict = GuessMatcher.judge(text, against: word.word, alternates: word.alternates)
+        let isKid = playerInfo(player)?.kid == true
+        let verdict = GuessMatcher.judge(text, against: word.word, alternates: word.alternates, forgiving: isKid)
+        // A wrong word button disappears for that kid.
+        if verdict != .correct, let tried = kidPicks.first(where: { GuessMatcher.normalize($0) == GuessMatcher.normalize(text) }) {
+            kidPicksTried[player, default: []].insert(tried)
+        }
         var points = 0
         switch verdict {
         case .correct:
@@ -407,6 +434,50 @@ public final class DrawingGame: PausableGame {
         for player in guessers where !solvedBy.contains(player.id) {
             context?.showLayout(layout(for: player), to: player.id)
         }
+    }
+
+    // MARK: Kid mode
+
+    /// The answer plus decoys: the drawer's other choices first (same topic and level), then
+    /// other words from the pool. Shuffled, so the answer isn't always in the same spot.
+    private func makeKidPicks(answer: PreparedWord) -> [String] {
+        var seen: Set<String> = [GuessMatcher.normalize(answer.word)]
+        var decoys: [String] = []
+        let candidates = choices.map(\.word) + wordPool.shuffled(using: &rng).map(\.word)
+        for candidate in candidates where decoys.count < max(0, settings.kidPickCount - 1) {
+            if seen.insert(GuessMatcher.normalize(candidate)).inserted { decoys.append(candidate) }
+        }
+        return ([answer.word] + decoys).shuffled(using: &rng)
+    }
+
+    private var kidPicksDue: Bool {
+        phase == .drawing && gameTime - drawStartedAt >= settings.kidPicksAfter && kidPicks.count > 1
+    }
+
+    private func showKidPicksIfDue(at t: TimeInterval) {
+        guard !kidPicksShown, kidPicksDue else { return }
+        kidPicksShown = true
+        for player in guessers where player.kid && !solvedBy.contains(player.id) {
+            context?.showLayout(layout(for: player), to: player.id)
+        }
+    }
+
+    /// Word buttons for a kid right now (none before `kidPicksAfter`, and none for grown-ups).
+    private func kidPickOptions(for player: Player) -> [ControllerLayout.Option]? {
+        guard player.kid, kidPicksDue else { return nil }
+        let tried = kidPicksTried[player.id] ?? []
+        let colors: [PlayerColor] = [.blue, .green, .orange, .purple, .pink, .teal]
+        let options = kidPicks.enumerated().compactMap { index, pick -> ControllerLayout.Option? in
+            tried.contains(pick) ? nil : .init(id: "pick-\(index)", label: pick.capitalized, color: colors[index % colors.count])
+        }
+        return options.isEmpty ? nil : options
+    }
+
+    /// Kids always see the first letter.
+    private func hint(for player: Player) -> String {
+        guard let word else { return "" }
+        guard player.kid, GuessMatcher.letterCount(word.word) > 0 else { return hint }
+        return GuessMatcher.hint(for: word.word, revealed: revealedLetters.union([0]))
     }
 
     private func reveal(at t: TimeInterval, sound: GameSound?) {
@@ -539,14 +610,16 @@ public final class DrawingGame: PausableGame {
                 let points = turnPoints[player.id] ?? 0
                 return waiting("draw-t\(turnIndex)-solved", "You got it! +\(points)\nThe word is \(word.word.uppercased()). Shh!")
             }
+            let picks = kidPickOptions(for: player)
             return ControllerLayout(
                 id: guessLayoutID(for: player.id),
                 content: .textInput(.init(
-                    prompt: "What is \(drawerName) drawing?",
-                    placeholder: "Type a guess",
+                    prompt: picks == nil ? "What is \(drawerName) drawing?" : "What is \(drawerName) drawing? Tap it or type it.",
+                    placeholder: player.kid ? "Spell it how it sounds" : "Type a guess",
                     maxLength: 40,
-                    hint: hint,
-                    feedback: feedback[player.id]
+                    hint: hint(for: player),
+                    feedback: feedback[player.id],
+                    choices: picks
                 ))
             )
 

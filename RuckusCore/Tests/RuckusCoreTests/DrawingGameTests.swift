@@ -115,6 +115,58 @@ struct DrawingGameTests {
         #expect(context.sounds.contains(.correct))
     }
 
+    @Test func kidsGetTheFirstLetterAndSoundsLikeSpelling() {
+        context.setKid("Bo")
+        let game = makeGame()
+        startDrawing(game)
+        guard case .textInput(let kid) = context.layouts[context.id("Bo")]?.content,
+              case .textInput(let grownUp) = context.layouts[context.id("Cy")]?.content else {
+            Issue.record("Guessers should get a text field")
+            return
+        }
+        #expect(kid.hint == "L _ _ _ _ _ _ _ _ _")
+        #expect(grownUp.hint == "_ _ _ _ _ _ _ _ _ _")
+        #expect(kid.choices == nil, "No word buttons right away")
+        #expect(grownUp.choices == nil)
+
+        input(game, "Cy", .text("lite house"), at: 1008)
+        #expect(!game.solvedBy.contains(context.id("Cy")), "Grown-ups still spell it")
+        input(game, "Bo", .text("lite house"), at: 1008)
+        #expect(game.solvedBy == [context.id("Bo")])
+    }
+
+    @Test func kidsGetWordButtonsAndWrongOnesDisappear() throws {
+        context.setKid("Bo")
+        let game = makeGame()
+        startDrawing(game)
+        game.tick(now: 1017)
+        if case .textInput(let early) = context.layouts[context.id("Bo")]?.content { #expect(early.choices == nil) }
+        game.tick(now: 1018.5) // 12 s into the drawing
+        guard case .textInput(let kid) = context.layouts[context.id("Bo")]?.content,
+              case .textInput(let grownUp) = context.layouts[context.id("Cy")]?.content else {
+            Issue.record("Guessers should get a text field")
+            return
+        }
+        #expect(grownUp.choices == nil)
+        let picks = try #require(kid.choices).map(\.label)
+        #expect(picks.count == 4)
+        #expect(Set(picks).count == 4)
+        #expect(picks.contains("Lighthouse"))
+        // The drawer's other choices make the best decoys.
+        #expect(picks.contains("Cat") && picks.contains("Traffic Jam"))
+
+        input(game, "Bo", .text("Cat"), at: 1019)
+        guard case .textInput(let after) = context.layouts[context.id("Bo")]?.content else {
+            Issue.record("Still guessing")
+            return
+        }
+        #expect(try #require(after.choices).map(\.label).contains("Cat") == false)
+        #expect(after.choices?.count == 3)
+
+        input(game, "Bo", .text("Lighthouse"), at: 1020)
+        #expect(game.solvedBy == [context.id("Bo")])
+    }
+
     @Test func wrongAndCloseGuessesKeepGuessingWithFeedback() {
         let game = makeGame()
         startDrawing(game)
@@ -247,6 +299,37 @@ struct GuessMatcherTests {
         #expect(GuessMatcher.judge("bicycl", against: "bicycle") == .correct)
         // Short words must be exact; one letter off is only close.
         #expect(GuessMatcher.judge("cot", against: "cat") == .close)
+    }
+
+    @Test func kidModeForgivesSpellingButNotDifferentWords() {
+        func kid(_ guess: String, _ word: String) -> GuessMatcher.Verdict {
+            GuessMatcher.judge(guess, against: word, forgiving: true)
+        }
+        // Spelled how it sounds, swapped letters, plurals.
+        for (guess, word) in [
+            ("elefant", "elephant"), ("jiraf", "giraffe"), ("kat", "cat"), ("cats", "cat"), ("foxes", "fox"),
+            ("frgo", "frog"), ("dinasor", "dinosaur"), ("fone", "phone"), ("bisikle", "bicycle"),
+            ("skool", "school"), ("lite house", "lighthouse"), ("trafik jam", "traffic jam"),
+        ] {
+            #expect(kid(guess, word) == .correct, "\(guess) → \(word)")
+        }
+        // A different first sound is a different word, even if it's close.
+        #expect(kid("fish", "dish") == .close)
+        #expect(kid("boat", "goat") == .close)
+        #expect(kid("dog", "cat") == .wrong)
+        #expect(kid("star", "car") == .wrong)
+        #expect(kid("peetsa", "pizza") == .close)
+        // Grown-ups are unchanged.
+        #expect(GuessMatcher.judge("jiraf", against: "giraffe") == .wrong)
+        #expect(GuessMatcher.judge("kat", against: "cat") == .close)
+    }
+
+    @Test func soundKeys() {
+        #expect(GuessMatcher.soundKey("elephant") == "elfnt")
+        #expect(GuessMatcher.soundKey("Elefent") == "elfnt")
+        #expect(GuessMatcher.soundKey("knight") == GuessMatcher.soundKey("nigt"))
+        #expect(GuessMatcher.transpositionDistance("frgo", "frog") == 1)
+        #expect(GuessMatcher.levenshtein("frgo", "frog") == 2)
         #expect(GuessMatcher.judge("dog", against: "cat") == .wrong)
         #expect(GuessMatcher.judge("cats", against: "cat") == .close)
     }
