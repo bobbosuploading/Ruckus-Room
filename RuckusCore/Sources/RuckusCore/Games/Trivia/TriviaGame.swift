@@ -12,6 +12,11 @@ import Observation
 /// Kid mode (`Player.band`): kids see two or three answers instead of four, and a wrong buzz-in
 /// answer costs them nothing.
 ///
+/// Read aloud (`Settings.readAloud`): each question starts with a listening moment. The TV
+/// shows the question and speaks it with its answers; phones say "Listen…" and take no answers
+/// yet. The answer clock starts when the TV calls `finishReading(now:)` (or a generous
+/// estimate runs out), so slow readers and fast readers start even.
+///
 /// Driven by `tick(now:)` with the host's monotonic time; all deadlines are in game time
 /// (`GameClock`), so pausing freezes them.
 @MainActor
@@ -37,6 +42,10 @@ public final class TriviaGame: PartyGame {
         public var wrongBuzzPenalty: Int
         /// Shown on the intro screen, e.g. "History · Hard".
         public var subtitle: String?
+        /// The TV reads each question and its answers aloud before the answer clock starts.
+        public var readAloud: Bool
+        /// Longest a question waits for the narrator, if it never says it finished.
+        public var maxReadingTime: TimeInterval
 
         public init(
             mode: Mode = .everyone,
@@ -48,7 +57,9 @@ public final class TriviaGame: PartyGame {
             buzzWindow: TimeInterval = 0.15,
             buzzCorrectPoints: Int = 1000,
             wrongBuzzPenalty: Int = 250,
-            subtitle: String? = nil
+            subtitle: String? = nil,
+            readAloud: Bool = false,
+            maxReadingTime: TimeInterval = 30
         ) {
             self.mode = mode
             self.questionCount = questionCount
@@ -60,6 +71,8 @@ public final class TriviaGame: PartyGame {
             self.buzzCorrectPoints = buzzCorrectPoints
             self.wrongBuzzPenalty = wrongBuzzPenalty
             self.subtitle = subtitle
+            self.readAloud = readAloud
+            self.maxReadingTime = maxReadingTime
         }
     }
 
@@ -115,6 +128,8 @@ public final class TriviaGame: PartyGame {
     public private(set) var waitingFor: Set<PlayerID> = []
     /// Paused from the remote.
     public private(set) var isManuallyPaused = false
+    /// Read aloud: the question is on screen and being spoken; answers open when it's done.
+    public private(set) var isReading = false
 
     @ObservationIgnored private weak var context: (any GameContext)?
     @ObservationIgnored private var clock = GameClock(startingAt: 0)
@@ -125,6 +140,8 @@ public final class TriviaGame: PartyGame {
     /// Dropped players the host chose to skip. They rejoin play when they reconnect.
     @ObservationIgnored private var sittingOut: Set<PlayerID> = []
     @ObservationIgnored private var questionStartedAt: TimeInterval = 0
+    /// Read aloud: when the answers open even if the narrator hasn't said it's done, in game time.
+    @ObservationIgnored private var readingEndsAt: TimeInterval = 0
     @ObservationIgnored private var pendingBuzzes: [PlayerID: TimeInterval] = [:]
     @ObservationIgnored private var buzzWindowEndsAt: TimeInterval?
     @ObservationIgnored private var questionTimeLeftAtBuzz: TimeInterval = 0
@@ -149,6 +166,7 @@ public final class TriviaGame: PartyGame {
     /// Seconds left on the question clock (frozen while a buzzer is answering).
     public var questionTimeLeft: TimeInterval {
         guard phase == .question else { return 0 }
+        if isReading { return settings.answerTime }
         if buzzer != nil { return questionTimeLeftAtBuzz }
         return max(0, phaseEndsAt - gameTime)
     }
@@ -202,6 +220,10 @@ public final class TriviaGame: PartyGame {
         case .intro:
             if t >= phaseEndsAt { beginQuestion(0, at: t) }
         case .question:
+            if isReading {
+                if t >= readingEndsAt { openAnswers(at: t) }
+                return
+            }
             switch settings.mode {
             case .everyone:
                 if everyoneAnswered {
@@ -234,7 +256,8 @@ public final class TriviaGame: PartyGame {
     }
 
     public func handle(_ envelope: Envelope, from player: PlayerID, now: TimeInterval) {
-        guard phase == .question, case .input(let input) = envelope.message, let context else { return }
+        // No answers or buzzes while the question is being read out.
+        guard phase == .question, !isReading, case .input(let input) = envelope.message, let context else { return }
         let hostPress = context.hostTime(of: envelope, from: player) ?? now
         // Presses made while the game was already paused don't count (phones show "Paused").
         if let pausedAt = clock.pausedAt, hostPress > pausedAt { return }
@@ -319,6 +342,43 @@ public final class TriviaGame: PartyGame {
         reveal(at: clock.time(at: now))
     }
 
+    /// Read aloud: the TV finished speaking the question, so the answer clock starts now.
+    /// While paused, the answers open as soon as play resumes.
+    public func finishReading(now: TimeInterval) {
+        guard phase == .question, isReading else { return }
+        let t = clock.time(at: now)
+        readingEndsAt = min(readingEndsAt, t)
+        if !isPaused {
+            gameTime = t
+            openAnswers(at: t)
+        }
+    }
+
+    // MARK: Read aloud
+
+    /// What the TV says for a question: the question, then "Is it Paris, Rome, or Oslo?".
+    /// Answers are read by name, not letter ("A" is easily heard as a word).
+    public static func spokenText(for question: PreparedQuestion) -> String {
+        var prompt = question.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let last = prompt.last, !".?!".contains(last) { prompt += "." }
+        let answers = question.answers.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        guard answers.count > 1 else { return prompt }
+        let list = answers.dropLast().joined(separator: ", ") + ", or " + answers[answers.count - 1]
+        return "\(prompt) Is it \(list)?"
+    }
+
+    /// What the TV says at the reveal.
+    public static func spokenAnswer(for question: PreparedQuestion) -> String {
+        "It's \(question.correctAnswer)!"
+    }
+
+    /// A generous guess at how long `spokenText` takes to say (about two words a second, which
+    /// is slower than the TV's voice), so a narrator that never reports back can't stall the game.
+    public static func readingEstimate(for question: PreparedQuestion, limit: TimeInterval = 30) -> TimeInterval {
+        let words = spokenText(for: question).split(whereSeparator: \.isWhitespace).count
+        return min(max(Double(words) / 2 + 2, 4), limit)
+    }
+
     // MARK: Phases
 
     private func beginQuestion(_ index: Int, at t: TimeInterval) {
@@ -326,6 +386,12 @@ public final class TriviaGame: PartyGame {
         phase = .question
         questionStartedAt = t
         phaseEndsAt = t + settings.answerTime
+        isReading = false
+        if settings.readAloud, let question = currentQuestion {
+            isReading = true
+            readingEndsAt = t + Self.readingEstimate(for: question, limit: settings.maxReadingTime)
+            phaseEndsAt = readingEndsAt + settings.answerTime
+        }
         choices = [:]
         answerElapsed = [:]
         lockedIn = []
@@ -337,6 +403,14 @@ public final class TriviaGame: PartyGame {
         buzzWindowEndsAt = nil
         attempt = 0
         expected = Set((context?.players ?? []).filter(\.isConnected).map(\.id)).subtracting(sittingOut)
+        broadcastLayouts()
+    }
+
+    /// Read aloud: the question has been read, so answers (or buzzes) open and the clock starts.
+    private func openAnswers(at t: TimeInterval) {
+        isReading = false
+        questionStartedAt = t
+        phaseEndsAt = t + settings.answerTime
         broadcastLayouts()
     }
 
@@ -391,6 +465,7 @@ public final class TriviaGame: PartyGame {
     private func reveal(at t: TimeInterval, sound: GameSound? = nil) {
         guard let question = currentQuestion, let context else { return }
         phase = .reveal
+        isReading = false
         phaseEndsAt = t + settings.revealTime
         buzzer = nil
         buzzerDeadline = nil
@@ -558,6 +633,9 @@ public final class TriviaGame: PartyGame {
             }
 
         case .question:
+            if isReading {
+                return waiting("\(questionLayoutID)-listen", "Listen…\n\n\(question.prompt)")
+            }
             switch settings.mode {
             case .everyone:
                 if let choice = choices[player.id] {

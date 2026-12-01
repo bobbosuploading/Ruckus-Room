@@ -285,6 +285,21 @@ and the TV labels each one ("Ages 4–6 · Animals"); drawing gives each drawer 
 band (`DrawingGame.Settings.wordsByAge`). The setup screen drops the difficulty switch. Kids
 content: 152 questions (59 / 55 / 38 by band) and 151 words (62 / 46 / 43).
 
+## 3d. Trivia read aloud (added Dec 1, 2026)
+
+- Setup screen choice "Read aloud: on/off" for both trivia games. On by default in the Kids crowd,
+  off otherwise (remembered separately per crowd on the TV).
+- The TV speaks the question, then "Is it A, B, C, or D?" by name (letters sound like words), and
+  "It's …!" at the reveal. Apple's built-in voices via `AVSpeechSynthesizer`
+  (`RuckusRoomTV/Audio/Narrator.swift`); apps can't use Siri's own voice.
+- Fair timing: `TriviaGame.isReading` holds the answer clock. Phones show "Listen…" and take no
+  input; answers open when the narrator finishes (`finishReading(now:)`) or a generous word-count
+  estimate runs out, and speed scoring counts from then. Pausing pauses the speech.
+- Voice (up to 6 installed English voices, best quality first, no novelty voices) and Style
+  (Normal, Lively = a bit faster and higher, Slow and clear) are shown while read aloud is on, and
+  play a preview line when changed. Lobby music is off during trivia, so nothing needs ducking.
+- Later idea: recorded host lines for a more energetic announcer.
+
 ## 4. Milestones
 
 Each milestone ends with the spec's rule: tested on real devices with at least 2 phones.

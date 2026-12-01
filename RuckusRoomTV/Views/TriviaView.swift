@@ -114,7 +114,12 @@ private struct QuestionView: View {
     }
 
     @ViewBuilder private var statusBanner: some View {
-        if game.phase == .question, game.settings.mode == .buzzIn {
+        if game.phase == .question, game.isReading {
+            Label("Listen…", systemImage: "speaker.wave.2.fill")
+                .font(.ruckus(38, weight: .bold))
+                .foregroundStyle(RuckusTheme.current.inkSecondary)
+                .pulse(amount: 0.04, period: 1.2)
+        } else if game.phase == .question, game.settings.mode == .buzzIn {
             if let buzzer = game.buzzer, let player = players.first(where: { $0.id == buzzer }) {
                 HStack(spacing: 18) {
                     PlayerAvatar(player: player, size: 54, glowing: true)

@@ -46,9 +46,15 @@ struct SetupView: View {
                 }
             }
 
-            HStack(spacing: 40) {
-                ForEach(director.setupChoices(for: info)) { choice in
-                    Button(choice.label) { director.applySetupChoice(choice.id) }
+            // One row per group (game settings, then read-aloud settings for trivia).
+            let choices = director.setupChoices(for: info)
+            VStack(spacing: 24) {
+                ForEach(Array(Set(choices.map(\.group))).sorted(), id: \.self) { group in
+                    HStack(spacing: 40) {
+                        ForEach(choices.filter { $0.group == group }) { choice in
+                            Button(choice.label) { director.applySetupChoice(choice.id) }
+                        }
+                    }
                 }
             }
             .buttonStyle(.themedPill(size: 28))
