@@ -634,7 +634,9 @@ final class RoomDirector {
         "\(game.isPaused) \(game.isManuallyPaused) \(game.isPaused ? game.skipLabel ?? "" : "") \(game.waitingFor.map(\.rawValue).sorted())"
     }
 
-    private func refreshLeaderLayout() {
+    /// Sends the leader their controls again. Also called when people join or leave the
+    /// lobby, since the leader's game list greys out games that don't fit the player count.
+    func refreshLeaderLayout() {
         guard let leader, leader.isConnected else { return }
         session.showLayout(layout(for: leader), to: leader.id)
     }
@@ -878,13 +880,6 @@ final class RoomDirector {
         for player in session.players where player.isConnected {
             session.showLayout(layout(for: player), to: player.id)
         }
-    }
-
-    /// The leader's game list greys out games that don't fit the player count, so it's sent
-    /// again when people join or leave the lobby.
-    func refreshLeaderLayout() {
-        guard case .lobby = screen, let leader, leader.isConnected else { return }
-        session.showLayout(layout(for: leader), to: leader.id)
     }
 }
 

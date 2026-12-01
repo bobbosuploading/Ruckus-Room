@@ -1,6 +1,7 @@
 import Testing
 @testable import RuckusCore
 
+@MainActor
 @Suite("Game picker rows")
 struct GameCategoryTests {
     @Test func rowsFollowCategoryOrderAndSkipEmptyOnes() {
