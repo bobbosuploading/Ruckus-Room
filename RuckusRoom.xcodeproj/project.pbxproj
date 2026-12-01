@@ -14,6 +14,7 @@
 		2E132E13D7790AF5F650EA13 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F37C2364970423A0BD17009 /* Haptics.swift */; };
 		2F518B37BBDCE4404524EE1A /* BuzzTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A7988102861B89E58EEC0C /* BuzzTest.swift */; };
 		4517A475EC8159C74AD09A9F /* ControllerLayoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68F1567DB723828098D92646 /* ControllerLayoutView.swift */; };
+		45F637E953B0A4769040E39F /* PachisiView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D56EBFF8A3768A86193D53B /* PachisiView.swift */; };
 		461D45C8F5109D37625BD6CD /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09A1D8B43044E9640C3724E3 /* GameView.swift */; };
 		75BCC7E22925CAA6605428CA /* DrawingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D3E59222AAC6DE4EAB36EA2 /* DrawingView.swift */; };
 		8517053966B4CD4833F38E5C /* Content in Resources */ = {isa = PBXBuildFile; fileRef = 6EEC7BC6E77C7A486314E543 /* Content */; };
@@ -40,6 +41,7 @@
 		59CB66036EEBD4C629B12CC5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		68F1567DB723828098D92646 /* ControllerLayoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerLayoutView.swift; sourceTree = "<group>"; };
 		6C2EE8C49E2DDE21C99CA9CA /* TonePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonePlayer.swift; sourceTree = "<group>"; };
+		6D56EBFF8A3768A86193D53B /* PachisiView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PachisiView.swift; sourceTree = "<group>"; };
 		6EEC7BC6E77C7A486314E543 /* Content */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Content; sourceTree = SOURCE_ROOT; };
 		7DE1910366B69D780B985268 /* RuckusRoomTV.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = RuckusRoomTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8D3E59222AAC6DE4EAB36EA2 /* DrawingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawingView.swift; sourceTree = "<group>"; };
@@ -107,6 +109,7 @@
 			children = (
 				8D3E59222AAC6DE4EAB36EA2 /* DrawingView.swift */,
 				C0C339F401A9501B80331ADC /* LobbyView.swift */,
+				6D56EBFF8A3768A86193D53B /* PachisiView.swift */,
 				410B30041309346E44171114 /* RoomView.swift */,
 				E9F16AFCEAE8C918E2EE77E2 /* SetupView.swift */,
 				B3C7950925892F0E66DA8E63 /* TriviaView.swift */,
@@ -312,6 +315,7 @@
 				2F518B37BBDCE4404524EE1A /* BuzzTest.swift in Sources */,
 				75BCC7E22925CAA6605428CA /* DrawingView.swift in Sources */,
 				D42B5489A5C0F634EA66A5BC /* LobbyView.swift in Sources */,
+				45F637E953B0A4769040E39F /* PachisiView.swift in Sources */,
 				0515D49EE91ACEF034806348 /* RoomDirector.swift in Sources */,
 				D04FC17B83F7E8137D7E8E0B /* RoomView.swift in Sources */,
 				9CF9A2500AE836F7900176DF /* RuckusRoomTVApp.swift in Sources */,
