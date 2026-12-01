@@ -9,6 +9,32 @@ struct LobbyView: View {
     private var session: HostSession { director.session }
 
     var body: some View {
+        // The whole lobby scrolls: with 7+ games (and more coming) the picker, the Music and
+        // Debug buttons don't fit on one screen. The focus engine scrolls to whatever the
+        // remote moves to, so every card and button stays reachable. Short content stays centered.
+        GeometryReader { proxy in
+            ScrollView(.vertical) {
+                lobby
+                    .padding(.vertical, 20)
+                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+            }
+            // Focused cards grow; don't cut them off at the edges.
+            .scrollClipDisabled()
+        }
+        // Once people are in, keep a small code in the corner for anyone arriving late.
+        .overlay(alignment: .topLeading) {
+            if !session.players.isEmpty {
+                TimelineView(.periodic(from: .now, by: 5)) { _ in
+                    ControllerInviteBadge(webLink: director.webJoinLink)
+                }
+                    .padding(.leading, 40)
+                    .padding(.top, 20)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    private var lobby: some View {
         VStack(spacing: hasScores ? 24 : 36) {
             RuckusTitle("Ruckus Room", size: hasScores ? 80 : 110)
                 .popIn()
@@ -48,7 +74,7 @@ struct LobbyView: View {
                     .foregroundStyle(theme.inkSecondary)
             }
 
-            // Three across, so more games wrap onto a second row.
+            // Three across; more games wrap onto more rows and the lobby scrolls.
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(520), spacing: 44), count: 3), spacing: 32) {
                 ForEach(Array(RoomDirector.games.enumerated()), id: \.element.id) { index, info in
                     Button {
@@ -84,18 +110,7 @@ struct LobbyView: View {
                 }
             }
             .buttonStyle(.themedPill(size: 22))
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // Once people are in, keep a small code in the corner for anyone arriving late.
-        .overlay(alignment: .topLeading) {
-            if !session.players.isEmpty {
-                TimelineView(.periodic(from: .now, by: 5)) { _ in
-                    ControllerInviteBadge(webLink: director.webJoinLink)
-                }
-                    .padding(.leading, 40)
-                    .padding(.top, 20)
-                    .transition(.opacity)
-            }
+            .padding(.top, 10)
         }
     }
 
