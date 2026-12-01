@@ -7,19 +7,34 @@ import SwiftUI
 struct LobbyView: View {
     let director: RoomDirector
     private var session: HostSession { director.session }
+    /// Which game card has focus, so the lobby can scroll back to the top from the first row.
+    @FocusState private var focusedGame: String?
 
     var body: some View {
         // The whole lobby scrolls: with 7+ games (and more coming) the picker, the Music and
         // Debug buttons don't fit on one screen. The focus engine scrolls to whatever the
         // remote moves to, so every card and button stays reachable. Short content stays centered.
         GeometryReader { proxy in
-            ScrollView(.vertical) {
-                lobby
-                    .padding(.vertical, 20)
-                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+            ScrollViewReader { reader in
+                ScrollView(.vertical) {
+                    lobby
+                        .padding(.vertical, 20)
+                        .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                }
+                // Focused cards grow; don't cut them off at the edges.
+                .scrollClipDisabled()
+                // Nothing above the first row of cards can take focus (title, players, scores),
+                // so the focus engine alone never scrolls back up to them. When focus returns to
+                // the first row, scroll all the way to the top.
+                .onChange(of: focusedGame) { _, game in
+                    guard let game, Self.firstRowIDs.contains(game) else { return }
+                    DispatchQueue.main.async {
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            reader.scrollTo(Self.topID, anchor: .top)
+                        }
+                    }
+                }
             }
-            // Focused cards grow; don't cut them off at the edges.
-            .scrollClipDisabled()
         }
         // Once people are in, keep a small code in the corner for anyone arriving late.
         .overlay(alignment: .topLeading) {
@@ -36,6 +51,7 @@ struct LobbyView: View {
 
     private var lobby: some View {
         VStack(spacing: hasScores ? 24 : 36) {
+            Color.clear.frame(height: 1).id(Self.topID)
             RuckusTitle("Ruckus Room", size: hasScores ? 80 : 110)
                 .popIn()
 
@@ -83,6 +99,7 @@ struct LobbyView: View {
                         GameCardLabel(info: info, color: theme.gameColor(index))
                     }
                     .buttonStyle(.themedCard)
+                    .focused($focusedGame, equals: info.id)
                     .popIn(delay: 0.2 + Double(index) * 0.1)
                 }
             }
@@ -115,6 +132,10 @@ struct LobbyView: View {
     }
 
     private var theme: RuckusTheme { .current }
+
+    private static let topID = "lobby-top"
+    /// The grid is three across.
+    private static let firstRowIDs = Set(RoomDirector.games.prefix(3).map(\.id))
 
     private var hasScores: Bool {
         session.players.contains { $0.totalScore != nil }
