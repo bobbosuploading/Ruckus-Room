@@ -165,4 +165,23 @@ struct MinigameTests {
         game.tick(now: 1023)
         #expect(game.isFinished)
     }
+
+    // MARK: Bots
+
+    @Test func botsPlayTheMinigames() {
+        var rng = SeededGenerator(seed: 5)
+        let potato = ControllerLayout(id: "potato-r1-p3", content: .bigButton(.init(label: "🥔 PASS!")))
+        let mash = ControllerLayout(id: "tap-r2", content: .bigButton(.init(label: "TAP!")))
+        let pads = ControllerLayout(id: "echo-r1", content: .buttons(.init(options: (0..<4).map { .init(id: "pad-\($0)", label: "Pad") }, columns: 2, style: .pads)))
+        // Always pass and always tap, never "maybe" like a buzzer.
+        for _ in 0..<20 {
+            #expect(BotPlayer.choice(for: potato, using: &rng) == .tap)
+            #expect(BotPlayer.choice(for: mash, using: &rng) == .tap)
+        }
+        if case .button(let id) = BotPlayer.choice(for: pads, using: &rng) {
+            #expect(id.hasPrefix("pad-"))
+        } else {
+            Issue.record("Bots should tap an Echo pad")
+        }
+    }
 }
