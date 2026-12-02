@@ -174,10 +174,12 @@ private struct PachisiBoardView: View {
                                 .font(.system(size: cell * 0.45))
                                 .foregroundStyle(theme.highlight)
                         } else if startArm != nil {
-                            Image(systemName: "arrow.right")
-                                .font(.system(size: cell * 0.35, weight: .heavy))
-                                .foregroundStyle(.white.opacity(0.8))
-                                .rotationEffect(.degrees(Double(startArm ?? 0) * 90))
+                            // A start square is safe like a star square. (It used to show an
+                            // arrow for the direction of travel, which looked like it should
+                            // do something when a piece landed there.)
+                            Image(systemName: "star.fill")
+                                .font(.system(size: cell * 0.45))
+                                .foregroundStyle(.white.opacity(0.9))
                         }
                     }
                     .frame(width: cell - 4, height: cell - 4)
@@ -362,7 +364,7 @@ private struct PachisiTurnPanel: View {
 
     var body: some View {
         let theme = RuckusTheme.current
-        VStack(spacing: 32) {
+        VStack(spacing: 24) {
             if let side = game.currentSide {
                 VStack(spacing: 16) {
                     SideBadge(side: side, players: players, size: 84, highlighted: true)
@@ -407,6 +409,16 @@ private struct PachisiTurnPanel: View {
                     .ruckusCard(cornerRadius: 18, highlighted: side.id == game.turnSide)
                 }
             }
+
+            // What the special squares do.
+            HStack(spacing: 28) {
+                Label("Safe: no bumping", systemImage: "star.fill")
+                if !game.surpriseSquares.isEmpty {
+                    Label("Surprise!", systemImage: "questionmark.square.fill")
+                }
+            }
+            .font(.ruckus(24, weight: .bold))
+            .foregroundStyle(theme.inkSecondary)
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.7), value: game.turnSide)
     }
