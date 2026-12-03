@@ -29,6 +29,7 @@ struct ControllerLayoutTests {
         ])),
         .textInput(.init(prompt: "What is Ada drawing?", hint: "_ _ _", feedback: "So close!")),
         .textInput(.init(prompt: "Tap it or type it", hint: "C _ _", choices: [.init(id: "pick-0", label: "Cat", color: .green), .init(id: "pick-1", label: "Dog")])),
+        .textInput(.init(prompt: "Tap it or type it", choices: [.init(id: "pick-0", label: "Cat")], choicesLockedFor: 4)),
         .tilt(.init(prompt: "Tilt to roll", hz: 60)),
         .vote(.init(prompt: "Who did it?", options: [.init(id: "p1", label: "Ada")])),
         .secretCard(.init(title: "Your role", body: "You are the butler.")),

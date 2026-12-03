@@ -164,14 +164,19 @@ public struct ControllerLayout: Codable, Sendable, Equatable, Identifiable {
         /// `.text`, exactly as if it was typed. While there are choices the keyboard doesn't
         /// pop up on its own, so it can't cover them. Added in build 10; older phones ignore it.
         public var choices: [Option]?
+        /// Seconds until `choices` can be tapped again (kid mode locks them after a wrong tap).
+        /// The phone shows them greyed out with a countdown, then turns them back on by itself;
+        /// typing still works. The host also ignores early taps, since older phones ignore this.
+        public var choicesLockedFor: Int?
 
-        public init(prompt: String, placeholder: String? = nil, maxLength: Int = 40, hint: String? = nil, feedback: String? = nil, choices: [Option]? = nil) {
+        public init(prompt: String, placeholder: String? = nil, maxLength: Int = 40, hint: String? = nil, feedback: String? = nil, choices: [Option]? = nil, choicesLockedFor: Int? = nil) {
             self.prompt = prompt
             self.placeholder = placeholder
             self.maxLength = maxLength
             self.hint = hint
             self.feedback = feedback
             self.choices = choices
+            self.choicesLockedFor = choicesLockedFor
         }
     }
 

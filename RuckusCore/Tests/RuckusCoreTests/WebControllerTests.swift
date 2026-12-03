@@ -134,6 +134,7 @@ struct WebControllerTests {
         let template = try #require(WebController.template())
         #expect(template.contains("send(\"playerOptions\""), "The page should tell the TV about kid mode")
         #expect(template.contains("layout.choices"), "The page should show kid word buttons on text input")
+        #expect(template.contains("layout.choicesLockedFor"), "The page should lock kid word buttons after a wrong tap")
     }
 
     #if canImport(Network)

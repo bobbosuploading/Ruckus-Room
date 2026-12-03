@@ -10,7 +10,9 @@ import Observation
 /// Kid mode (`Player.band` under 13) helps young guessers spell: sounds-like guesses count, the
 /// hint starts with the first letter, and after a while (`kidPicksAfter` for ages 7–9, half
 /// that for 4–6, double for 10–12) a few word buttons appear under the field (the answer plus
-/// decoys) so they can tap instead of type. Kids who draw are offered easier words.
+/// decoys) so they can tap instead of type. After a wrong tap the buttons lock for
+/// `kidPickCooldown` seconds (typing still works), so tapping every button isn't a strategy.
+/// Kids who draw are offered easier words.
 ///
 /// Driven by `tick(now:)` with the host's monotonic time; deadlines are in game time
 /// (`GameClock`), so pausing freezes them.
@@ -41,6 +43,9 @@ public final class DrawingGame: PausableGame {
         public var kidPicksAfter: TimeInterval
         /// How many word buttons kids get (the answer plus decoys).
         public var kidPickCount: Int
+        /// Seconds a kid's word buttons are locked after a wrong tap, so they can't just tap
+        /// through them all. Typed guesses are never locked.
+        public var kidPickCooldown: TimeInterval
         /// Kids crowd: the pool is kids packs, where difficulty means age (1: 4–6, 2: 7–9,
         /// 3: 10–12), and each drawer is offered words for their own band. Otherwise kids who
         /// draw are offered the easiest words in the pool and grown-ups get any.
@@ -60,6 +65,7 @@ public final class DrawingGame: PausableGame {
             subtitle: String? = nil,
             kidPicksAfter: TimeInterval = 12,
             kidPickCount: Int = 4,
+            kidPickCooldown: TimeInterval = 5,
             wordsByAge: Bool = false
         ) {
             self.rounds = rounds
@@ -75,6 +81,7 @@ public final class DrawingGame: PausableGame {
             self.subtitle = subtitle
             self.kidPicksAfter = kidPicksAfter
             self.kidPickCount = kidPickCount
+            self.kidPickCooldown = kidPickCooldown
             self.wordsByAge = wordsByAge
         }
     }
@@ -155,6 +162,8 @@ public final class DrawingGame: PausableGame {
     @ObservationIgnored private var kidPicksTried: [PlayerID: Set<String>] = [:]
     /// Kids whose word buttons have appeared this turn.
     @ObservationIgnored private var kidPicksShownTo: Set<PlayerID> = []
+    /// Game time each kid's word buttons unlock after a wrong tap.
+    @ObservationIgnored private var kidPicksLockedUntil: [PlayerID: TimeInterval] = [:]
 
     /// `words` should hold at least `wordChoices` per turn; it's reused from the start if it runs out.
     public init(settings: Settings, words: [PreparedWord], context: any GameContext, rng: SeededGenerator = SeededGenerator()) {
@@ -247,6 +256,7 @@ public final class DrawingGame: PausableGame {
             } else {
                 revealHints(at: t)
                 showKidPicksIfDue(at: t)
+                unlockKidPicksIfDue(at: t)
             }
         case .reveal:
             if t >= phaseEndsAt { beginTurn(after: turnIndex, at: t) }
@@ -285,7 +295,15 @@ public final class DrawingGame: PausableGame {
             guard pressed <= phaseEndsAt else { return }
             let guess = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
             guard !guess.isEmpty else { return }
-            judge(guess, from: player, word: word, elapsed: pressed - drawStartedAt, at: current)
+            gameTime = max(gameTime, current) // so the screen we send back counts from now
+            let tapped = isKidPickTap(guess, from: player)
+            if tapped, kidPicksLocked(for: player, at: current) {
+                // Phones grey the buttons out while locked; this catches older phones.
+                feedback[player] = "Hold on! Think about it, then tap again when the timer ends."
+                if let info = playerInfo(player) { context.showLayout(layout(for: info), to: player) }
+                return
+            }
+            judge(guess, from: player, word: word, elapsed: pressed - drawStartedAt, at: current, tapped: tapped)
 
         default:
             return
@@ -347,6 +365,7 @@ public final class DrawingGame: PausableGame {
         kidPicks = []
         kidPicksTried = [:]
         kidPicksShownTo = []
+        kidPicksLockedUntil = [:]
         choices = takeWords(settings.wordChoices, for: playerInfo(turnOrder[next].player))
         phase = .choosing
         phaseEndsAt = t + settings.chooseTime
@@ -407,13 +426,16 @@ public final class DrawingGame: PausableGame {
         }
     }
 
-    private func judge(_ text: String, from player: PlayerID, word: PreparedWord, elapsed: TimeInterval, at t: TimeInterval) {
+    private func judge(_ text: String, from player: PlayerID, word: PreparedWord, elapsed: TimeInterval, at t: TimeInterval, tapped: Bool = false) {
         guard let context else { return }
         let isKid = playerInfo(player)?.kid == true
         let verdict = GuessMatcher.judge(text, against: word.word, alternates: word.alternates, forgiving: isKid)
         // A wrong word button disappears for that kid.
         if verdict != .correct, let tried = kidPicks.first(where: { GuessMatcher.normalize($0) == GuessMatcher.normalize(text) }) {
             kidPicksTried[player, default: []].insert(tried)
+        }
+        if verdict != .correct, tapped, settings.kidPickCooldown > 0 {
+            kidPicksLockedUntil[player] = t + settings.kidPickCooldown
         }
         var points = 0
         switch verdict {
@@ -436,7 +458,9 @@ public final class DrawingGame: PausableGame {
             context.playHaptic(.medium, for: player)
         case .wrong:
             attempts[player, default: 0] += 1
-            feedback[player] = "Not \"\(text)\". Keep guessing!"
+            feedback[player] = tapped
+                ? "Not \(text)! Look closely at the drawing."
+                : "Not \"\(text)\". Keep guessing!"
             context.playHaptic(.fail, for: player)
         }
         guesses.append(Guess(id: guesses.count, player: player, text: text, verdict: verdict, points: points))
@@ -490,6 +514,34 @@ public final class DrawingGame: PausableGame {
             guard kidPicksDue(for: player) else { continue }
             kidPicksShownTo.insert(player.id)
             context?.showLayout(layout(for: player), to: player.id)
+        }
+    }
+
+    /// Whether this guess is a tap on one of the kid's word buttons. Buttons send their label
+    /// as `.text`, so a tap is an exact match of a label (typing goes in lowercase).
+    private func isKidPickTap(_ text: String, from player: PlayerID) -> Bool {
+        guard let info = playerInfo(player), info.kid else { return false }
+        return kidPicks.contains { $0.capitalized == text }
+    }
+
+    private func kidPicksLocked(for player: PlayerID, at t: TimeInterval) -> Bool {
+        guard let until = kidPicksLockedUntil[player] else { return false }
+        return t < until
+    }
+
+    /// Whole seconds left on a kid's button lock (rounded up, so phones never unlock early).
+    private func kidPicksLockSeconds(for player: PlayerID) -> Int? {
+        guard let until = kidPicksLockedUntil[player], gameTime < until else { return nil }
+        return Int((until - gameTime).rounded(.up))
+    }
+
+    /// Re-sends the screen when a lock ends, so phones that don't count down get live buttons.
+    private func unlockKidPicksIfDue(at t: TimeInterval) {
+        for (player, until) in kidPicksLockedUntil where t >= until {
+            kidPicksLockedUntil[player] = nil
+            if !solvedBy.contains(player), let info = playerInfo(player), info.isConnected {
+                context?.showLayout(layout(for: info), to: player)
+            }
         }
     }
 
@@ -650,7 +702,8 @@ public final class DrawingGame: PausableGame {
                     maxLength: 40,
                     hint: hint(for: player),
                     feedback: feedback[player.id],
-                    choices: picks
+                    choices: picks,
+                    choicesLockedFor: picks == nil ? nil : kidPicksLockSeconds(for: player.id)
                 ))
             )
 

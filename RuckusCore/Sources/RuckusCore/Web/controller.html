@@ -130,6 +130,11 @@
   .field::placeholder { color: color-mix(in srgb, var(--ink2) 70%, transparent); }
   .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .picks .tile { justify-content: center; text-align: center; min-height: 76px; font-size: 24px; padding: 10px; }
+  .picks.locked .tile { opacity: .35; filter: saturate(.2); transition: opacity .25s, filter .25s; }
+  .cooldown { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: rgba(255,255,255,.08); outline: 2px solid var(--highlight); }
+  .cooldown .count { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--highlight) 25%, transparent); }
+  .cooldown .cd-title { font-size: 20px; font-weight: 800; }
+  .cooldown .cd-sub { font-size: 16px; opacity: .8; }
   .send { --c: var(--accent); width: 60px; height: 54px; border-radius: 16px; font-size: 22px; flex: none; justify-content: center; padding: 0; }
 
   /* Drawing pad */
@@ -698,6 +703,27 @@
       const picksEl = h("div", { class: "picks" });
       let lastPicks = null, hadPicks = false;
       const hasPicks = (layout) => !!(layout.choices && layout.choices.length);
+      // After a wrong tap the TV locks the buttons for a few seconds (choicesLockedFor):
+      // grey them out under a countdown, then turn them back on. Typing still works.
+      const countEl = h("div", { class: "count" });
+      const cooldownEl = h("div", { class: "cooldown pop", hidden: true }, countEl,
+        h("div", {}, h("div", { class: "cd-title" }, "Look at the drawing!"), h("div", { class: "cd-sub" }, "Tap again soon, or type it.")));
+      let unlocksAt = 0, lockTimer = null;
+      const lockLeft = () => Math.max(0, Math.ceil((unlocksAt - Date.now()) / 1000));
+      const showLock = () => {
+        const left = lockLeft();
+        const locked = left > 0 && hasPicks(current);
+        cooldownEl.hidden = !locked;
+        if (locked) countEl.textContent = String(left);
+        picksEl.classList.toggle("locked", locked);
+        picksEl.querySelectorAll("button").forEach((b) => { b.disabled = locked; });
+        if (!locked && lockTimer) { clearInterval(lockTimer); lockTimer = null; }
+      };
+      const startLock = (seconds) => {
+        unlocksAt = seconds > 0 ? Date.now() + seconds * 1000 : 0;
+        if (unlocksAt && !lockTimer) lockTimer = setInterval(showLock, 250);
+        showLock();
+      };
       let lastID = null, lastFeedback = null;
       const update = (layout) => {
         current = layout;
@@ -721,12 +747,15 @@
           picksEl.hidden = !picks.length;
           picksEl.replaceChildren(...picks.map((o, i) =>
             h("button", { class: "tile press pop", style: { "--c": o.color ? colorHex(o.color) : ANSWER_COLORS[i % ANSWER_COLORS.length], animationDelay: i * 0.05 + "s" },
-              onclick: () => { vibrate("light"); sendInput({ kind: "text", text: o.label }); } }, o.label)));
+              onclick: () => { if (lockLeft() > 0) return; vibrate("light"); sendInput({ kind: "text", text: o.label }); } }, o.label)));
         }
+        // Each screen from the TV restarts the countdown from its number (none means unlocked).
+        startLock(layout.choicesLockedFor || 0);
       };
       update(l);
       if (!hasPicks(l)) setTimeout(() => field.focus(), 50);
-      return { el: h("div", { class: "form pop" }, promptEl, hintEl, feedbackEl, h("div", { class: "entry" }, field, sendBtn), picksEl), update };
+      return { el: h("div", { class: "form pop" }, promptEl, hintEl, feedbackEl, h("div", { class: "entry" }, field, sendBtn), cooldownEl, picksEl), update,
+        cleanup: () => { if (lockTimer) clearInterval(lockTimer); } };
     },
 
     drawCanvas(l) { return drawPad(l); },

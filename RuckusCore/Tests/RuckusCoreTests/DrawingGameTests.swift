@@ -162,9 +162,56 @@ struct DrawingGameTests {
         }
         #expect(try #require(after.choices).map(\.label).contains("Cat") == false)
         #expect(after.choices?.count == 3)
+        #expect(after.choicesLockedFor == 5, "A wrong tap locks the buttons for a bit")
 
-        input(game, "Bo", .text("Lighthouse"), at: 1020)
+        game.tick(now: 1024.5)
+        input(game, "Bo", .text("Lighthouse"), at: 1024.5)
         #expect(game.solvedBy == [context.id("Bo")])
+    }
+
+    @Test func wrongTapsLockKidButtonsButTypingStillWorks() throws {
+        context.setKid("Bo")
+        let game = makeGame()
+        startDrawing(game)
+        game.tick(now: 1018.5)
+        input(game, "Bo", .text("Cat"), at: 1019) // wrong tap: locked until 1024
+        #expect(game.guesses.count == 1)
+
+        // Tapping again during the lock is ignored (the phone greys them out; this is an older phone).
+        input(game, "Bo", .text("Traffic Jam"), at: 1020)
+        input(game, "Bo", .text("Lighthouse"), at: 1021)
+        #expect(game.guesses.count == 1)
+        #expect(game.solvedBy.isEmpty)
+        guard case .textInput(let locked) = context.layouts[context.id("Bo")]?.content else {
+            Issue.record("Still guessing")
+            return
+        }
+        #expect(locked.feedback?.contains("timer") == true)
+        #expect(locked.choicesLockedFor == 3)
+
+        // When the lock ends, the TV sends live buttons.
+        game.tick(now: 1024.2)
+        guard case .textInput(let unlocked) = context.layouts[context.id("Bo")]?.content else {
+            Issue.record("Still guessing")
+            return
+        }
+        #expect(unlocked.choicesLockedFor == nil)
+        #expect(unlocked.choices?.count == 3)
+
+        // Another wrong tap locks them again, but a typed guess goes straight through.
+        input(game, "Bo", .text("Traffic Jam"), at: 1025)
+        input(game, "Bo", .text("lighthouse"), at: 1026)
+        #expect(game.solvedBy == [context.id("Bo")])
+    }
+
+    @Test func grownUpsTypingAButtonWordAreNeverLocked() {
+        context.setKid("Bo")
+        let game = makeGame()
+        startDrawing(game)
+        game.tick(now: 1018.5)
+        input(game, "Cy", .text("Cat"), at: 1019)
+        input(game, "Cy", .text("Lighthouse"), at: 1020)
+        #expect(game.solvedBy == [context.id("Cy")])
     }
 
     @Test func wrongAndCloseGuessesKeepGuessingWithFeedback() {
