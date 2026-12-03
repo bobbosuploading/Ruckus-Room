@@ -321,6 +321,11 @@ struct GamePauseOverlay: View {
                 }
                 if game.isManuallyPaused {
                     RuckusTitle("Paused", size: 110)
+                    if let name = director.pauserName {
+                        Text("Paused by \(name). \(name) or the remote can resume.")
+                            .font(.ruckus(34, weight: .bold))
+                            .foregroundStyle(RuckusTheme.current.highlight)
+                    }
                     HStack(spacing: 40) {
                         Button("Resume") { director.togglePause() }
                             .focused($focus, equals: .resume)
@@ -340,7 +345,7 @@ struct GamePauseOverlay: View {
                         .focused($focus, equals: .ping)
                     }
                 }
-                Text("Swipe to move, click to choose. \(director.leader?.name ?? "The leader") can also use their phone.")
+                Text("Swipe to move, click to choose. Anyone can pause from their phone; \(director.leader?.name ?? "the leader") can also skip or end the game there.")
                     .font(.ruckus(24, weight: .medium))
                     .foregroundStyle(RuckusTheme.current.inkSecondary)
             }

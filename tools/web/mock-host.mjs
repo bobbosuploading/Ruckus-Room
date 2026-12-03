@@ -93,7 +93,8 @@ const demos = {
     { id: "piece-0", label: "Piece 1: bump Bo!", color: "red", badge: "1", badgeStyle: "piece" },
     { id: "piece-2", label: "Piece 3: come out", color: "red", badge: "3", badgeStyle: "piece" }] },
   roll: (p) => ({ kind: "bigButton", label: "Roll!", color: p.color, shape: "die", pressID: "shake", shakeToTap: true, heldLabel: "Let go!" }),
-  bigButton: (p) => ({ kind: "bigButton", label: "Buzz!", color: p.color }),
+  // canPause: the Pause chip in the top bar (any player can pause a running game).
+  bigButton: (p) => ({ kind: "bigButton", label: "Buzz!", color: p.color, canPause: true }),
   textInput: { kind: "textInput", prompt: "Guess the drawing! (type menu to go back)", placeholder: "Your guess", maxLength: 30, hint: "_ _ _ _ _" },
   kidGuess: { kind: "textInput", prompt: "What is Ada drawing? Tap it or type it.", placeholder: "Spell it how it sounds", maxLength: 30, hint: "C _ _",
     choices: [{ id: "pick-0", label: "Dog", color: "blue" }, { id: "pick-1", label: "Cat", color: "green" }, { id: "pick-2", label: "Fish", color: "orange" }, { id: "pick-3", label: "Bird", color: "purple" }] },
@@ -119,6 +120,11 @@ function onInput(pid, env) {
   const v = env.payload.value, p = players.find((x) => x.id === pid);
   const off = offset(pid), pressed = off == null ? null : env.t - off;
   const latency = pressed == null ? "?" : Math.round((hostNow() - pressed) * 1000) + " ms";
+  if (v.kind === "button" && v.id === "room.pause") {
+    console.log(`[pause] ${p.name} paused`);
+    return show(pid, { kind: "buttons", prompt: "You paused the game.\nTap Resume when everyone's ready.", options: [{ id: "resume", label: "Resume", color: "green" }] });
+  }
+  if (v.kind === "button" && v.id === "resume") return show(pid, demos.bigButton(p));
   if (v.kind !== "strokes") console.log(`[input] ${p.name}: ${JSON.stringify(v)}  (touch → TV ${latency})`);
   if (v.kind === "button" && v.id.startsWith("demo-")) {
     const name = v.id.slice(5);
@@ -142,8 +148,11 @@ function onInput(pid, env) {
       if (v.text.toLowerCase() === "menu") return toMenu(pid, 0);
       if (env.payload.layoutID && demos.kidGuess.choices.some((o) => o.label === v.text)) {
         if (v.text === "Cat") { send(pid, "haptic", { style: "success" }); return toMenu(pid); }
+        // Like the TV: the wrong button goes, and the rest hide for a few seconds (typing still works).
         demos.kidGuess.choices = demos.kidGuess.choices.filter((o) => o.label !== v.text);
-        return show(pid, Object.assign({}, demos.kidGuess, { feedback: `Not "${v.text}". Keep guessing!` }));
+        const id = randomUUID();
+        setTimeout(() => show(pid, Object.assign({}, demos.kidGuess, { id, feedback: "Tap it or type it!" })), 8000);
+        return show(pid, Object.assign({}, demos.kidGuess, { id, choices: undefined, feedback: `Not "${v.text}". More buttons in 8 seconds, or type it!` }));
       }
       show(pid, Object.assign({}, demos.textInput, { feedback: `"${v.text}"? So close!` }));
       break;

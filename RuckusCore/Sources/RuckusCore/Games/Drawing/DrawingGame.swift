@@ -10,7 +10,9 @@ import Observation
 /// Kid mode (`Player.band` under 13) helps young guessers spell: sounds-like guesses count, the
 /// hint starts with the first letter, and after a while (`kidPicksAfter` for ages 7–9, half
 /// that for 4–6, double for 10–12) a few word buttons appear under the field (the answer plus
-/// decoys) so they can tap instead of type. Kids who draw are offered easier words.
+/// decoys) so they can tap instead of type. A wrong button disappears and the others hide for
+/// `kidPickCooldown` seconds, so tapping through them all is slower than thinking; typing is
+/// never held back. Kids who draw are offered easier words.
 ///
 /// Driven by `tick(now:)` with the host's monotonic time; deadlines are in game time
 /// (`GameClock`), so pausing freezes them.
@@ -41,6 +43,9 @@ public final class DrawingGame: PausableGame {
         public var kidPicksAfter: TimeInterval
         /// How many word buttons kids get (the answer plus decoys).
         public var kidPickCount: Int
+        /// After a wrong word button, a kid's buttons go away for this many seconds, so they
+        /// can't just tap through all of them. Typed guesses are never held back.
+        public var kidPickCooldown: TimeInterval
         /// Kids crowd: the pool is kids packs, where difficulty means age (1: 4–6, 2: 7–9,
         /// 3: 10–12), and each drawer is offered words for their own band. Otherwise kids who
         /// draw are offered the easiest words in the pool and grown-ups get any.
@@ -60,6 +65,7 @@ public final class DrawingGame: PausableGame {
             subtitle: String? = nil,
             kidPicksAfter: TimeInterval = 12,
             kidPickCount: Int = 4,
+            kidPickCooldown: TimeInterval = 8,
             wordsByAge: Bool = false
         ) {
             self.rounds = rounds
@@ -75,6 +81,7 @@ public final class DrawingGame: PausableGame {
             self.subtitle = subtitle
             self.kidPicksAfter = kidPicksAfter
             self.kidPickCount = kidPickCount
+            self.kidPickCooldown = kidPickCooldown
             self.wordsByAge = wordsByAge
         }
     }
@@ -155,6 +162,11 @@ public final class DrawingGame: PausableGame {
     @ObservationIgnored private var kidPicksTried: [PlayerID: Set<String>] = [:]
     /// Kids whose word buttons have appeared this turn.
     @ObservationIgnored private var kidPicksShownTo: Set<PlayerID> = []
+    /// Game time each kid's word buttons come back after a wrong pick.
+    @ObservationIgnored private var kidPicksLockedUntil: [PlayerID: TimeInterval] = [:]
+    /// Taps that arrive this soon after a wrong pick are the same mashing (the buttons were
+    /// still on screen), not typing, so they're dropped.
+    static let kidPickTapGrace: TimeInterval = 2
 
     /// `words` should hold at least `wordChoices` per turn; it's reused from the start if it runs out.
     public init(settings: Settings, words: [PreparedWord], context: any GameContext, rng: SeededGenerator = SeededGenerator()) {
@@ -285,7 +297,13 @@ public final class DrawingGame: PausableGame {
             guard pressed <= phaseEndsAt else { return }
             let guess = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
             guard !guess.isEmpty else { return }
-            judge(guess, from: player, word: word, elapsed: pressed - drawStartedAt, at: current)
+            // A word button tapped right after a wrong one (mashing) doesn't count.
+            let isPick = isKidPick(guess, from: player)
+            if isPick, let until = kidPicksLockedUntil[player], current < until,
+               current - (until - settings.kidPickCooldown) < Self.kidPickTapGrace {
+                return
+            }
+            judge(guess, from: player, word: word, elapsed: pressed - drawStartedAt, at: current, isPick: isPick)
 
         default:
             return
@@ -347,6 +365,7 @@ public final class DrawingGame: PausableGame {
         kidPicks = []
         kidPicksTried = [:]
         kidPicksShownTo = []
+        kidPicksLockedUntil = [:]
         choices = takeWords(settings.wordChoices, for: playerInfo(turnOrder[next].player))
         phase = .choosing
         phaseEndsAt = t + settings.chooseTime
@@ -407,13 +426,20 @@ public final class DrawingGame: PausableGame {
         }
     }
 
-    private func judge(_ text: String, from player: PlayerID, word: PreparedWord, elapsed: TimeInterval, at t: TimeInterval) {
+    private func judge(_ text: String, from player: PlayerID, word: PreparedWord, elapsed: TimeInterval, at t: TimeInterval, isPick: Bool = false) {
         guard let context else { return }
         let isKid = playerInfo(player)?.kid == true
         let verdict = GuessMatcher.judge(text, against: word.word, alternates: word.alternates, forgiving: isKid)
         // A wrong word button disappears for that kid.
         if verdict != .correct, let tried = kidPicks.first(where: { GuessMatcher.normalize($0) == GuessMatcher.normalize(text) }) {
             kidPicksTried[player, default: []].insert(tried)
+        }
+        // And the rest wait a few seconds (unless they're already waiting), so tapping through
+        // every button isn't faster than thinking. Typing still works meanwhile.
+        var pickLocked = false
+        if isPick, verdict != .correct, settings.kidPickCooldown > 0, (kidPicksLockedUntil[player] ?? 0) <= t {
+            kidPicksLockedUntil[player] = t + settings.kidPickCooldown
+            pickLocked = true
         }
         var points = 0
         switch verdict {
@@ -438,6 +464,9 @@ public final class DrawingGame: PausableGame {
             attempts[player, default: 0] += 1
             feedback[player] = "Not \"\(text)\". Keep guessing!"
             context.playHaptic(.fail, for: player)
+        }
+        if pickLocked {
+            feedback[player] = "Not \"\(text)\". More buttons in \(Int(settings.kidPickCooldown.rounded())) seconds, or type it!"
         }
         guesses.append(Guess(id: guesses.count, player: player, text: text, verdict: verdict, points: points))
         if let info = playerInfo(player) {
@@ -486,16 +515,33 @@ public final class DrawingGame: PausableGame {
     }
 
     private func showKidPicksIfDue(at t: TimeInterval) {
-        for player in guessers where player.kid && !solvedBy.contains(player.id) && !kidPicksShownTo.contains(player.id) {
-            guard kidPicksDue(for: player) else { continue }
+        for player in guessers where player.kid && !solvedBy.contains(player.id) {
+            if let until = kidPicksLockedUntil[player.id] {
+                // Buttons come back after a wrong pick's wait. Same layout id, so whatever
+                // they're typing stays put.
+                guard t >= until else { continue }
+                kidPicksLockedUntil[player.id] = nil
+                feedback[player.id] = "Tap it or type it!"
+                context?.showLayout(layout(for: player), to: player.id)
+                continue
+            }
+            guard !kidPicksShownTo.contains(player.id), kidPicksDue(for: player) else { continue }
             kidPicksShownTo.insert(player.id)
             context?.showLayout(layout(for: player), to: player.id)
         }
     }
 
+    /// Whether a guess is one of this kid's word buttons (as the buttons send it).
+    private func isKidPick(_ text: String, from player: PlayerID) -> Bool {
+        guard let info = playerInfo(player), info.kid, kidPicksDue(for: info) else { return false }
+        let guess = GuessMatcher.normalize(text)
+        return kidPicks.contains { GuessMatcher.normalize($0) == guess }
+    }
+
     /// Word buttons for a kid right now (none before their band's time, and none for grown-ups).
     private func kidPickOptions(for player: Player) -> [ControllerLayout.Option]? {
         guard player.kid, kidPicksDue(for: player) else { return nil }
+        if let until = kidPicksLockedUntil[player.id], gameTime < until { return nil }
         let tried = kidPicksTried[player.id] ?? []
         let colors: [PlayerColor] = [.blue, .green, .orange, .purple, .pink, .teal]
         let options = kidPicks.enumerated().compactMap { index, pick -> ControllerLayout.Option? in

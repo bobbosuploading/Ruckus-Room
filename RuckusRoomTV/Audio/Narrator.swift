@@ -3,7 +3,9 @@ import RuckusCore
 
 /// Reads trivia questions aloud on the TV with Apple's built-in speech voices
 /// (`AVSpeechSynthesizer`). Apps can't use Siri's own voice, so this picks the best English
-/// voices installed on the Apple TV, and lets the room pick a voice and a style.
+/// voices installed on the Apple TV, and lets the room pick a voice and a style. Better voices
+/// can be downloaded on the TV (Settings > Accessibility > VoiceOver > Voice); the best
+/// installed ones are listed first.
 ///
 /// Speech mixes with the game sounds through the app's ambient audio session. Lobby music is
 /// already off during trivia, so there's nothing to duck.
@@ -26,18 +28,20 @@ final class Narrator: NSObject {
             return all[((all.firstIndex(of: self) ?? 0) + 1) % all.count]
         }
 
+        // Small changes only: pushing a voice's pitch or speed far from its own is what makes
+        // it sound robotic.
         var rate: Float {
             switch self {
             case .normal: AVSpeechUtteranceDefaultSpeechRate
-            case .lively: AVSpeechUtteranceDefaultSpeechRate * 1.08
-            case .slow: AVSpeechUtteranceDefaultSpeechRate * 0.85
+            case .lively: AVSpeechUtteranceDefaultSpeechRate * 1.05
+            case .slow: AVSpeechUtteranceDefaultSpeechRate * 0.9
             }
         }
 
         var pitch: Float {
             switch self {
             case .normal: 1.0
-            case .lively: 1.18
+            case .lively: 1.06
             case .slow: 1.0
             }
         }
@@ -102,7 +106,9 @@ final class Narrator: NSObject {
         guard let voice = Self.voice(for: identifier), let speechVoice = AVSpeechSynthesisVoice(identifier: voice.identifier) else {
             return false
         }
-        let utterance = AVSpeechUtterance(string: text)
+        // SSML adds natural pauses between sentences and answer choices; plain text if a
+        // voice can't take it.
+        let utterance = AVSpeechUtterance(ssmlRepresentation: SpeechMarkup.ssml(text)) ?? AVSpeechUtterance(string: text)
         utterance.voice = speechVoice
         utterance.rate = style.rate
         utterance.pitchMultiplier = style.pitch

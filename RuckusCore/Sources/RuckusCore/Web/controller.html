@@ -57,6 +57,7 @@
   .chip { font-size: 14px; font-weight: 800; padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1.5px solid var(--card-stroke); white-space: nowrap; }
   .chip.danger { color: var(--danger); }
   .chip.on { background: var(--accent2); color: var(--ink-on-highlight); border-color: var(--accent2); }
+  .chip.pause { color: var(--highlight); border-color: var(--highlight); }
 
   /* Title */
   .title { text-align: center; font-size: clamp(44px, 14vw, 64px); font-weight: 900; letter-spacing: -.5px; line-height: 1;
@@ -460,6 +461,9 @@
       h("span", { class: "spacer" }),
       me && me.score ? h("span", { class: "pill" }, me.score + " pts") : null,
       h("span", { class: "ping", id: "ping" }),
+      // Anyone can pause a running game (layout.canPause); the TV says who paused.
+      s.status === "joined" && s.layout && s.layout.canPause
+        ? h("button", { class: "chip pause", "aria-label": "Pause", onclick: () => { vibrate("light"); sendInput({ kind: "button", id: "room.pause" }); } }, "❚❚") : null,
       isLeader && others.length ? h("button", { class: "chip", onclick: () => leaderSheet(others) }, "Leader") : null,
       // Tap to step through the ages (e.g. when passing the phone to a kid).
       h("button", { class: "chip" + (s.band !== "grownUp" ? " on" : ""), title: "Who's playing? Tap to change",
