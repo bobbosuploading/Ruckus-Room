@@ -148,11 +148,8 @@ function onInput(pid, env) {
       if (v.text.toLowerCase() === "menu") return toMenu(pid, 0);
       if (env.payload.layoutID && demos.kidGuess.choices.some((o) => o.label === v.text)) {
         if (v.text === "Cat") { send(pid, "haptic", { style: "success" }); return toMenu(pid); }
-        // Like the TV: the wrong button goes, and the rest hide for a few seconds (typing still works).
         demos.kidGuess.choices = demos.kidGuess.choices.filter((o) => o.label !== v.text);
-        const id = randomUUID();
-        setTimeout(() => show(pid, Object.assign({}, demos.kidGuess, { id, feedback: "Tap it or type it!" })), 8000);
-        return show(pid, Object.assign({}, demos.kidGuess, { id, choices: undefined, feedback: `Not "${v.text}". More buttons in 8 seconds, or type it!` }));
+        return show(pid, Object.assign({}, demos.kidGuess, { feedback: `Not "${v.text}". Keep guessing!` }));
       }
       show(pid, Object.assign({}, demos.textInput, { feedback: `"${v.text}"? So close!` }));
       break;

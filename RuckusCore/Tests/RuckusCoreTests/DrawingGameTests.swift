@@ -156,12 +156,6 @@ struct DrawingGameTests {
         #expect(picks.contains("Cat") && picks.contains("Traffic Jam"))
 
         input(game, "Bo", .text("Cat"), at: 1019)
-        guard case .textInput(let waiting) = context.layouts[context.id("Bo")]?.content else {
-            Issue.record("Still guessing")
-            return
-        }
-        #expect(waiting.choices == nil, "Buttons hide for a few seconds after a wrong pick")
-        game.tick(now: 1027.5)
         guard case .textInput(let after) = context.layouts[context.id("Bo")]?.content else {
             Issue.record("Still guessing")
             return
@@ -169,48 +163,8 @@ struct DrawingGameTests {
         #expect(try #require(after.choices).map(\.label).contains("Cat") == false)
         #expect(after.choices?.count == 3)
 
-        input(game, "Bo", .text("Lighthouse"), at: 1028)
+        input(game, "Bo", .text("Lighthouse"), at: 1020)
         #expect(game.solvedBy == [context.id("Bo")])
-    }
-
-    @Test func mashingWordButtonsIsIgnoredButTypingStillWorks() throws {
-        context.setKid("Bo")
-        let game = makeGame()
-        startDrawing(game)
-        game.tick(now: 1018.5) // buttons are up
-        guard case .textInput(let kid) = context.layouts[context.id("Bo")]?.content else {
-            Issue.record("Guessers should get a text field")
-            return
-        }
-        let labels = try #require(kid.choices).map(\.label)
-        let decoys = labels.filter { $0 != "Lighthouse" }
-        // Tap every button as fast as possible: only the first (wrong) one counts.
-        input(game, "Bo", .text(decoys[0]), at: 1019)
-        for label in decoys.dropFirst() + ["Lighthouse"] {
-            input(game, "Bo", .text(label), at: 1019.3)
-        }
-        #expect(game.solvedBy.isEmpty)
-        #expect(game.guesses.filter { $0.player == context.id("Bo") }.count == 1)
-        guard case .textInput(let locked) = context.layouts[context.id("Bo")]?.content else {
-            Issue.record("Still guessing")
-            return
-        }
-        #expect(locked.choices == nil)
-        #expect(locked.feedback?.contains("8 seconds") == true)
-
-        // Typing during the wait is judged as usual.
-        input(game, "Bo", .text("lite house"), at: 1023)
-        #expect(game.solvedBy == [context.id("Bo")])
-    }
-
-    @Test func grownUpsTypingAWordFromTheButtonsIsNeverHeldBack() {
-        context.setKid("Bo")
-        let game = makeGame()
-        startDrawing(game)
-        game.tick(now: 1018.5)
-        input(game, "Cy", .text("Cat"), at: 1019)
-        input(game, "Cy", .text("Lighthouse"), at: 1019.2)
-        #expect(game.solvedBy == [context.id("Cy")])
     }
 
     @Test func wrongAndCloseGuessesKeepGuessingWithFeedback() {
