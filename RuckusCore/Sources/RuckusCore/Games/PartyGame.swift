@@ -15,7 +15,7 @@ public struct GameInfo: Sendable, Equatable, Identifiable {
     /// Which row of the game picker it sits in.
     public var category: GameCategory
 
-    public init(id: String, name: String, tagline: String, category: GameCategory = .party, minPlayers: Int = 1, maxPlayers: Int = 8, isFastReaction: Bool = false, isKidFriendly: Bool = false) {
+    public init(id: String, name: String, tagline: String, category: GameCategory = .party, minPlayers: Int = 1, maxPlayers: Int = 12, isFastReaction: Bool = false, isKidFriendly: Bool = false) {
         self.id = id
         self.name = name
         self.tagline = tagline

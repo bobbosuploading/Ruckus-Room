@@ -11,7 +11,8 @@ public final class HostSession {
         case failed(String)
     }
 
-    public static let maxPlayers = 8
+    /// Room size, raised from 8 in build 13. Games set their own limits in `GameInfo`.
+    public static let maxPlayers = 12
     /// How long a disconnected player's slot (and score) is kept. Long enough to answer
     /// a text or take a quick call: iOS drops the connection as soon as the app is left.
     public var disconnectGrace: Duration = .seconds(5 * 60)
@@ -24,6 +25,15 @@ public final class HostSession {
     public var unresponsiveTimeout: Duration = .seconds(3)
     /// Round trips above this get logged.
     public static let slowRTT: TimeInterval = 0.080
+
+    /// Everyone in the room gets their own color, so 12 players are easy to tell apart. The
+    /// color a phone asked for, unless someone else already has it; then the first free one,
+    /// trying the eight colors every app version knows before the build-13 ones.
+    public static func uniqueColor(_ requested: PlayerColor, among players: [Player], for id: PlayerID) -> PlayerColor {
+        let taken = Set(players.filter { $0.id != id }.map(\.color))
+        guard taken.contains(requested) else { return requested }
+        return PlayerColor.allCases.first { !taken.contains($0) } ?? requested
+    }
 
     public let roomName: String
     public private(set) var status: Status = .idle
@@ -311,7 +321,7 @@ public final class HostSession {
             }
             players[index].isConnected = true
             players[index].name = hello.name
-            players[index].color = hello.color
+            players[index].color = Self.uniqueColor(hello.color, among: players, for: playerID)
         } else {
             guard players.count < Self.maxPlayers else {
                 seq += 1
@@ -324,7 +334,8 @@ public final class HostSession {
             token = UUID().uuidString
             rejoinTokens[token] = playerID
             let isFirst = !players.contains(where: \.isVIP)
-            players.append(Player(id: playerID, name: hello.name, color: hello.color, isVIP: isFirst))
+            let color = Self.uniqueColor(hello.color, among: players, for: playerID)
+            players.append(Player(id: playerID, name: hello.name, color: color, isVIP: isFirst))
         }
 
         peerToPlayer[peer] = playerID

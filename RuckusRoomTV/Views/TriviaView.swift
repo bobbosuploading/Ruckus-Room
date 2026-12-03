@@ -199,24 +199,28 @@ private struct PlayerStrip: View {
     let game: TriviaGame
     let players: [Player]
 
+    /// 9 to 12 players: narrower slots so everyone fits on one row.
+    private var compact: Bool { players.count > 8 }
+
     var body: some View {
-        HStack(spacing: 36) {
+        let avatar: CGFloat = compact ? 68 : 80
+        HStack(spacing: compact ? 8 : 36) {
             ForEach(players) { player in
                 let answered = game.phase == .question && game.lockedIn.contains(player.id)
                 VStack(spacing: 8) {
-                    PlayerAvatar(player: player, size: 80, glowing: game.buzzer == player.id)
+                    PlayerAvatar(player: player, size: avatar, glowing: game.buzzer == player.id)
                         .overlay {
                             if game.buzzer == player.id {
-                                Circle().stroke(.white, lineWidth: 6).frame(width: 96, height: 96)
+                                Circle().stroke(.white, lineWidth: 6).frame(width: avatar + 16, height: avatar + 16)
                             }
                         }
                         .overlay(alignment: .bottomTrailing) { badge(for: player) }
                         .scaleEffect(answered ? 1.08 : 1)
                         .animation(.spring(response: 0.3, dampingFraction: 0.4), value: answered)
-                    Text(player.name).font(.ruckus(26, weight: .heavy)).lineLimit(1)
+                    Text(player.name).font(.ruckus(compact ? 22 : 26, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
                     resultLine(for: player)
                 }
-                .frame(width: 150)
+                .frame(width: compact ? 120 : 150)
             }
         }
     }

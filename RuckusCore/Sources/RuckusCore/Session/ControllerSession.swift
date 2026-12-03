@@ -147,6 +147,13 @@ public final class ControllerSession {
         return lobby?.players.first { $0.id == playerID }?.isVIP == true
     }
 
+    /// This player's color as the TV shows it. The TV gives everyone their own color, so it
+    /// can differ from the one this phone asked for when someone else already had it.
+    public var assignedColor: PlayerColor {
+        guard let playerID else { return color }
+        return lobby?.players.first { $0.id == playerID }?.color ?? color
+    }
+
     public func sendMotion(_ motion: Motion) {
         send(.motion(motion))
     }

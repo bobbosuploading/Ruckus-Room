@@ -221,12 +221,14 @@ private struct DrawingScoreList: View {
     let players: [Player]
 
     var body: some View {
-        HStack(spacing: 28) {
+        // Wraps onto more rows in the side panel, so a big room still fits beside the drawing.
+        let compact = players.count > 8
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: compact ? 96 : 110, maximum: 130), spacing: 16)], alignment: .leading, spacing: 14) {
             ForEach(players) { player in
                 VStack(spacing: 6) {
-                    PlayerAvatar(player: player, size: 64, glowing: game.solvedBy.contains(player.id))
+                    PlayerAvatar(player: player, size: compact ? 54 : 64, glowing: game.solvedBy.contains(player.id))
                         .overlay(alignment: .bottomTrailing) { badge(for: player) }
-                    Text(player.name).font(.ruckus(22, weight: .heavy)).lineLimit(1)
+                    Text(player.name).font(.ruckus(22, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
                     if game.phase == .reveal, let points = game.turnPoints[player.id], points > 0 {
                         Text("+\(points)").font(.ruckus(24, weight: .black).monospacedDigit()).foregroundStyle(RuckusTheme.current.success)
                             .popIn()
@@ -234,7 +236,7 @@ private struct DrawingScoreList: View {
                         Text("\(game.scores[player.id] ?? 0)").font(.ruckus(24, weight: .bold).monospacedDigit()).foregroundStyle(RuckusTheme.current.inkSecondary)
                     }
                 }
-                .frame(width: 110)
+                .frame(width: compact ? 96 : 110)
             }
         }
     }

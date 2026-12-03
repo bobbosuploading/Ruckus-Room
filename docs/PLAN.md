@@ -64,7 +64,13 @@ Names below are working titles. All games are original designs; describe genres 
 | 24 | **Bingo** | TV calls numbers, each phone is your card (auto-mark optional); patterns selectable. | 4 (M5b) |
 | 25 | **Crazy Eights** | Match suit or rank, eights wild, first out wins; multi-round with points. Hand on the phone. | 4 (M5b) |
 
-**Players: 2–12** (agreed Nov 30, 2026; today `HostSession.maxPlayers` is 8 with 8 colors).
+**Players: 2–12** (agreed Nov 30, 2026; `HostSession.maxPlayers` raised from 8 to 12 for build 13).
+Twelve player colors: the original eight plus lime, brown, navy and maroon, each at least as far
+from the others as the closest original pair. The TV gives every player their own color (the one
+their phone asked for unless it's taken, then the first free one, original eight first). Phones on
+build 12 or older can't read the new colors, so everyone should update before a 9+ player night.
+TV screens that show every player (lobby, setup, scoreboards, Trivia, Draw & Guess and minigame
+strips) switch to a compact layout above 8 players; the lobby and scoreboards use two rows/columns.
 Games outside 2–12: Draw & Guess, Face Off, Same Brain, Who's Most Likely, Hot Potato, Bluff Stuff,
 Pass the Chips 3–12; Scribble Chain, Odd One Out, Charades 4–12; Wolves & Villagers 6–12;
 Murder Mystery 4–10; Marble Run, Party Board, Crazy Eights 2–8; Dominoes 2–4. Pachisi is 2–12: up to
