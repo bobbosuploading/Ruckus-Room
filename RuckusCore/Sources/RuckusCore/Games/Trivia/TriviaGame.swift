@@ -358,15 +358,21 @@ public final class TriviaGame: PartyGame {
 
     // MARK: Read aloud
 
-    /// What the TV says for a question: the question, then "Is it Paris, Rome, or Oslo?".
-    /// Answers are read by name, not letter ("A" is easily heard as a word).
-    public static func spokenText(for question: PreparedQuestion) -> String {
+    /// What the TV reads aloud for a question, in the parts it's said in: the question, then
+    /// (after a short beat) the answers by name, not letter ("A" is easily heard as a word).
+    /// Questions without choices are one part.
+    public static func spokenParts(for question: PreparedQuestion) -> [String] {
         var prompt = question.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         if let last = prompt.last, !".?!".contains(last) { prompt += "." }
         let answers = question.answers.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        guard answers.count > 1 else { return prompt }
+        guard answers.count > 1 else { return [prompt] }
         let list = answers.dropLast().joined(separator: ", ") + ", or " + answers[answers.count - 1]
-        return "\(prompt) Is it \(list)?"
+        return [prompt, "Is it \(list)?"]
+    }
+
+    /// Everything the TV reads aloud for a question, as one line.
+    public static func spokenText(for question: PreparedQuestion) -> String {
+        spokenParts(for: question).joined(separator: " ")
     }
 
     /// What the TV says at the reveal.

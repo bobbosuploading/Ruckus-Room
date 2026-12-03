@@ -66,6 +66,13 @@ struct SetupView: View {
                     .multilineTextAlignment(.center)
             }
 
+            if let tip = director.voiceTip(for: info) {
+                Text(tip)
+                    .font(.ruckus(24, weight: .medium))
+                    .foregroundStyle(theme.accent2)
+                    .multilineTextAlignment(.center)
+            }
+
             Group {
                 if let problem = director.problem(for: info) {
                     Text(problem).foregroundStyle(theme.danger)

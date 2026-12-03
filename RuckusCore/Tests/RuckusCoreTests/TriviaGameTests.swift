@@ -436,5 +436,6 @@ extension TriviaGameTests {
         let noMark = PreparedQuestion(key: "t/3", prompt: "Capital of France", category: nil, answers: ["Paris", "Rome"], correctIndex: 0)
         #expect(TriviaGame.spokenText(for: noMark) == "Capital of France. Is it Paris, or Rome?")
         #expect(TriviaGame.spokenAnswer(for: noMark) == "It's Paris!")
+        #expect(TriviaGame.spokenParts(for: noMark) == ["Capital of France.", "Is it Paris, or Rome?"])
     }
 }
