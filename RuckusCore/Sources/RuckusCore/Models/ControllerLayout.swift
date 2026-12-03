@@ -16,7 +16,7 @@ public struct ControllerLayout: Codable, Sendable, Equatable, Identifiable {
     /// layout. Added in build 5; older phones ignore it.
     public var showsScoreboard: Bool?
     /// Show a small Pause button with the layout (any player can pause a game from their
-    /// phone). Tapping it sends a `.button(ControllerLayout.pauseButtonID)` input. Added for
+    /// phone). Tapping it sends a `.button(id: ControllerLayout.pauseButtonID)` input. Added for
     /// build 14; older phones don't show the button.
     public var canPause: Bool?
 

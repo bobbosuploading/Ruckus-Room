@@ -52,7 +52,7 @@ struct GameView: View {
                 if session.status == .joined, session.layout?.canPause == true {
                     Button {
                         Haptics.play(.light)
-                        session.sendInput(.button(ControllerLayout.pauseButtonID))
+                        session.sendInput(.button(id: ControllerLayout.pauseButtonID))
                     } label: {
                         Label("Pause", systemImage: "pause.circle.fill")
                     }
