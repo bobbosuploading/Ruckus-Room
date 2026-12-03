@@ -93,8 +93,7 @@ const demos = {
     { id: "piece-0", label: "Piece 1: bump Bo!", color: "red", badge: "1", badgeStyle: "piece" },
     { id: "piece-2", label: "Piece 3: come out", color: "red", badge: "3", badgeStyle: "piece" }] },
   roll: (p) => ({ kind: "bigButton", label: "Roll!", color: p.color, shape: "die", pressID: "shake", shakeToTap: true, heldLabel: "Let go!" }),
-  // canPause: the Pause chip in the top bar (any player can pause a running game).
-  bigButton: (p) => ({ kind: "bigButton", label: "Buzz!", color: p.color, canPause: true }),
+  bigButton: (p) => ({ kind: "bigButton", label: "Buzz!", color: p.color }),
   textInput: { kind: "textInput", prompt: "Guess the drawing! (type menu to go back)", placeholder: "Your guess", maxLength: 30, hint: "_ _ _ _ _" },
   kidGuess: { kind: "textInput", prompt: "What is Ada drawing? Tap it or type it.", placeholder: "Spell it how it sounds", maxLength: 30, hint: "C _ _",
     choices: [{ id: "pick-0", label: "Dog", color: "blue" }, { id: "pick-1", label: "Cat", color: "green" }, { id: "pick-2", label: "Fish", color: "orange" }, { id: "pick-3", label: "Bird", color: "purple" }] },
@@ -114,6 +113,9 @@ const demos = {
     { id: "toggleMusic", label: "Music: on", section: "Room" }] },
 };
 const KID_PICKS = demos.kidGuess.choices.slice();
+// The Buzz! demo shows the ❚❚ pause chip in the top bar (canPause: any player can pause a running game).
+const plainBuzz = demos.bigButton;
+demos.bigButton = (p) => Object.assign(plainBuzz(p), { canPause: true });
 const toMenu = (pid, ms = 1200) => setTimeout(() => show(pid, menu), ms);
 
 function onInput(pid, env) {
