@@ -184,6 +184,21 @@
   #confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 30; }
   #confetti i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; animation: fall linear forwards; }
   @keyframes fall { to { transform: translate3d(var(--dx), 110vh, 0) rotate(var(--r)); } }
+  /* The potato blew up in your hands: white-hot flash, a huge burst, and a long quake. */
+  #boom { position: fixed; inset: 0; pointer-events: none; z-index: 40; display: grid; place-items: center; opacity: 0;
+    background: radial-gradient(circle at 50% 50%, #fff 0%, #FFC233 35%, #FF4A1A 100%); }
+  #boom.go { animation: boomflash 1.3s ease-out forwards; }
+  #boom span { font-size: 46vw; line-height: 1; }
+  #boom.go span { animation: boomburst 1.6s cubic-bezier(.3,1.6,.5,1) forwards; }
+  @keyframes boomflash { 0% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes boomburst { 0% { transform: scale(.2); opacity: 1; } 25% { transform: scale(1.3); } 70% { opacity: 1; } 100% { transform: scale(1.1); opacity: 0; } }
+  .quake { animation: quake 1.5s linear; }
+  @keyframes quake {
+    0% { transform: translate(0,0); } 5% { transform: translate(-22px,8px); } 10% { transform: translate(20px,-10px); }
+    15% { transform: translate(-19px,-6px); } 20% { transform: translate(18px,9px); } 30% { transform: translate(-15px,5px); }
+    40% { transform: translate(13px,-6px); } 50% { transform: translate(-10px,-4px); } 60% { transform: translate(8px,4px); }
+    70% { transform: translate(-6px,2px); } 80% { transform: translate(4px,-2px); } 90% { transform: translate(-2px,1px); } 100% { transform: translate(0,0); }
+  }
   #nosleep { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 </style>
 </head>
@@ -194,6 +209,7 @@
   <section id="board" hidden></section>
 </div>
 <div id="confetti"></div>
+<div id="boom"><span>💥</span></div>
 <video id="nosleep" muted playsinline loop preload="auto" src="data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMrbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAlV0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHNbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABeG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAThzdGJsAAAAuHN0c2QAAAAAAAAAAQAAAKhhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAALmF2Y0MBQsAK/+EAFmdCwArZHsBEAAADAAQAAAMACDxImSABAAVoy4PLIAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAAApAAAAKQAAAABhzdHRzAAAAAAAAAAEAAAACAABAAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAACAAAAAQAAABxzdHN6AAAAAAAAAAAAAAACAAAChgAAAAoAAAAUc3RjbwAAAAAAAAABAAADWwAAAGJ1ZHRhAAAAWm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALWlsc3QAAAAlqXRvbwAAAB1kYXRhAAAAAQAAAABMYXZmNjAuMTYuMTAwAAAACGZyZWUAAAKYbWRhdAAAAnAGBf//bNxF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjQgcjMxMDggMzFlMTlmOSAtIEguMjY0L01QRUctNCBBVkMgY29kZWMgLSBDb3B5bGVmdCAyMDAzLTIwMjMgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0wIHJlZj0zIGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDE6MHgxMTEgbWU9aGV4IHN1Ym1lPTcgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTEgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTIgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTEgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAOZYiEBb///w9FAAFPf4AAAAAGQZo4CvqA"></video>
 <script>
 "use strict";
@@ -251,9 +267,23 @@
     return ts > 0 && ts <= p + 5 && p - ts < 1000 ? (origin + ts) / 1000 : now();
   }
   function vibrate(style) {
-    if (!navigator.vibrate) return;
-    const patterns = { light: 10, medium: 20, heavy: 35, success: [15, 60, 25], fail: [60, 40, 60] };
+    if (!navigator.vibrate) return; // Not on iPhone Safari: there the screen effects carry it.
+    const patterns = {
+      light: 10, medium: 20, heavy: 35, success: [15, 60, 25], fail: [60, 40, 60],
+      // Big moments (HapticPattern). Phones can't vary strength, so long buzzes and short gaps
+      // make it feel violent; the explosion is about 1.8 s of shaking.
+      explosion: [400, 40, 300, 40, 250, 50, 200, 60, 150, 70, 120, 80, 80],
+      incoming: [70, 60, 90],
+      victory: [30, 90, 30, 70, 30, 55, 30, 45, 30, 35, 40, 30, 400],
+      knockedOut: [500, 80, 150],
+    };
     try { navigator.vibrate(patterns[style] || 15); } catch {}
+  }
+  function explode() {
+    const boom = $("#boom");
+    boom.classList.remove("go"); void boom.offsetWidth; boom.classList.add("go");
+    const app = $("#app");
+    app.classList.remove("quake"); void app.offsetWidth; app.classList.add("quake");
   }
   function confetti() {
     const box = $("#confetti");
@@ -346,7 +376,7 @@
         if (p.hapticOnShow) haptic(p.hapticOnShow);
         if (s.status === "joined") render();
         break;
-      case "haptic": haptic(p.style); break;
+      case "haptic": p.pattern && PATTERNS.has(p.pattern) ? bigMoment(p.pattern) : haptic(p.style); break;
       case "ping":
         if (typeof p.lastRTT === "number") { s.rtt = p.lastRTT; renderPing(); }
         send("pong", { id: p.id, hostTime: p.hostTime, peerTime: now() });
@@ -362,6 +392,14 @@
     vibrate(style);
     if (style === "success") confetti();
     if (style === "fail") shake();
+  }
+  // HapticPattern raw values. Unknown ones (a newer TV) fall back to the style.
+  const PATTERNS = new Set(["explosion", "incoming", "victory", "knockedOut"]);
+  function bigMoment(pattern) {
+    vibrate(pattern);
+    if (pattern === "explosion") explode();
+    if (pattern === "victory") { confetti(); setTimeout(confetti, 450); }
+    if (pattern === "knockedOut") shake();
   }
   function stopForGood() {
     s.leftOnPurpose = true; s.token = null; store.set(tokenKey, null);

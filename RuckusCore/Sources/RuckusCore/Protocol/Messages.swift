@@ -149,9 +149,27 @@ public struct Motion: Codable, Sendable, Equatable {
 /// TV → one
 public struct Haptic: Codable, Sendable, Equatable {
     public var style: HapticStyle
+    /// A longer buzz for a big moment. Optional so older phones (which play `style`) still
+    /// decode it; a pattern this build doesn't know decodes as nil and `style` plays instead.
+    public var pattern: HapticPattern?
 
-    public init(style: HapticStyle) {
+    public init(style: HapticStyle, pattern: HapticPattern? = nil) {
         self.style = style
+        self.pattern = pattern
+    }
+
+    private enum CodingKeys: String, CodingKey { case style, pattern }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        style = try container.decode(HapticStyle.self, forKey: .style)
+        pattern = (try? container.decodeIfPresent(HapticPattern.self, forKey: .pattern)) ?? nil
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(style, forKey: .style)
+        try container.encodeIfPresent(pattern, forKey: .pattern)
     }
 }
 

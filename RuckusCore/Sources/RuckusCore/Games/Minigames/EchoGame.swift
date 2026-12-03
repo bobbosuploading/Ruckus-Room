@@ -255,8 +255,14 @@ public final class EchoGame: PausableGame {
     private func miss(_ player: PlayerID) {
         progress[player] = .missed
         lives[player, default: 0] -= 1
-        context?.playHaptic(.fail, for: player)
-        context?.play(.wrong)
+        if isOut(player) {
+            // Last life gone: a big falling buzz on their phone and a "wah-wah" on the TV.
+            context?.playHapticPattern(.knockedOut, for: player)
+            context?.play(.eliminated)
+        } else {
+            context?.playHaptic(.fail, for: player)
+            context?.play(.wrong)
+        }
     }
 
     private func endRound(at t: TimeInterval) {

@@ -901,6 +901,10 @@ extension RoomDirector: GameContext {
         session.playHaptic(style, for: player)
     }
 
+    func playHapticPattern(_ pattern: HapticPattern, for player: PlayerID) {
+        session.playHapticPattern(pattern, for: player)
+    }
+
     func hostTime(of envelope: Envelope, from player: PlayerID) -> TimeInterval? {
         session.hostTime(of: envelope, from: player)
     }
@@ -916,6 +920,10 @@ extension RoomDirector: GameContext {
     func gameDidFinish() {
         if let game = activeGame {
             session.recordFinishedGame(game.scores)
+            // Every game: the winner's phone gets a drumroll-and-hit (ties all get it).
+            for standing in game.standings where standing.place == 1 && standing.score > 0 && standing.player.isConnected {
+                session.playHapticPattern(.victory, for: standing.player.id)
+            }
         }
         updateMusic()
         refreshLayouts()

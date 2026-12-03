@@ -71,7 +71,8 @@ struct RootView: View {
             host.makeTransport()
         }
         joinedHostName = host.name
-        session.onHaptic = Haptics.play
+        session.onHaptic = { Haptics.play($0) }
+        session.onHapticPattern = { Haptics.play($0) }
         self.session = session
         Task { await session.connect() }
     }

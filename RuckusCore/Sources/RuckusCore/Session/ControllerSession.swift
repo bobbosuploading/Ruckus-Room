@@ -39,6 +39,8 @@ public final class ControllerSession {
     /// Every new layout from the host (bots use this to react).
     @ObservationIgnored public var onLayout: (@MainActor (ControllerLayout) -> Void)?
     @ObservationIgnored public var onHaptic: (@MainActor (HapticStyle) -> Void)?
+    /// Big-moment buzzes. When nil, the pattern's fallback style goes to `onHaptic` instead.
+    @ObservationIgnored public var onHapticPattern: (@MainActor (HapticPattern) -> Void)?
 
     @ObservationIgnored private let makeTransport: @MainActor () -> any GameTransport
     @ObservationIgnored private var transport: (any GameTransport)?
@@ -201,7 +203,11 @@ public final class ControllerSession {
                 onHaptic?(haptic)
             }
         case .haptic(let haptic):
-            onHaptic?(haptic.style)
+            if let pattern = haptic.pattern, let onHapticPattern {
+                onHapticPattern(pattern)
+            } else {
+                onHaptic?(haptic.style)
+            }
         case .ping(let ping):
             latestRTT = ping.lastRTT
             send(.pong(Pong(id: ping.id, hostTime: ping.hostTime, peerTime: MonotonicClock.now())))

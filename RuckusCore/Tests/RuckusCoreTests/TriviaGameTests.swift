@@ -8,6 +8,7 @@ final class FakeContext: GameContext {
     var players: [Player]
     var layouts: [PlayerID: ControllerLayout] = [:]
     var haptics: [(HapticStyle, PlayerID)] = []
+    var patterns: [(HapticPattern, PlayerID)] = []
     var sounds: [GameSound] = []
     var scores: [PlayerID: Int] = [:]
     /// Phone clock minus host clock, per player.
@@ -24,6 +25,7 @@ final class FakeContext: GameContext {
 
     func showLayout(_ layout: ControllerLayout, to player: PlayerID) { layouts[player] = layout }
     func playHaptic(_ style: HapticStyle, for player: PlayerID) { haptics.append((style, player)) }
+    func playHapticPattern(_ pattern: HapticPattern, for player: PlayerID) { patterns.append((pattern, player)) }
     func hostTime(of envelope: Envelope, from player: PlayerID) -> TimeInterval? {
         envelope.t - (clockOffsets[player] ?? 0)
     }
