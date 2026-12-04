@@ -365,7 +365,7 @@ struct WordContentTests {
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Content/words")
 
-    @Test func everyBundledPackIsValid() throws {
+    @MainActor @Test func everyBundledPackIsValid() throws {
         let files = try FileManager.default.contentsOfDirectory(at: Self.contentDirectory, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "json" }
         #expect(!files.isEmpty)
