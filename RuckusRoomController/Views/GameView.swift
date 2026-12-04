@@ -50,6 +50,18 @@ struct GameView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Leave", role: .destructive, action: onLeave)
             }
+            // Anyone can pause a running game (the TV says who, and only they or the remote
+            // can resume). The TV turns this on with `canPause`.
+            ToolbarItem(placement: .primaryAction) {
+                if session.status == .joined, session.layout?.canPause == true {
+                    Button {
+                        Haptics.play(.light)
+                        session.sendInput(.button(id: ControllerLayout.pauseButtonID))
+                    } label: {
+                        Label("Pause", systemImage: "pause.circle.fill")
+                    }
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 if session.isLeader, !otherPlayers.isEmpty {
                     Menu {

@@ -55,6 +55,15 @@ struct ControllerLayoutTests {
         #expect(old.showsScoreboard == nil)
     }
 
+    @Test func pauseFlagRoundTripsAndIsOptional() throws {
+        let layout = ControllerLayout(id: "q1", content: .bigButton(.init(label: "Buzz!")), canPause: true)
+        let json = String(decoding: try JSONEncoder().encode(layout), as: UTF8.self)
+        #expect(json.contains(#""canPause":true"#))
+        #expect(try JSONDecoder().decode(ControllerLayout.self, from: Data(json.utf8)) == layout)
+        let old = try JSONDecoder().decode(ControllerLayout.self, from: Data(#"{"id":"x","kind":"waiting"}"#.utf8))
+        #expect(old.canPause == nil)
+    }
+
     @Test func drawingFieldsAreOptional() throws {
         // Layouts from an older TV, without the drawing fields.
         let pad = try JSONDecoder().decode(ControllerLayout.self, from: Data(##"{"id":"x","kind":"drawCanvas","palette":["#000000"]}"##.utf8))

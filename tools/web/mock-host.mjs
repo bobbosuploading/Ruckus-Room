@@ -115,12 +115,20 @@ const demos = {
     { id: "toggleMusic", label: "Music: on", section: "Room" }] },
 };
 const KID_PICKS = demos.kidGuess.choices.slice();
+// The Buzz! demo shows the ❚❚ pause chip in the top bar (canPause: any player can pause a running game).
+const plainBuzz = demos.bigButton;
+demos.bigButton = (p) => Object.assign(plainBuzz(p), { canPause: true });
 const toMenu = (pid, ms = 1200) => setTimeout(() => show(pid, menu), ms);
 
 function onInput(pid, env) {
   const v = env.payload.value, p = players.find((x) => x.id === pid);
   const off = offset(pid), pressed = off == null ? null : env.t - off;
   const latency = pressed == null ? "?" : Math.round((hostNow() - pressed) * 1000) + " ms";
+  if (v.kind === "button" && v.id === "room.pause") {
+    console.log(`[pause] ${p.name} paused`);
+    return show(pid, { kind: "buttons", prompt: "You paused the game.\nTap Resume when everyone's ready.", options: [{ id: "resume", label: "Resume", color: "green" }] });
+  }
+  if (v.kind === "button" && v.id === "resume") return show(pid, demos.bigButton(p));
   if (v.kind !== "strokes") console.log(`[input] ${p.name}: ${JSON.stringify(v)}  (touch → TV ${latency})`);
   if (v.kind === "button" && v.id.startsWith("demo-")) {
     const name = v.id.slice(5);

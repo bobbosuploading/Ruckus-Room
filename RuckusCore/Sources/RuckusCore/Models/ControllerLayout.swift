@@ -15,12 +15,20 @@ public struct ControllerLayout: Codable, Sendable, Equatable, Identifiable {
     /// Also show everyone's scores (last game and total, from the lobby state) under the
     /// layout. Added in build 5; older phones ignore it.
     public var showsScoreboard: Bool?
+    /// Show a small Pause button with the layout (any player can pause a game from their
+    /// phone). Tapping it sends a `.button(id: ControllerLayout.pauseButtonID)` input. Added for
+    /// build 14; older phones don't show the button.
+    public var canPause: Bool?
 
-    public init(id: String = UUID().uuidString, content: Content, hapticOnShow: HapticStyle? = nil, showsScoreboard: Bool? = nil) {
+    /// The button id a phone's Pause button sends. The TV handles it before the game sees it.
+    public static let pauseButtonID = "room.pause"
+
+    public init(id: String = UUID().uuidString, content: Content, hapticOnShow: HapticStyle? = nil, showsScoreboard: Bool? = nil, canPause: Bool? = nil) {
         self.id = id
         self.content = content
         self.hapticOnShow = hapticOnShow
         self.showsScoreboard = showsScoreboard
+        self.canPause = canPause
     }
 
     public enum Kind: String, Codable, Sendable, CaseIterable {
@@ -248,7 +256,7 @@ public struct ControllerLayout: Codable, Sendable, Equatable, Identifiable {
     // MARK: Codable (flat, `kind`-discriminated)
 
     private enum CodingKeys: String, CodingKey {
-        case id, kind, hapticOnShow, showsScoreboard
+        case id, kind, hapticOnShow, showsScoreboard, canPause
     }
 
     public init(from decoder: any Decoder) throws {
@@ -256,6 +264,7 @@ public struct ControllerLayout: Codable, Sendable, Equatable, Identifiable {
         id = try container.decode(String.self, forKey: .id)
         hapticOnShow = try container.decodeIfPresent(HapticStyle.self, forKey: .hapticOnShow)
         showsScoreboard = try container.decodeIfPresent(Bool.self, forKey: .showsScoreboard)
+        canPause = try container.decodeIfPresent(Bool.self, forKey: .canPause)
         switch try container.decode(Kind.self, forKey: .kind) {
         case .buttons: content = .buttons(try Buttons(from: decoder))
         case .bigButton: content = .bigButton(try BigButton(from: decoder))
@@ -274,6 +283,7 @@ public struct ControllerLayout: Codable, Sendable, Equatable, Identifiable {
         try container.encode(content.kind, forKey: .kind)
         try container.encodeIfPresent(hapticOnShow, forKey: .hapticOnShow)
         try container.encodeIfPresent(showsScoreboard, forKey: .showsScoreboard)
+        try container.encodeIfPresent(canPause, forKey: .canPause)
         // Payload fields are written into the same JSON object.
         switch content {
         case .buttons(let value): try value.encode(to: encoder)

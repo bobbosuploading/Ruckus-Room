@@ -391,6 +391,27 @@ final class RoomDirector {
     /// True while the leader's phone asks "Start without …?" after they tapped "Start anyway".
     private(set) var confirmingStartAnyway = false
 
+    /// The player who paused the game from their phone, or nil when it was paused on the TV
+    /// (or isn't paused). Only they, the TV remote, or the leader (if they're gone) can resume,
+    /// so nobody can keep un-pausing someone else's pause.
+    private(set) var pausedBy: PlayerID?
+
+    /// "Sam" while Sam's pause holds the game.
+    var pauserName: String? {
+        guard let pausedBy, activeGame?.isManuallyPaused == true else { return nil }
+        return session.players.first { $0.id == pausedBy }?.name
+    }
+
+    /// Whether this player may resume the game from their phone: whoever paused it, or the
+    /// leader when it was paused on the TV or the player who paused it has dropped or left.
+    func canResume(_ player: Player) -> Bool {
+        guard let game = activeGame, game.isManuallyPaused, !game.isFinished else { return false }
+        if pausedBy == player.id { return true }
+        guard player.isVIP else { return false }
+        guard let pausedBy else { return true }
+        return session.players.first { $0.id == pausedBy }?.isConnected != true
+    }
+
     /// "Sam", "Sam and Ana", "Sam, Ana and Lee", or "5 players" for a long list.
     var notReadyNames: String {
         let names = playersNotReady.map(\.name)
@@ -440,15 +461,36 @@ final class RoomDirector {
         refreshLayouts()
     }
 
-    /// Play/Pause on the remote, and the pause menu's Resume.
+    /// Play/Pause on the remote, and the pause menu's Resume. The remote can always resume,
+    /// whoever paused.
     func togglePause() {
         guard let game = activeGame, !game.isFinished else { return }
-        game.setPaused(!game.isManuallyPaused, now: MonotonicClock.now())
+        setManualPause(!game.isManuallyPaused, by: nil)
     }
 
+    /// Menu on the remote opens the pause menu. If a player already paused, it stays theirs.
     func pause() {
-        guard let game = activeGame, !game.isFinished else { return }
-        game.setPaused(true, now: MonotonicClock.now())
+        guard let game = activeGame, !game.isFinished, !game.isManuallyPaused else { return }
+        setManualPause(true, by: nil)
+    }
+
+    /// The Pause button on any player's phone. Does nothing if the game is already paused
+    /// by someone (so a second player can't take over the pause).
+    func pause(by player: PlayerID) {
+        guard let game = activeGame, !game.isFinished, !game.isManuallyPaused,
+              session.players.contains(where: { $0.id == player && $0.isConnected }) else { return }
+        setManualPause(true, by: player)
+    }
+
+    /// Records who paused before the game re-sends everyone's layout, so phones show the name.
+    private func setManualPause(_ paused: Bool, by player: PlayerID?) {
+        guard let game = activeGame else { return }
+        pausedBy = paused ? player : nil
+        let wasPaused = game.isPaused
+        game.setPaused(paused, now: MonotonicClock.now())
+        // The game re-sends everyone's layout when its clock stops or starts. A pause on top of
+        // a dropped-player wait doesn't change the clock, so send the new screens here.
+        if game.isPaused == wasPaused { refreshLayouts() }
     }
 
     func skipWaiting() {
@@ -458,6 +500,7 @@ final class RoomDirector {
     /// The pause menu's "Skip question" / "Skip turn".
     func skipStep() {
         guard let game = activeGame else { return }
+        pausedBy = nil
         game.setPaused(false, now: MonotonicClock.now())
         game.skip(now: MonotonicClock.now())
     }
@@ -626,8 +669,9 @@ final class RoomDirector {
                     self?.play(.countdown(secondsLeft: countdown))
                 }
                 lastCountdown = countdown
-                // The leader's pause menu depends on who we're waiting for: keep it current.
-                let pauseState = Self.pauseState(of: game)
+                // The leader's pause menu depends on who we're waiting for (and whether the
+                // player who paused is still here): keep it current.
+                let pauseState = Self.pauseState(of: game) + (self?.pauserState ?? "")
                 if pauseState != lastPauseState {
                     lastPauseState = pauseState
                     self?.refreshLeaderLayout()
@@ -635,6 +679,13 @@ final class RoomDirector {
                 try? await Task.sleep(for: .milliseconds(50))
             }
         }
+    }
+
+    /// Who paused, and whether they're still connected.
+    private var pauserState: String {
+        guard let pausedBy else { return "" }
+        let connected = session.players.first { $0.id == pausedBy }?.isConnected == true
+        return " \(pausedBy.rawValue) \(connected)"
     }
 
     private static func pauseState(of game: any PausableGame) -> String {
@@ -665,6 +716,7 @@ final class RoomDirector {
         tickTask = nil
         narrator.stop()
         narratedStep = nil
+        pausedBy = nil
     }
 
     /// Read aloud: speaks each question as it comes up (the answer clock starts when it's
@@ -742,12 +794,17 @@ final class RoomDirector {
             }
 
         case .playing(_, let game):
-            if game.isPaused, !game.isFinished, isLeader, let buttonID {
+            if buttonID == ControllerLayout.pauseButtonID {
+                pause(by: player)
+            } else if game.isPaused, !game.isFinished, let buttonID {
+                let info = session.players.first { $0.id == player }
                 switch buttonID {
-                case "resume": game.setPaused(false, now: MonotonicClock.now())
-                case "skipWaiting": skipWaiting()
-                case "skipStep", "skipQuestion": skipStep()
-                case "endGame": backToLobby()
+                case "resume":
+                    if let info, canResume(info) { setManualPause(false, by: nil) }
+                case "skipWaiting" where isLeader: skipWaiting()
+                case "skipStep" where isLeader: skipStep()
+                case "skipQuestion" where isLeader: skipStep()
+                case "endGame" where isLeader: backToLobby()
                 default: break
                 }
                 refreshLeaderLayout()
@@ -850,13 +907,18 @@ final class RoomDirector {
             if player.isVIP, game.isPaused, !game.isFinished {
                 var options: [ControllerLayout.Option] = []
                 var prompt = "Paused"
+                if game.isManuallyPaused, pausedBy == player.id {
+                    prompt = "You paused the game."
+                } else if game.isManuallyPaused, let name = pauserName {
+                    prompt = "\(name) paused the game."
+                }
                 if !game.waitingFor.isEmpty {
                     let names = session.players.filter { game.waitingFor.contains($0.id) }.map(\.name)
                     let list = ListFormatter.localizedString(byJoining: names)
                     prompt = "Waiting for \(list) to reconnect…"
                     options.append(.init(id: "skipWaiting", label: "Skip \(list)", color: .orange))
                 }
-                if game.isManuallyPaused {
+                if canResume(player) {
                     options.append(.init(id: "resume", label: "Resume", color: .green))
                 }
                 if let skipLabel = game.skipLabel {
@@ -864,9 +926,20 @@ final class RoomDirector {
                 }
                 options.append(.init(id: "endGame", label: "End game", color: .red))
                 let signature = options.map(\.id).joined(separator: "-")
-                return ControllerLayout(id: "pause-leader-\(signature)", content: .buttons(.init(prompt: prompt, options: options)))
+                return ControllerLayout(id: "pause-leader-\(signature)-\(pausedBy?.rawValue ?? "tv")", content: .buttons(.init(prompt: prompt, options: options)))
             }
-            guard game.isFinished else { return game.layout(for: player) }
+            if game.isManuallyPaused, !game.isFinished {
+                if pausedBy == player.id {
+                    return ControllerLayout(id: "pause-mine", content: .buttons(.init(
+                        prompt: "You paused the game.\nTap Resume when everyone's ready.",
+                        options: [.init(id: "resume", label: "Resume", color: .green)]
+                    )))
+                }
+                let who = pauserName.map { "\($0) paused the game." } ?? "Paused on the TV."
+                let resumer = pauserName.map { "\($0) or the TV remote can resume." } ?? "The TV remote can resume."
+                return ControllerLayout(id: "pause-other-\(pausedBy?.rawValue ?? "tv")", content: .waiting(.init(message: "\(who)\n\(resumer)")))
+            }
+            guard game.isFinished else { return withPause(game.layout(for: player), game: game) }
             guard player.isVIP else {
                 var layout = game.layout(for: player)
                 layout.showsScoreboard = true
@@ -888,17 +961,27 @@ final class RoomDirector {
             session.showLayout(layout(for: player), to: player.id)
         }
     }
+
+    /// Adds the phone's Pause button to a game's layout while the game is running.
+    private func withPause(_ layout: ControllerLayout, game: any PausableGame) -> ControllerLayout {
+        var layout = layout
+        if !game.isFinished, !game.isPaused { layout.canPause = true }
+        return layout
+    }
 }
 
 extension RoomDirector: GameContext {
     var players: [Player] { session.players }
 
     func showLayout(_ layout: ControllerLayout, to player: PlayerID) {
-        // Route through `layout(for:)` so the leader keeps their controls on the results screen.
+        // Route through `layout(for:)` so the leader keeps their controls on the results screen,
+        // and everyone sees who paused.
         if let game = activeGame,
            let info = session.players.first(where: { $0.id == player }),
-           game.isFinished || (game.isPaused && info.isVIP) {
+           game.isFinished || (game.isPaused && info.isVIP) || game.isManuallyPaused {
             session.showLayout(self.layout(for: info), to: player)
+        } else if let game = activeGame {
+            session.showLayout(withPause(layout, game: game), to: player)
         } else {
             session.showLayout(layout, to: player)
         }

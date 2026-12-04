@@ -6,7 +6,7 @@ import Foundation
 public protocol PausableGame: PartyGame {
     /// Paused from the remote or waiting for a dropped player.
     var isPaused: Bool { get }
-    /// Paused from the remote (or the leader's phone).
+    /// Paused from the remote or a player's phone (`RoomDirector` keeps who).
     var isManuallyPaused: Bool { get }
     /// Dropped players the game is waiting for.
     var waitingFor: Set<PlayerID> { get }
