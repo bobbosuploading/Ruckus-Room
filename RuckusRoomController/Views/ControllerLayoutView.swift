@@ -398,7 +398,9 @@ private struct DieFace: View {
 /// A text field with a send button (guesses in the drawing game). Stays on screen with the
 /// keyboard up between attempts; the field clears when the host sends a new attempt.
 /// Optional `choices` (kid mode's word buttons) send their label as if typed; while they're
-/// showing, the keyboard stays down so it doesn't cover them.
+/// showing, the keyboard stays down so it doesn't cover them. After a wrong tap the host can
+/// lock them for a few seconds (`choicesLockedFor`): they grey out under a countdown and come
+/// back on by themselves, while typing keeps working.
 private struct TextInputView: View {
     let input: ControllerLayout.TextInput
     let layoutID: String
@@ -406,6 +408,8 @@ private struct TextInputView: View {
 
     @State private var text = ""
     @FocusState private var isFocused: Bool
+    /// When the word buttons unlock, counted from when this screen arrived.
+    @State private var unlocksAt: Date?
 
     var body: some View {
         VStack(spacing: 18) {
@@ -452,33 +456,58 @@ private struct TextInputView: View {
                 .opacity(text.trimmingCharacters(in: .whitespaces).isEmpty ? 0.5 : 1)
             }
             if let choices = input.choices, !choices.isEmpty {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                    ForEach(Array(choices.enumerated()), id: \.element.id) { index, option in
-                        Button {
-                            send(.text(option.label))
-                        } label: {
-                            Text(option.label)
-                                .font(.ruckus(24, weight: .black))
-                                .minimumScaleFactor(0.5)
-                                .lineLimit(2)
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal, 10)
-                                .frame(maxWidth: .infinity, minHeight: 76)
-                                .ruckusTile(option.color?.color ?? RuckusTheme.current.answerColor(index), cornerRadius: 20)
+                TimelineView(.periodic(from: .now, by: unlocksAt == nil ? 60 : 0.25)) { timeline in
+                    let left = unlocksAt.map { max(0, Int($0.timeIntervalSince(timeline.date).rounded(.up))) } ?? 0
+                    VStack(spacing: 12) {
+                        if left > 0 {
+                            PickCooldownBanner(seconds: left)
                         }
-                        .buttonStyle(SquishButtonStyle())
-                        .popIn(delay: Double(index) * 0.05)
+                        pickGrid(choices, locked: left > 0)
                     }
                 }
             }
         }
-        .onAppear { isFocused = !hasChoices }
+        .onAppear {
+            isFocused = !hasChoices
+            startLock()
+        }
         .onChange(of: layoutID) {
             text = ""
             isFocused = !hasChoices
         }
+        .onChange(of: input) { startLock() }
         .onChange(of: hasChoices) { _, showing in
             if showing { isFocused = false }
+        }
+    }
+
+    private func startLock() {
+        unlocksAt = input.choicesLockedFor.flatMap { $0 > 0 ? Date.now.addingTimeInterval(TimeInterval($0)) : nil }
+    }
+
+    private func pickGrid(_ choices: [ControllerLayout.Option], locked: Bool) -> some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+            ForEach(Array(choices.enumerated()), id: \.element.id) { index, option in
+                Button {
+                    guard !locked else { return }
+                    send(.text(option.label))
+                } label: {
+                    Text(option.label)
+                        .font(.ruckus(24, weight: .black))
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 10)
+                        .frame(maxWidth: .infinity, minHeight: 76)
+                        .ruckusTile(option.color?.color ?? RuckusTheme.current.answerColor(index), cornerRadius: 20)
+                }
+                .buttonStyle(SquishButtonStyle())
+                .disabled(locked)
+                .opacity(locked ? 0.35 : 1)
+                .saturation(locked ? 0.2 : 1)
+                .animation(.easeOut(duration: 0.25), value: locked)
+                .popIn(delay: Double(index) * 0.05)
+            }
         }
     }
 
@@ -490,6 +519,34 @@ private struct TextInputView: View {
         send(.text(guess))
         text = ""
         isFocused = !hasChoices // keep the keyboard up for the next guess
+    }
+}
+
+/// Shown over kid mode's word buttons while they're locked after a wrong tap.
+private struct PickCooldownBanner: View {
+    let seconds: Int
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("\(seconds)")
+                .font(.ruckus(34, weight: .black))
+                .monospacedDigit()
+                .frame(width: 56, height: 56)
+                .background(Circle().fill(RuckusTheme.current.highlight.opacity(0.25)))
+                .contentTransition(.numericText(countsDown: true))
+                .animation(.snappy, value: seconds)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Look at the drawing!")
+                    .font(.ruckus(20, weight: .heavy))
+                Text("Tap again soon, or type it.")
+                    .font(.ruckus(16, weight: .bold))
+                    .opacity(0.8)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .ruckusCard(cornerRadius: 18, highlighted: true)
+        .popIn()
     }
 }
 

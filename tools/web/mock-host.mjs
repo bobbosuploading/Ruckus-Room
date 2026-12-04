@@ -148,7 +148,9 @@ function onInput(pid, env) {
       if (env.payload.layoutID && demos.kidGuess.choices.some((o) => o.label === v.text)) {
         if (v.text === "Cat") { send(pid, "haptic", { style: "success" }); return toMenu(pid); }
         demos.kidGuess.choices = demos.kidGuess.choices.filter((o) => o.label !== v.text);
-        return show(pid, Object.assign({}, demos.kidGuess, { feedback: `Not "${v.text}". Keep guessing!` }));
+        // Like the TV: a wrong tap locks the buttons for 5 s, then live buttons come back.
+        show(pid, Object.assign({}, demos.kidGuess, { feedback: `Not ${v.text}! Look closely at the drawing.`, choicesLockedFor: 5 }));
+        return setTimeout(() => show(pid, Object.assign({}, demos.kidGuess)), 5000);
       }
       show(pid, Object.assign({}, demos.textInput, { feedback: `"${v.text}"? So close!` }));
       break;

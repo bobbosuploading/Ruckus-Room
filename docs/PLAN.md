@@ -243,8 +243,11 @@ as "Kid mode" on the lobby tile) and refreshes that player's screen. What it doe
 - **Drawing game:** sounds-like spelling counts ("elefant", "jiraf", "kat", "lite house"),
   swapped letters and plurals count, but a different first sound doesn't ("fish" for "dish").
   The hint always shows the first letter. After 12 s, four word buttons (the answer plus the
-  drawer's other choices as decoys) appear under the field; a wrong one disappears.
-  (`GuessMatcher.judge(forgiving:)`, `TextInput.choices`.)
+  drawer's other choices as decoys) appear under the field; a wrong one disappears and the
+  buttons lock for 5 s with a countdown on the phone, so kids can't just tap through them all.
+  Typed guesses are never locked. The TV ignores taps during the lock (older phones still show
+  live buttons). (`GuessMatcher.judge(forgiving:)`, `TextInput.choices`,
+  `TextInput.choicesLockedFor`, `Settings.kidPickCooldown`.)
 - **Trivia:** two answers instead of four; a wrong buzz-in answer costs nothing.
 
 New games should check `player.kid` and make things easier where it fits (fewer options,
