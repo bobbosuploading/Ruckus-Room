@@ -121,7 +121,7 @@ public final class TapFrenzyGame: PausableGame {
             phase = .tapping
             tapStartedAt = t
             phaseEndsAt = t + settings.tapTime
-            context?.play(.lockIn)
+            context?.play(.go)
             broadcastLayouts()
         case .tapping:
             endRound(at: t)

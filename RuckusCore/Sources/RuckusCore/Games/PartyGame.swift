@@ -63,6 +63,14 @@ public enum GameSound: Sendable, Equatable {
     case knockout
     /// A surprise square: a rising "ta-da".
     case surprise
+    /// A big cartoon explosion: a boom, crackle and debris (the potato popping).
+    case explosion
+    /// A sizzling fuse tick. The TV plays these closer together as `heat` (0...1) rises.
+    case fuseTick(heat: Double)
+    /// "GO!": an air-horn blast when a race starts.
+    case go
+    /// Someone is out of the game: a falling "wah-wah" with a thud.
+    case eliminated
 }
 
 /// What a game can do to the room. The TV implements it on top of `HostSession`; tests use a fake.
@@ -73,6 +81,8 @@ public protocol GameContext: AnyObject {
     var players: [Player] { get }
     func showLayout(_ layout: ControllerLayout, to player: PlayerID)
     func playHaptic(_ style: HapticStyle, for player: PlayerID)
+    /// A longer buzz for a big moment (the potato blowing up on you, winning).
+    func playHapticPattern(_ pattern: HapticPattern, for player: PlayerID)
     /// A phone's timestamp in host time (offset-corrected). Nil until that phone's clock syncs.
     func hostTime(of envelope: Envelope, from player: PlayerID) -> TimeInterval?
     /// Replaces the scores shown in the lobby state.
@@ -80,6 +90,13 @@ public protocol GameContext: AnyObject {
     func play(_ sound: GameSound)
     /// The game reached its results screen.
     func gameDidFinish()
+}
+
+extension GameContext {
+    /// Contexts without pattern support play the pattern's fallback style.
+    public func playHapticPattern(_ pattern: HapticPattern, for player: PlayerID) {
+        playHaptic(pattern.fallbackStyle, for: player)
+    }
 }
 
 /// A game module on the TV. The TV calls `tick` several times a second with the host's

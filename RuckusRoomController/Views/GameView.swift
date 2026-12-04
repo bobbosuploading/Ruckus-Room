@@ -40,6 +40,10 @@ struct GameView: View {
         .overlay {
             ConfettiBurst(trigger: celebrations, count: 70, duration: 2.6).ignoresSafeArea()
         }
+        .overlay {
+            ExplosionOverlay(trigger: explosions)
+        }
+        .phoneQuake(on: explosions)
         .navigationTitle(session.roomName ?? "Ruckus Room")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -83,6 +87,16 @@ struct GameView: View {
                 default: break
                 }
             }
+            // The big moments: long buzzes, plus a full-screen blast when the potato blows up.
+            session.onHapticPattern = { pattern in
+                Haptics.play(pattern)
+                switch pattern {
+                case .explosion: explosions += 1
+                case .victory: celebrations += 1
+                case .knockedOut: misses += 1
+                case .incoming: break
+                }
+            }
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
@@ -103,6 +117,7 @@ struct GameView: View {
 
     @State private var celebrations = 0
     @State private var misses = 0
+    @State private var explosions = 0
 
     private var otherPlayers: [Player] {
         (session.lobby?.players ?? []).filter { $0.id != session.playerID && $0.isConnected }
@@ -167,6 +182,69 @@ struct GameView: View {
         case .updateRequired:
             ContentUnavailableView("Update required", systemImage: "arrow.down.app", description: Text("Update Ruckus Room to join this TV."))
         }
+    }
+}
+
+/// The potato blew up in your hands: the screen flashes white-hot to orange, a huge 💥 bursts
+/// out and fades. Sits over everything and never blocks a tap.
+private struct ExplosionOverlay: View {
+    let trigger: Int
+    @State private var flash = 0.0
+    @State private var boomScale = 0.2
+    @State private var boomOpacity = 0.0
+
+    var body: some View {
+        ZStack {
+            RadialGradient(
+                colors: [.white, Color(red: 1, green: 0.75, blue: 0.2), Color(red: 1, green: 0.25, blue: 0.1)],
+                center: .center, startRadius: 0, endRadius: 600
+            )
+            .opacity(flash)
+            Text("💥")
+                .font(.system(size: 220))
+                .scaleEffect(boomScale)
+                .opacity(boomOpacity)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .onChange(of: trigger) {
+            flash = 1
+            boomScale = 0.2
+            boomOpacity = 1
+            withAnimation(.easeOut(duration: 1.2)) { flash = 0 }
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.45)) { boomScale = 1.3 }
+            withAnimation(.easeIn(duration: 0.5).delay(1.1)) { boomOpacity = 0 }
+        }
+    }
+}
+
+private extension View {
+    /// A long, violent shake of the whole screen (about as long as the explosion buzz).
+    func phoneQuake(on trigger: Int) -> some View {
+        modifier(PhoneQuake(trigger: trigger))
+    }
+}
+
+private struct PhoneQuake: ViewModifier {
+    let trigger: Int
+    @State private var offset = CGSize.zero
+
+    func body(content: Content) -> some View {
+        content
+            .offset(offset)
+            .onChange(of: trigger) {
+                Task { @MainActor in
+                    // Starts wild and calms down over ~1.5 s.
+                    for step in 0..<30 {
+                        let strength = 22 * (1 - Double(step) / 30)
+                        let x = (step.isMultiple(of: 2) ? 1 : -1) * strength
+                        let y = Double.random(in: -strength...strength) * 0.6
+                        withAnimation(.easeInOut(duration: 0.05)) { offset = CGSize(width: x, height: y) }
+                        try? await Task.sleep(for: .milliseconds(50))
+                    }
+                    withAnimation(.easeOut(duration: 0.1)) { offset = .zero }
+                }
+            }
     }
 }
 

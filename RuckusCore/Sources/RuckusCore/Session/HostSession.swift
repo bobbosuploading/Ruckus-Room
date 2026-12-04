@@ -149,6 +149,11 @@ public final class HostSession {
         send(.haptic(Haptic(style: style)), to: player)
     }
 
+    /// A big-moment buzz. Phones that don't know patterns play its fallback style.
+    public func playHapticPattern(_ pattern: HapticPattern, for player: PlayerID) {
+        send(.haptic(Haptic(style: pattern.fallbackStyle, pattern: pattern)), to: player)
+    }
+
     public func kick(_ player: PlayerID, reason: KickReason = .removedByHost, message: String = "You were removed from the game.") {
         send(.kick(Kick(reason: reason, message: message)), to: player)
         if let peer = playerToPeer[player] {
