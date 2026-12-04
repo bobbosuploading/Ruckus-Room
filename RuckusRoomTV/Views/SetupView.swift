@@ -17,24 +17,29 @@ struct SetupView: View {
                 .foregroundStyle(theme.inkSecondary)
                 .multilineTextAlignment(.center)
 
-            HStack(spacing: 44) {
+            // 9 to 12 players: smaller, evenly spaced slots so everyone fits on one row.
+            let compact = director.session.players.count > 8
+            HStack(spacing: compact ? 12 : 44) {
                 ForEach(director.session.players) { player in
                     let ready = player.isReady || player.isVIP
                     VStack(spacing: 12) {
-                        PlayerAvatar(player: player, size: 124, glowing: ready)
+                        PlayerAvatar(player: player, size: compact ? 92 : 124, glowing: ready)
                             .overlay(alignment: .bottomTrailing) {
                                 if ready {
                                     Image(systemName: "checkmark.circle.fill")
-                                        .font(.system(size: 48))
+                                        .font(.system(size: compact ? 38 : 48))
                                         .foregroundStyle(.white, theme.success)
                                         .transition(.scale(scale: 0.2).combined(with: .opacity))
                                 }
                             }
                             .scaleEffect(ready ? 1.06 : 1)
                             .animation(.spring(response: 0.35, dampingFraction: 0.45), value: ready)
-                        Text(player.name).font(.ruckus(34, weight: .heavy))
+                        Text(player.name)
+                            .font(.ruckus(compact ? 28 : 34, weight: .heavy))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                         Text(player.isVIP ? "Leader" : (player.isReady ? "Ready!" : "Not ready"))
-                            .font(.ruckus(24, weight: .bold))
+                            .font(.ruckus(compact ? 21 : 24, weight: .bold))
                             .foregroundStyle(player.isVIP ? theme.highlight : (player.isReady ? theme.success : theme.inkSecondary))
                         if player.kid {
                             Text(player.band.label)
@@ -42,6 +47,7 @@ struct SetupView: View {
                                 .foregroundStyle(theme.accent2)
                         }
                     }
+                    .frame(maxWidth: compact ? 132 : nil)
                     .popIn()
                 }
             }

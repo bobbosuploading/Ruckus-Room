@@ -70,9 +70,10 @@ final class TonePlayer {
         engine.mainMixerNode.outputVolume = 0.7
     }
 
-    /// C5 D5 E5 G5 A5 C6 D6 E6, in `PlayerColor.allCases` order.
+    /// C5 D5 E5 G5 A5 C6 D6 E6, then G4 A4 E4 D4 for the build-13 colors (below, not shriller),
+    /// in `PlayerColor.allCases` order. Every player's buzz is a different note.
     static func frequency(for color: PlayerColor) -> Double {
-        let notes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51]
+        let notes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51, 392.00, 440.00, 329.63, 293.66]
         let index = PlayerColor.allCases.firstIndex(of: color) ?? 0
         return notes[index % notes.count]
     }

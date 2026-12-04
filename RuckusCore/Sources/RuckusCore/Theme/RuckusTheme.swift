@@ -90,6 +90,12 @@ extension RuckusTheme {
         .blue: Color(hex: "#3D8BFF"),
         .purple: Color(hex: "#B45CFF"),
         .pink: Color(hex: "#FF5CC8"),
+        // Build 13, for 9 to 12 players. Each is at least as far from every other color as the
+        // closest of the first eight (purple and pink) are from each other.
+        .lime: Color(hex: "#B5F23A"),
+        .brown: Color(hex: "#A86B3C"),
+        .navy: Color(hex: "#3A4FD6"),
+        .maroon: Color(hex: "#B3264E"),
     ]
 
     public static let neonParty = RuckusTheme(

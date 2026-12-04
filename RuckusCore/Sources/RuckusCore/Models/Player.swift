@@ -26,6 +26,19 @@ public struct PlayerID: Hashable, Codable, Sendable, CustomStringConvertible {
 
 public enum PlayerColor: String, Codable, Sendable, CaseIterable {
     case red, orange, yellow, green, teal, blue, purple, pink
+    /// Added in build 13 for rooms of 9 to 12. A phone from before build 13 can't read these,
+    /// so the TV only falls back to them once the first eight are taken (see
+    /// `HostSession.uniqueColor`). Everyone should be on build 13 or later for 9+ players.
+    case lime, brown, navy, maroon
+
+    /// The colors every app version knows.
+    public static let classic: [PlayerColor] = [.red, .orange, .yellow, .green, .teal, .blue, .purple, .pink]
+
+    /// A color from a newer app version reads as teal instead of failing the whole message.
+    public init(from decoder: any Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = PlayerColor(rawValue: raw) ?? .teal
+    }
 }
 
 public struct Player: Identifiable, Codable, Sendable, Equatable {

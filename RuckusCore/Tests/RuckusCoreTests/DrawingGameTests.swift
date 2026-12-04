@@ -365,7 +365,7 @@ struct WordContentTests {
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Content/words")
 
-    @Test func everyBundledPackIsValid() throws {
+    @MainActor @Test func everyBundledPackIsValid() throws {
         let files = try FileManager.default.contentsOfDirectory(at: Self.contentDirectory, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "json" }
         #expect(!files.isEmpty)
@@ -378,8 +378,8 @@ struct WordContentTests {
             for word in pack.words { levels[word.level, default: 0] += 1 }
         }
         #expect(WordPack.loadAll(from: Self.contentDirectory).count == files.count)
-        // Every difficulty has enough words for a big game (8 players × 3 choices).
-        for level in 1...3 { #expect((levels[level] ?? 0) >= 24) }
+        // Every difficulty has enough words for a full room (12 players × 3 choices).
+        for level in 1...3 { #expect((levels[level] ?? 0) >= HostSession.maxPlayers * 3) }
     }
 
     @Test func problemsAreCaught() {

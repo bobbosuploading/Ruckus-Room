@@ -222,7 +222,8 @@
   const SLOW_RTT = 0.080;
 
   // Neon Party colors (RuckusTheme.neonParty).
-  const PLAYER_COLORS = { red: "#FF4D6D", orange: "#FF8A3D", yellow: "#FFC23D", green: "#2ED47A", teal: "#22D3EE", blue: "#3D8BFF", purple: "#B45CFF", pink: "#FF5CC8" };
+  const PLAYER_COLORS = { red: "#FF4D6D", orange: "#FF8A3D", yellow: "#FFC23D", green: "#2ED47A", teal: "#22D3EE", blue: "#3D8BFF", purple: "#B45CFF", pink: "#FF5CC8",
+    lime: "#B5F23A", brown: "#A86B3C", navy: "#3A4FD6", maroon: "#B3264E" };
   const ANSWER_COLORS = ["#FF3EA5", "#22B8FF", "#8B5CFF", "#FF9F1C", "#2ED47A", "#FF5C5C"];
   const CONFETTI = ["#FF3EA5", "#22E1FF", "#FFE14D", "#8B5CFF", "#2ED47A"];
   const PEN_WIDTHS = [0.007, 0.015, 0.032];
@@ -492,7 +493,7 @@
     const isLeader = !!(me && me.isVIP);
     const others = (s.lobby ? s.lobby.players : []).filter((p) => p.id !== s.playerID && p.isConnected);
     barEl.replaceChildren(...[
-      avatar(s.name, s.color),
+      avatar(s.name, (me && me.color) || s.color), // the TV may give us another color if ours was taken
       h("span", { class: "name" }, s.name),
       isLeader ? h("span", { class: "crown", title: "Leader" }, "👑") : null,
       h("span", { class: "spacer" }),

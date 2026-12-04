@@ -126,7 +126,7 @@ struct GameView: View {
     private var statusBar: some View {
         let theme = RuckusTheme.current
         return HStack(spacing: 10) {
-            PlayerAvatar(player: Player(id: session.playerID ?? PlayerID(""), name: session.name, color: session.color), size: 34)
+            PlayerAvatar(player: Player(id: session.playerID ?? PlayerID(""), name: session.name, color: session.assignedColor), size: 34)
             Text(session.name).font(.ruckus(19, weight: .heavy))
             if session.isLeader {
                 Image(systemName: "crown.fill")

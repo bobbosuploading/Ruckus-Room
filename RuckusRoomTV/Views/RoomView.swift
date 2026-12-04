@@ -152,6 +152,11 @@ struct ScoreboardTable: View {
     let players: [Player]
     var order: Order = .overall
 
+    /// How wide to show the table: wider for 9 to 12 players, which get two columns.
+    static func width(for players: [Player]) -> CGFloat {
+        players.filter { $0.totalScore != nil }.count > 8 ? 1640 : 1300
+    }
+
     var body: some View {
         let finished = players.filter { $0.totalScore != nil }
         let last = Dictionary(uniqueKeysWithValues: Standing.rank(finished, scores: scores(\.lastGameScore, finished)).map { ($0.id, $0) })
@@ -161,49 +166,81 @@ struct ScoreboardTable: View {
             ? overall.map(\.player)
             : finished.sorted { (last[$0.id]?.place ?? 99) < (last[$1.id]?.place ?? 99) }
 
-        VStack(spacing: 12) {
-            HStack(spacing: 24) {
-                Text("Player").frame(maxWidth: .infinity, alignment: .leading)
-                Text("Last match").frame(width: 300, alignment: .trailing)
-                Text("Overall").frame(width: 300, alignment: .trailing)
-            }
-            .font(.ruckus(26, weight: .bold))
-            .foregroundStyle(RuckusTheme.current.inkSecondary)
-            .padding(.horizontal, 28)
-
-            ForEach(Array(rows.enumerated()), id: \.element.id) { index, player in
-                let lastStanding = last[player.id]
-                let overallStanding = overallByID[player.id]
-                let leading = order == .overall ? overallStanding?.place == 1 : lastStanding?.place == 1
-                HStack(spacing: 24) {
-                    HStack(spacing: 18) {
-                        PlayerAvatar(player: player, size: 56, glowing: leading)
-                        Text(player.name).font(.ruckus(36, weight: .bold))
-                        if leading {
-                            Image(systemName: "crown.fill")
-                                .font(.system(size: 30))
-                                .foregroundStyle(RuckusTheme.current.highlight)
-                                .shadow(color: RuckusTheme.current.highlight.opacity(0.7), radius: 10)
-                        }
+        // 9 to 12 players: two side-by-side columns of shorter rows, so the whole table still
+        // fits on screen under the winner.
+        let metrics = Metrics(compact: rows.count > 8)
+        let half = (rows.count + 1) / 2
+        let columns: [[Player]] = metrics.compact ? [Array(rows.prefix(half)), Array(rows.dropFirst(half))] : [rows]
+        HStack(alignment: .top, spacing: 32) {
+            ForEach(columns.indices, id: \.self) { column in
+                VStack(spacing: metrics.rowSpacing) {
+                    HStack(spacing: 24) {
+                        Text("Player").frame(maxWidth: .infinity, alignment: .leading)
+                        Text(metrics.compact ? "Last" : "Last match").frame(width: metrics.cellWidth, alignment: .trailing)
+                        Text("Overall").frame(width: metrics.cellWidth, alignment: .trailing)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    cell(lastStanding).frame(width: 300, alignment: .trailing)
-                    cell(overallStanding).frame(width: 300, alignment: .trailing)
+                    .font(.ruckus(metrics.headerFont, weight: .bold))
+                    .foregroundStyle(RuckusTheme.current.inkSecondary)
+                    .padding(.horizontal, metrics.inset)
+
+                    ForEach(Array(columns[column].enumerated()), id: \.element.id) { offset, player in
+                        let lastStanding = last[player.id]
+                        let overallStanding = overallByID[player.id]
+                        let leading = order == .overall ? overallStanding?.place == 1 : lastStanding?.place == 1
+                        row(player, last: lastStanding, overall: overallStanding, leading: leading, metrics: metrics)
+                            .popIn(delay: 0.1 + Double(column * half + offset) * metrics.popInStep)
+                    }
                 }
-                .padding(.horizontal, 28)
-                .padding(.vertical, 10)
-                .ruckusCard(cornerRadius: 22, highlighted: leading)
-                .popIn(delay: 0.1 + Double(index) * 0.08)
             }
         }
+    }
+
+    /// Sizes for up to 8 rows, or a compact two-column table for 9 to 12.
+    private struct Metrics {
+        let compact: Bool
+        var rowSpacing: CGFloat { compact ? 8 : 12 }
+        var cellWidth: CGFloat { compact ? 150 : 300 }
+        var headerFont: CGFloat { compact ? 22 : 26 }
+        var nameFont: CGFloat { compact ? 30 : 36 }
+        var cellFont: CGFloat { compact ? 28 : 34 }
+        var avatar: CGFloat { compact ? 44 : 56 }
+        var crown: CGFloat { compact ? 24 : 30 }
+        var inset: CGFloat { compact ? 20 : 28 }
+        var verticalPadding: CGFloat { compact ? 6 : 10 }
+        var cornerRadius: CGFloat { compact ? 18 : 22 }
+        var popInStep: Double { compact ? 0.05 : 0.08 }
+    }
+
+    private func row(_ player: Player, last: Standing?, overall: Standing?, leading: Bool, metrics: Metrics) -> some View {
+        HStack(spacing: metrics.compact ? 16 : 24) {
+            HStack(spacing: metrics.compact ? 14 : 18) {
+                PlayerAvatar(player: player, size: metrics.avatar, glowing: leading)
+                Text(player.name)
+                    .font(.ruckus(metrics.nameFont, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if leading {
+                    Image(systemName: "crown.fill")
+                        .font(.system(size: metrics.crown))
+                        .foregroundStyle(RuckusTheme.current.highlight)
+                        .shadow(color: RuckusTheme.current.highlight.opacity(0.7), radius: 10)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            cell(last, metrics: metrics).frame(width: metrics.cellWidth, alignment: .trailing)
+            cell(overall, metrics: metrics).frame(width: metrics.cellWidth, alignment: .trailing)
+        }
+        .padding(.horizontal, metrics.inset)
+        .padding(.vertical, metrics.verticalPadding)
+        .ruckusCard(cornerRadius: metrics.cornerRadius, highlighted: leading)
     }
 
     private func scores(_ key: KeyPath<Player, Int?>, _ players: [Player]) -> [PlayerID: Int] {
         Dictionary(uniqueKeysWithValues: players.map { ($0.id, $0[keyPath: key] ?? 0) })
     }
 
-    private func cell(_ standing: Standing?) -> some View {
-        HStack(spacing: 12) {
+    private func cell(_ standing: Standing?, metrics: Metrics) -> some View {
+        HStack(spacing: metrics.compact ? 8 : 12) {
             if let standing {
                 Text(Standing.ordinal(standing.place))
                     .foregroundStyle(standing.place == 1 ? RuckusTheme.current.highlight : RuckusTheme.current.inkSecondary)
@@ -212,7 +249,7 @@ struct ScoreboardTable: View {
                 Text("–").foregroundStyle(RuckusTheme.current.inkSecondary)
             }
         }
-        .font(.ruckus(34, weight: .bold))
+        .font(.ruckus(metrics.cellFont, weight: .bold))
     }
 }
 
@@ -231,7 +268,7 @@ struct GameResultsView: View {
                 let tied = standings.filter { $0.place == 1 }
                 VStack(spacing: 12) {
                     if tied.count == 1 {
-                        PlayerAvatar(player: winner.player, size: 150, glowing: true)
+                        PlayerAvatar(player: winner.player, size: director.session.players.count > 8 ? 120 : 150, glowing: true)
                             .overlay(alignment: .top) {
                                 Image(systemName: "crown.fill")
                                     .font(.system(size: 70))
@@ -249,7 +286,7 @@ struct GameResultsView: View {
             }
 
             ScoreboardTable(players: director.session.players, order: .lastMatch)
-                .frame(width: 1300)
+                .frame(width: ScoreboardTable.width(for: director.session.players))
 
             Text("\(director.leader?.name ?? "The leader") can play again from their phone. Back to the lobby in \(countdown) s.")
                 .font(.ruckus(28, weight: .semibold))
@@ -522,18 +559,20 @@ struct TapFrenzyStage: View {
                         ThemedTimerRing(fraction: game.timeLeft / game.settings.tapTime, seconds: Int(game.timeLeft.rounded(.up)), size: 120)
                     }
                 }
-                VStack(spacing: 18) {
+                // 9 to 12 players get slimmer rows so the race still fits on screen.
+                let compact = players.count > 8
+                VStack(spacing: compact ? 8 : 18) {
                     ForEach(players) { player in
                         let taps = game.roundTaps[player.id] ?? 0
                         HStack(spacing: 24) {
-                            PlayerAvatar(player: player, size: 70)
+                            PlayerAvatar(player: player, size: compact ? 46 : 70)
                                 .overlay(alignment: .top) {
                                     // The round's fastest fingers get a crown.
                                     if game.phase == .reveal, roundBest > 0, game.roundPoints[player.id] == roundBest {
-                                        Text("👑").font(.system(size: 44)).offset(y: -40).popIn()
+                                        Text("👑").font(.system(size: compact ? 32 : 44)).offset(y: compact ? -28 : -40).popIn()
                                     }
                                 }
-                            Text(player.name).font(.ruckus(34, weight: .heavy)).frame(width: 260, alignment: .leading).lineLimit(1)
+                            Text(player.name).font(.ruckus(compact ? 28 : 34, weight: .heavy)).frame(width: compact ? 220 : 260, alignment: .leading).lineLimit(1)
                             GeometryReader { proxy in
                                 Capsule()
                                     .fill(player.color.color.gradient)
@@ -541,14 +580,14 @@ struct TapFrenzyStage: View {
                                     .shadow(color: player.color.color.opacity(0.7), radius: 12)
                                     .animation(.spring(response: 0.25, dampingFraction: 0.7), value: taps)
                             }
-                            .frame(height: 46)
+                            .frame(height: compact ? 32 : 46)
                             Text(game.phase == .reveal ? "\(taps)  +\(game.roundPoints[player.id] ?? 0)" : "\(taps)")
-                                .font(.ruckus(40, weight: .black).monospacedDigit())
+                                .font(.ruckus(compact ? 32 : 40, weight: .black).monospacedDigit())
                                 .frame(width: 220, alignment: .trailing)
                         }
                     }
                 }
-                .padding(36)
+                .padding(compact ? 28 : 36)
                 .ruckusCard()
                 if game.phase == .reveal, players.contains(where: \.kid) {
                     Text("Kids' taps count extra")
@@ -585,15 +624,17 @@ struct EchoStage: View {
                         ThemedTimerBar(fraction: game.timeLeft / max(1, game.settings.baseInputTime + game.settings.inputTimePerStep * Double(game.sequence.count)))
                             .frame(width: 600)
                     }
-                    VStack(alignment: .leading, spacing: 14) {
+                    // 9 to 12 players get slimmer rows so the list fits beside the pads.
+                    let compact = game.players.count > 8
+                    VStack(alignment: .leading, spacing: compact ? 6 : 14) {
                         ForEach(game.players) { player in
                             HStack(spacing: 18) {
-                                PlayerAvatar(player: player, size: 56)
-                                Text(player.name).font(.ruckus(32, weight: .heavy)).frame(width: 240, alignment: .leading).lineLimit(1)
+                                PlayerAvatar(player: player, size: compact ? 40 : 56)
+                                Text(player.name).font(.ruckus(compact ? 26 : 32, weight: .heavy)).frame(width: 240, alignment: .leading).lineLimit(1)
                                 Text(String(repeating: "❤️", count: max(0, game.lives[player.id] ?? 0)))
-                                    .font(.system(size: 26))
+                                    .font(.system(size: compact ? 22 : 26))
                                     .frame(width: 120, alignment: .leading)
-                                Text(status(player.id)).font(.ruckus(30, weight: .heavy))
+                                Text(status(player.id)).font(.ruckus(compact ? 26 : 30, weight: .heavy))
                             }
                             .opacity(game.isOut(player.id) && game.progress[player.id] == nil ? 0.4 : 1)
                         }
@@ -652,7 +693,9 @@ struct HotPotatoStage: View {
             VStack(spacing: 60) {
                 RuckusPill("Round \(game.round) of \(game.settings.rounds)")
                 RuckusTitle(title, size: 100)
-                HStack(spacing: 40) {
+                // 9 to 12 players: narrower slots so everyone fits on one row.
+                let compact = game.players.count > 8
+                HStack(spacing: compact ? 12 : 40) {
                     ForEach(game.players) { player in
                         VStack(spacing: 14) {
                             ZStack {
@@ -661,13 +704,13 @@ struct HotPotatoStage: View {
                                 }
                             }
                             .frame(height: 130)
-                            PlayerAvatar(player: player, size: 120, glowing: player.id == game.holder)
-                            Text(player.name).font(.ruckus(30, weight: .heavy)).lineLimit(1)
+                            PlayerAvatar(player: player, size: compact ? 90 : 120, glowing: player.id == game.holder)
+                            Text(player.name).font(.ruckus(compact ? 26 : 30, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
                             Text("\(game.scores[player.id] ?? 0)")
                                 .font(.ruckus(28, weight: .bold).monospacedDigit())
                                 .foregroundStyle(RuckusTheme.current.inkSecondary)
                         }
-                        .frame(width: 180)
+                        .frame(width: compact ? 130 : 180)
                     }
                 }
                 .animation(.spring(response: 0.25, dampingFraction: 0.55), value: game.holder)

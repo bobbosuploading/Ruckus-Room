@@ -98,6 +98,28 @@ struct SessionTests {
         #expect(host.players.map(\.isVIP) == [true, false])
     }
 
+    @Test func roomHoldsTwelveEachInTheirOwnColor() async throws {
+        let host = await makeHost()
+        // Everyone asks for blue.
+        let phones = (1...HostSession.maxPlayers).map { makePhone("P\($0)") }
+        for phone in phones { await phone.connect() }
+        try await waitUntil(timeout: .seconds(5)) {
+            host.players.count == 12 && phones.allSatisfy { $0.lobby?.players.count == 12 }
+        }
+        #expect(Set(host.players.map(\.color)).count == 12)
+        #expect(host.players.first?.color == .blue)
+        // The eight colors every app version knows are handed out before the new ones.
+        #expect(host.players.prefix(8).allSatisfy { PlayerColor.classic.contains($0.color) })
+        for phone in phones {
+            #expect(phone.assignedColor == host.players.first { $0.id == phone.playerID }?.color)
+        }
+
+        let thirteenth = makePhone("P13")
+        await thirteenth.connect()
+        try await waitUntil { thirteenth.status == .kicked("This game is full.") }
+        #expect(host.players.count == 12)
+    }
+
     @Test func leavingPromotesNextVIP() async throws {
         let host = await makeHost()
         let ada = makePhone("Ada")

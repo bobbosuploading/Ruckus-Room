@@ -86,17 +86,26 @@ struct LobbyView: View {
             } else if hasScores {
                 // After a match: everyone's places, last match and overall.
                 ScoreboardTable(players: session.players)
-                    .frame(width: 1300)
+                    .frame(width: ScoreboardTable.width(for: session.players))
                 Text("\(director.leader?.name ?? "The leader") picks the next game on their phone, or use the remote.")
                     .font(.ruckus(30, weight: .semibold))
                     .foregroundStyle(theme.inkSecondary)
             } else {
-                HStack(spacing: 44) {
+                // Up to 8 in one row; 9 to 12 in two smaller rows.
+                let compact = session.players.count > 8
+                LazyVGrid(
+                    columns: Array(
+                        repeating: GridItem(.fixed(compact ? 220 : 194), spacing: compact ? 28 : 16),
+                        count: compact ? (session.players.count + 1) / 2 : max(1, session.players.count)
+                    ),
+                    spacing: 28
+                ) {
                     ForEach(session.players) { player in
                         PlayerTile(
                             player: player,
                             buzz: director.debugMode ? director.buzzTest.lastBuzz[player.id] : nil,
-                            isFlashing: director.buzzTest.flashing.contains(player.id)
+                            isFlashing: director.buzzTest.flashing.contains(player.id),
+                            avatarSize: compact ? 112 : 150
                         )
                         .popIn()
                         .transition(.scale.combined(with: .opacity))
@@ -224,24 +233,30 @@ private struct PlayerTile: View {
     let player: Player
     var buzz: BuzzTest.Buzz?
     var isFlashing = false
+    /// 150 for up to 8 players; smaller for 9 to 12.
+    var avatarSize: CGFloat = 150
 
     var body: some View {
         let theme = RuckusTheme.current
-        VStack(spacing: 12) {
-            PlayerAvatar(player: player, size: 150, glowing: isFlashing)
+        let scale = avatarSize / 150
+        VStack(spacing: 12 * scale) {
+            PlayerAvatar(player: player, size: avatarSize, glowing: isFlashing)
                 .overlay(alignment: .top) {
                     if player.isVIP {
                         Image(systemName: "crown.fill")
-                            .font(.system(size: 44))
+                            .font(.system(size: 44 * scale))
                             .foregroundStyle(theme.highlight)
                             .shadow(color: theme.highlight.opacity(0.7), radius: 12)
                             .rotationEffect(.degrees(-14))
-                            .offset(x: -44, y: -30)
+                            .offset(x: -44 * scale, y: -30 * scale)
                     }
                 }
                 .scaleEffect(isFlashing ? 1.18 : 1)
                 .animation(.spring(response: 0.2, dampingFraction: 0.4), value: isFlashing)
-            Text(player.name).font(.ruckus(36, weight: .heavy))
+            Text(player.name)
+                .font(.ruckus(avatarSize < 150 ? 30 : 36, weight: .heavy))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
             if let total = player.totalScore {
                 Text("Total \(total)")
                     .font(.ruckus(24, weight: .bold).monospacedDigit())
