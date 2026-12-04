@@ -550,6 +550,7 @@ struct TapFrenzyStage: View {
         case .tapping, .reveal, .finished:
             let players = game.players
             let best = max(1, players.map { game.roundTaps[$0.id] ?? 0 }.max() ?? 1)
+            let roundBest = game.roundPoints.values.max() ?? 0
             VStack(spacing: 34) {
                 HStack {
                     RuckusTitle(game.phase == .tapping ? "TAP TAP TAP!" : "Time's up!", size: 90)
@@ -565,6 +566,12 @@ struct TapFrenzyStage: View {
                         let taps = game.roundTaps[player.id] ?? 0
                         HStack(spacing: 24) {
                             PlayerAvatar(player: player, size: compact ? 46 : 70)
+                                .overlay(alignment: .top) {
+                                    // The round's fastest fingers get a crown.
+                                    if game.phase == .reveal, roundBest > 0, game.roundPoints[player.id] == roundBest {
+                                        Text("👑").font(.system(size: compact ? 32 : 44)).offset(y: compact ? -28 : -40).popIn()
+                                    }
+                                }
                             Text(player.name).font(.ruckus(compact ? 28 : 34, weight: .heavy)).frame(width: compact ? 220 : 260, alignment: .leading).lineLimit(1)
                             GeometryReader { proxy in
                                 Capsule()
@@ -589,6 +596,12 @@ struct TapFrenzyStage: View {
                 }
             }
             .padding(.horizontal, 120)
+            .overlay {
+                // "GO!" slams onto the screen as the tapping starts.
+                if game.phase == .tapping {
+                    GoFlash().id(game.round)
+                }
+            }
         }
     }
 }
@@ -644,7 +657,7 @@ struct EchoStage: View {
     private func status(_ id: PlayerID) -> String {
         switch game.progress[id] {
         case .done: "✓ Got it"
-        case .missed: "✗ Oops"
+        case .missed: game.isOut(id) ? "💥 Out!" : "✗ Oops"
         case .working(let step): game.phase == .repeating ? "\(step) / \(game.sequence.count)" : ""
         case nil: game.isOut(id) ? "Out" : ""
         }
@@ -702,6 +715,12 @@ struct HotPotatoStage: View {
                 }
                 .animation(.spring(response: 0.25, dampingFraction: 0.55), value: game.holder)
             }
+            .bigShake(on: game.popped.count)
+            .overlay {
+                if game.phase == .popped {
+                    ExplosionFlash().id(game.round)
+                }
+            }
         }
     }
 
@@ -709,24 +728,104 @@ struct HotPotatoStage: View {
         switch game.phase {
         case .ready: "Get ready…"
         case .passing: "Pass it!"
-        case .popped: "POP!"
+        case .popped: "KABOOM!"
         default: ""
         }
     }
 
     /// Jitters harder as the round goes on; a burst once it pops.
+    /// Glows hotter (orange, then red) and throbs faster as the fuse burns down.
     @ViewBuilder private var potato: some View {
         if game.phase == .popped {
-            Text("💥").font(.system(size: 120)).popIn()
+            Text("💥").font(.system(size: 160)).popIn()
         } else {
             TimelineView(.animation) { context in
                 let t = context.date.timeIntervalSinceReferenceDate
-                let shake = 4 + 22 * game.heat
+                let heat = game.heat
+                let shake = 4 + 22 * heat
+                let throb = 1 + 0.08 * heat * max(0, sin(t * .pi * 2 / HotPotatoGame.fuseInterval(heat: heat)))
                 Text("🥔")
                     .font(.system(size: 110))
-                    .rotationEffect(.degrees(sin(t * (12 + 30 * game.heat)) * shake))
+                    .scaleEffect(throb)
+                    .shadow(color: Color(red: 1, green: 0.55 - 0.45 * heat, blue: 0.1).opacity(0.25 + 0.75 * heat), radius: 10 + 40 * heat)
+                    .rotationEffect(.degrees(sin(t * (12 + 30 * heat)) * shake))
                     .offset(x: cos(t * 23) * shake * 0.4)
             }
         }
+    }
+}
+
+/// The potato blowing up: the whole screen flashes white-hot, then orange, then fades, with
+/// a shockwave ring racing out from the middle.
+private struct ExplosionFlash: View {
+    @State private var flash = 1.0
+    @State private var ring = 0.1
+
+    var body: some View {
+        ZStack {
+            RadialGradient(
+                colors: [.white, Color(red: 1, green: 0.75, blue: 0.2), Color(red: 1, green: 0.3, blue: 0.1).opacity(0.85)],
+                center: .center, startRadius: 0, endRadius: 1200
+            )
+            .opacity(flash)
+            Circle()
+                .strokeBorder(Color(red: 1, green: 0.85, blue: 0.3), lineWidth: 60 * (1.1 - ring))
+                .frame(width: 2400, height: 2400)
+                .scaleEffect(ring)
+                .opacity(1.1 - ring)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.9)) { flash = 0 }
+            withAnimation(.easeOut(duration: 0.8)) { ring = 1.1 }
+        }
+    }
+}
+
+/// "GO!" slamming down huge, then shrinking away.
+private struct GoFlash: View {
+    @State private var scale = 3.0
+    @State private var opacity = 1.0
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        Text("GO!")
+            .font(.ruckus(320, weight: .black))
+            .foregroundStyle(theme.highlight)
+            .shadow(color: theme.highlight.opacity(0.8), radius: 50)
+            .scaleEffect(scale)
+            .opacity(opacity)
+            .allowsHitTesting(false)
+            .onAppear {
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.55)) { scale = 1 }
+                withAnimation(.easeIn(duration: 0.4).delay(0.7)) { opacity = 0; scale = 0.6 }
+            }
+    }
+}
+
+private extension View {
+    /// A big, room-rattling shake (both ways) each time `trigger` changes.
+    func bigShake<T: Equatable>(on trigger: T) -> some View {
+        modifier(BigShake(trigger: trigger))
+    }
+}
+
+private struct BigShake<T: Equatable>: ViewModifier {
+    let trigger: T
+    @State private var offset = CGSize.zero
+
+    func body(content: Content) -> some View {
+        content
+            .offset(offset)
+            .onChange(of: trigger) {
+                Task { @MainActor in
+                    let steps: [(Double, Double)] = [(44, -30), (-40, 26), (34, 22), (-28, -18), (22, 14), (-16, -10), (10, 6), (-5, -3), (0, 0)]
+                    for (x, y) in steps {
+                        withAnimation(.easeInOut(duration: 0.045)) { offset = CGSize(width: x, height: y) }
+                        try? await Task.sleep(for: .milliseconds(45))
+                    }
+                }
+            }
     }
 }

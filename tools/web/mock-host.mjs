@@ -76,7 +76,7 @@ function offset(pid) {
 
 const menu = {
   kind: "buttons", prompt: "Try a controller screen",
-  options: ["buttons", "triviaGrid", "echoPads", "pieces", "roll", "bigButton", "textInput", "kidGuess", "drawCanvas", "vote", "secretCard", "waiting", "tilt", "scoreboard"]
+  options: ["buttons", "triviaGrid", "echoPads", "pieces", "roll", "bigButton", "potato", "textInput", "kidGuess", "drawCanvas", "vote", "secretCard", "waiting", "tilt", "scoreboard"]
     .map((k, i) => ({ id: "demo-" + k, label: k })),
 };
 const demos = {
@@ -94,6 +94,8 @@ const demos = {
     { id: "piece-2", label: "Piece 3: come out", color: "red", badge: "3", badgeStyle: "piece" }] },
   roll: (p) => ({ kind: "bigButton", label: "Roll!", color: p.color, shape: "die", pressID: "shake", shakeToTap: true, heldLabel: "Let go!" }),
   bigButton: (p) => ({ kind: "bigButton", label: "Buzz!", color: p.color }),
+  // Tap PASS and it blows up on you (explosion haptic pattern: long vibration, flash, quake).
+  potato: (p) => ({ kind: "bigButton", label: "🥔 PASS!", color: p.color }),
   textInput: { kind: "textInput", prompt: "Guess the drawing! (type menu to go back)", placeholder: "Your guess", maxLength: 30, hint: "_ _ _ _ _" },
   kidGuess: { kind: "textInput", prompt: "What is Ada drawing? Tap it or type it.", placeholder: "Spell it how it sounds", maxLength: 30, hint: "C _ _",
     choices: [{ id: "pick-0", label: "Dog", color: "blue" }, { id: "pick-1", label: "Cat", color: "green" }, { id: "pick-2", label: "Fish", color: "orange" }, { id: "pick-3", label: "Bird", color: "purple" }] },
@@ -124,12 +126,15 @@ function onInput(pid, env) {
     const name = v.id.slice(5);
     if (name === "scoreboard") { players.forEach((x, i) => { x.lastGameScore = 300 - i * 100; x.totalScore = 900 - i * 200; x.score = 0; }); lobby(); }
     if (name === "kidGuess") demos.kidGuess.choices = KID_PICKS.slice();
+    p.lastDemo = name;
     const d = demos[name]; show(pid, typeof d === "function" ? d(p) : d);
     if (name === "waiting" || name === "secretCard") toMenu(pid, name === "waiting" ? 3000 : 8000);
     return;
   }
   switch (v.kind) {
-    case "tap": send(pid, "haptic", { style: "success" }); p.score += 100; lobby(); toMenu(pid, 1500); break;
+    case "tap":
+      if (p.lastDemo === "potato") { send(pid, "haptic", { style: "fail", pattern: "explosion" }); toMenu(pid, 2500); break; }
+      send(pid, "haptic", { style: "success" }); p.score += 100; lobby(); toMenu(pid, 1500); break;
     case "button":
       if (v.id === "undo" || v.id === "clear" || v.id === "shake") return; // shake: hold-to-roll began, the tap follows
       if (v.id === "done" || v.id === "playAgain" || v.id === "toggleMusic" || v.id.startsWith("game-")) return toMenu(pid, 200);

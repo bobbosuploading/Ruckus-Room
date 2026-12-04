@@ -78,6 +78,8 @@ public final class HotPotatoGame: PausableGame {
     @ObservationIgnored private var passingStartedAt: TimeInterval = 0
     /// How many passes the potato has made; part of the holder's layout id.
     @ObservationIgnored private var passID = 0
+    /// When the fuse last ticked (game time).
+    @ObservationIgnored private var lastFuseTick: TimeInterval = 0
 
     public init(settings: Settings = Settings(), context: any GameContext, rng: SeededGenerator = SeededGenerator()) {
         self.settings = settings
@@ -103,6 +105,12 @@ public final class HotPotatoGame: PausableGame {
     public var players: [Player] { (context?.players ?? []).filter(\.isConnected) }
     public var lastPopped: PlayerID? { popped.last }
 
+    /// Seconds between fuse ticks: lazy at first, frantic as the heat rises. The holder's phone
+    /// throbs on every tick, so the potato feels like it's about to go.
+    public static func fuseInterval(heat: Double) -> TimeInterval {
+        0.6 - 0.45 * min(1, max(0, heat))
+    }
+
     // MARK: PartyGame
 
     public func start(now: TimeInterval) {
@@ -125,6 +133,11 @@ public final class HotPotatoGame: PausableGame {
         if phase == .passing, let holder, context?.players.first(where: { $0.id == holder })?.isConnected != true {
             pass(from: holder, at: t)
         }
+        if phase == .passing, t < phaseEndsAt, t - lastFuseTick >= Self.fuseInterval(heat: heat) {
+            lastFuseTick = t
+            context?.play(.fuseTick(heat: heat))
+            if let holder { context?.playHaptic(heat < 0.5 ? .light : .medium, for: holder) }
+        }
         guard t >= phaseEndsAt else { return }
         switch phase {
         case .intro:
@@ -133,6 +146,7 @@ public final class HotPotatoGame: PausableGame {
             phase = .passing
             passingStartedAt = t
             heldSince = t
+            lastFuseTick = t
             let fuse = Double.random(in: settings.shortestFuse...max(settings.shortestFuse, settings.longestFuse), using: &rng)
             phaseEndsAt = t + fuse
             if let holder { context?.playHaptic(.heavy, for: holder) }
@@ -192,7 +206,7 @@ public final class HotPotatoGame: PausableGame {
         passes += 1
         passID += 1
         context?.play(.buzz(players.first { $0.id == next }?.color ?? .orange))
-        context?.playHaptic(.heavy, for: next)
+        context?.playHapticPattern(.incoming, for: next)
         if let previous, let info = players.first(where: { $0.id == previous }) {
             context?.showLayout(layout(for: info), to: previous)
         }
@@ -205,13 +219,16 @@ public final class HotPotatoGame: PausableGame {
         guard let context else { return }
         if let holder {
             popped.append(holder)
-            context.playHaptic(.fail, for: holder)
+            // The big one: a long, violent shake in the loser's hand.
+            context.playHapticPattern(.explosion, for: holder)
         }
         for player in context.players where player.isConnected && player.id != holder {
             scores[player.id, default: 0] += player.kid ? settings.kidSurvivePoints : settings.survivePoints
+            // Phew! Survivors get a happy buzz (and confetti on their phone).
+            context.playHaptic(.success, for: player.id)
         }
         context.setScores(scores)
-        context.play(.timeUp)
+        context.play(.explosion)
         phase = .popped
         phaseEndsAt = t + settings.revealTime
         broadcastLayouts()
@@ -267,9 +284,9 @@ public final class HotPotatoGame: PausableGame {
             return waiting("potato-r\(round)-wait", "Phew! \(holderName) has it.\nWatch out, it might come to you!")
         case .popped:
             if player.id == holder {
-                return waiting("potato-r\(round)-popped-you", "POP! 💥 You were holding it!\nYou have \(score) points.")
+                return waiting("potato-r\(round)-popped-you", "💥 KABOOM! 💥\nIt blew up in your hands!\nYou have \(score) points.")
             }
-            return waiting("potato-r\(round)-popped", "POP! 💥 \(holderName) was holding it.\nYou have \(score) points.")
+            return waiting("potato-r\(round)-popped", "💥 KABOOM! \(holderName) got blown up!\nPhew, you survived. You have \(score) points.")
         case .finished:
             let place = standings.first { $0.player.id == player.id }?.place ?? 0
             let message = place == 1

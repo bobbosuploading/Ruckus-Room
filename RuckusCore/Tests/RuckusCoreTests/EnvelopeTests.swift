@@ -16,6 +16,7 @@ struct EnvelopeTests {
         .input(Input(layoutID: "l3", value: .text("lighthouse"))),
         .motion(Motion(x: 0.25, y: -0.5)),
         .haptic(Haptic(style: .success)),
+        .haptic(Haptic(style: .fail, pattern: .explosion)),
         .ping(Ping(id: 9, hostTime: 100.5, lastRTT: 0.012)),
         .pong(Pong(id: 9, hostTime: 100.5, peerTime: 4200.25)),
         .kick(Kick(reason: .roomFull, message: "Full")),
@@ -62,6 +63,15 @@ struct EnvelopeTests {
         #expect(throws: ProtocolError.unknownMessageType("teleport")) {
             try MessageCodec.decode(Data(json.utf8))
         }
+    }
+
+    @Test func hapticPatternIsOptionalAndForgiving() throws {
+        // A TV from before patterns: no pattern key.
+        let old = #"{"v":1,"type":"haptic","seq":1,"t":0,"payload":{"style":"heavy"}}"#
+        #expect(try MessageCodec.decode(Data(old.utf8)).message == .haptic(Haptic(style: .heavy)))
+        // A newer TV with a pattern this build doesn't know: falls back to the style.
+        let newer = #"{"v":1,"type":"haptic","seq":1,"t":0,"payload":{"style":"fail","pattern":"earthquake"}}"#
+        #expect(try MessageCodec.decode(Data(newer.utf8)).message == .haptic(Haptic(style: .fail)))
     }
 
     @Test func rejectsGarbage() {

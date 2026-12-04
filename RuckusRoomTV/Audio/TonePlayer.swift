@@ -186,6 +186,57 @@ final class TonePlayer {
                 Note(start: 0.54, duration: 0.6, frequency: 659.25, timbre: .brass, volume: 0.18),
                 Note(start: 0.54, duration: 0.6, frequency: 783.99, timbre: .brass, volume: 0.18),
             ]) }
+        case .explosion:
+            // KABOOM: a deep boom that drops away, a blast of noise, a rumble underneath,
+            // then crackling debris raining down.
+            playBuffer("explosion") { player in
+                var notes: [Note] = [
+                    Note(start: 0, duration: 0.25, frequency: 220, endFrequency: 40, timbre: .pop, volume: 1.0),
+                    Note(start: 0, duration: 1.4, frequency: 90, endFrequency: 30, timbre: .boom, volume: 0.9),
+                    Note(start: 0.08, duration: 1.1, frequency: 60, endFrequency: 28, timbre: .boom, volume: 0.6),
+                ]
+                // The blast: a thick burst of noise that thins out.
+                for i in 0..<22 {
+                    notes.append(Note(start: Double(i) * 0.025, duration: 0.09, frequency: 1, timbre: .shaker, volume: 0.75 - Double(i) * 0.03))
+                }
+                // Debris: scattered clicks and little pops, slowing down.
+                let pitches = [2400.0, 1700, 3100, 1300, 2700, 1900, 3400, 1500, 2200, 2900]
+                var t = 0.35
+                for i in 0..<14 {
+                    notes.append(Note(start: t, duration: 0.05, frequency: pitches[i % pitches.count], timbre: .wood, volume: 0.2 - Double(i) * 0.011))
+                    if i % 4 == 1 {
+                        notes.append(Note(start: t, duration: 0.1, frequency: 300, endFrequency: 120, timbre: .pop, volume: 0.3))
+                    }
+                    t += 0.045 + Double(i) * 0.012
+                }
+                return player.render(notes)
+            }
+        case .fuseTick(let heat):
+            // A sizzle and a tick, higher and sharper as the fuse burns down. Five steps of
+            // heat, so only five buffers are ever made.
+            let step = Int((min(1, max(0, heat)) * 4).rounded())
+            playBuffer("fuse-\(step)") { $0.render([
+                Note(start: 0, duration: 0.07, frequency: 1, timbre: .shaker, volume: 0.16 + Double(step) * 0.04),
+                Note(start: 0, duration: 0.06, frequency: 900 + Double(step) * 250, timbre: .wood, volume: 0.18 + Double(step) * 0.04),
+            ]) }
+        case .go:
+            // "GO!": two air-horn blasts, the second one longer.
+            playBuffer("go") { player in
+                var notes: [Note] = []
+                for (start, length) in [(0.0, 0.18), (0.24, 0.6)] {
+                    for (f, v) in [(349.23, 0.32), (440.0, 0.3), (523.25, 0.28), (174.61, 0.25)] {
+                        notes.append(Note(start: start, duration: length, frequency: f * 0.97, endFrequency: f, timbre: .brass, volume: v))
+                    }
+                }
+                return player.render(notes)
+            }
+        case .eliminated:
+            // Out! A long sliding "wah-waaah" and a thud.
+            playBuffer("eliminated") { $0.render([
+                Note(start: 0.00, duration: 0.35, frequency: 262, endFrequency: 247, timbre: .wobblyBrass, volume: 0.4),
+                Note(start: 0.38, duration: 0.9, frequency: 233, endFrequency: 110, timbre: .wobblyBrass, volume: 0.42),
+                Note(start: 1.25, duration: 0.25, frequency: 150, endFrequency: 50, timbre: .pop, volume: 0.7),
+            ]) }
         case .countdown(let secondsLeft):
             // A wood-block "tock" each second; the last three are higher, with a soft ping.
             if secondsLeft > 3 {
@@ -342,6 +393,8 @@ enum Synth {
         case wood
         /// A shaker hit (bright noise).
         case shaker
+        /// A long, low explosion: a sine with rumbling noise that dies away slowly.
+        case boom
     }
 
     struct Note: Sendable {
@@ -430,6 +483,13 @@ enum Synth {
                     sample = (white - lastNoise) * 0.5
                     lastNoise = white
                     envelope = min(1, t / 0.004) * exp(-t * 40)
+                case .boom:
+                    // Low-passed noise (a running average) for the rumble, under the sine.
+                    noise = noise &* 1_664_525 &+ 1_013_904_223
+                    let white = Double(noise) / 2_147_483_648 - 1
+                    lastNoise = lastNoise * 0.97 + white * 0.03
+                    sample = 0.7 * sin(phase) + 3.5 * lastNoise
+                    envelope = min(1, t / 0.002) * exp(-t * 3.2)
                 }
                 // Short fade at the end of every note, so nothing clicks.
                 let remaining = Double(count - i) / rate

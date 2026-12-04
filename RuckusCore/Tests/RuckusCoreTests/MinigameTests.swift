@@ -23,6 +23,7 @@ struct MinigameTests {
         #expect(game.phase == .ready)
         game.tick(now: 1008)
         #expect(game.phase == .tapping)
+        #expect(context.sounds.last == .go, "Air horn when the tapping starts")
     }
 
     @Test func tapFrenzyCountsTapsAndKidsGetABonus() {
@@ -123,6 +124,10 @@ struct MinigameTests {
         #expect(game.phase == .repeating)
         game.tick(now: 1030) // nobody answered: everyone runs out of time
         #expect(game.phase == .roundEnd)
+        for player in context.players {
+            #expect(context.patterns.contains { $0 == (.knockedOut, player.id) }, "Last life gone: the knocked-out buzz")
+        }
+        #expect(context.sounds.contains(.eliminated))
         game.tick(now: 1034)
         #expect(game.isFinished)
     }
@@ -154,10 +159,24 @@ struct MinigameTests {
         let second = try #require(game.holder)
         #expect(second != first)
         #expect(game.passes == 1)
+        #expect(context.patterns.contains { $0 == (.incoming, second) }, "Thump-thump: it landed on you")
+
+        // The fuse ticks on the TV (faster as it heats up) and throbs in the holder's hand.
+        for i in 1...40 { game.tick(now: 1009 + Double(i) * 0.2) }
+        let fuseTicks = context.sounds.filter { if case .fuseTick = $0 { true } else { false } }
+        #expect(fuseTicks.count > 10)
+        #expect(context.haptics.contains { $0.1 == second && ($0.0 == .light || $0.0 == .medium) })
+        #expect(HotPotatoGame.fuseInterval(heat: 0.9) < HotPotatoGame.fuseInterval(heat: 0.1))
 
         game.tick(now: 1018)
         #expect(game.phase == .popped)
         #expect(game.lastPopped == second)
+        #expect(context.patterns.contains { $0 == (.explosion, second) }, "The big shake goes to whoever was holding it")
+        #expect(!context.patterns.contains { $0.0 == .explosion && $0.1 != second })
+        #expect(context.sounds.last == .explosion)
+        for player in context.players where player.id != second {
+            #expect(context.haptics.contains { $0 == (.success, player.id) }, "Survivors get a happy buzz")
+        }
         #expect(game.scores[second] == 0)
         for player in context.players where player.id != second {
             #expect(game.scores[player.id] == (player.kid ? 150 : 100))
