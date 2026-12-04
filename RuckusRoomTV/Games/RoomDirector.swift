@@ -301,6 +301,13 @@ final class RoomDirector {
         narrator.speak("Hi, I'm \(name)! Let's play trivia!", voice: narratorVoice, style: narratorStyle)
     }
 
+    /// How to get a natural-sounding voice, shown on trivia's setup screen while read aloud is
+    /// on and the Apple TV only has its small built-in voices.
+    func voiceTip(for info: GameInfo) -> String? {
+        guard info.id == TriviaGame.info.id, readAloud, Narrator.onlyBasicVoices else { return nil }
+        return "For a more natural voice: on the Apple TV go to Settings > Accessibility > VoiceOver > Voice, download an English voice marked Enhanced or Premium, then reopen Ruckus Room. VoiceOver can stay off."
+    }
+
     /// How the game fits the ages in the room, for the setup screen (Kids crowd only).
     func ageNote(for info: GameInfo) -> String? {
         guard crowd == .kids else { return nil }
@@ -672,7 +679,7 @@ final class RoomDirector {
             let step = "\(gameID)-q\(game.questionIndex)"
             guard step != narratedStep else { return }
             narratedStep = step
-            let spoke = narrator.speak(TriviaGame.spokenText(for: question), voice: narratorVoice, style: narratorStyle, delay: 0.3) { [weak game] in
+            let spoke = narrator.speak(TriviaGame.spokenParts(for: question), voice: narratorVoice, style: narratorStyle, delay: 0.3) { [weak game] in
                 game?.finishReading(now: MonotonicClock.now())
             }
             if !spoke { game.finishReading(now: MonotonicClock.now()) }

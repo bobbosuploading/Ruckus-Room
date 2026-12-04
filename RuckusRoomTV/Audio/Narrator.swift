@@ -26,31 +26,50 @@ final class Narrator: NSObject {
             return all[((all.firstIndex(of: self) ?? 0) + 1) % all.count]
         }
 
+        /// Speed relative to Apple's default. Normal sits a touch under the default, which
+        /// rushes on the TV's speakers; small changes only, since big ones sound synthetic.
         var rate: Float {
             switch self {
-            case .normal: AVSpeechUtteranceDefaultSpeechRate
-            case .lively: AVSpeechUtteranceDefaultSpeechRate * 1.08
-            case .slow: AVSpeechUtteranceDefaultSpeechRate * 0.85
+            case .normal: AVSpeechUtteranceDefaultSpeechRate * 0.96
+            case .lively: AVSpeechUtteranceDefaultSpeechRate * 1.04
+            case .slow: AVSpeechUtteranceDefaultSpeechRate * 0.86
             }
         }
 
+        /// Pitch stays close to 1: anything past about 1.1 is what makes a voice sound robotic.
         var pitch: Float {
             switch self {
             case .normal: 1.0
-            case .lively: 1.18
-            case .slow: 1.0
+            case .lively: 1.07
+            case .slow: 0.98
+            }
+        }
+
+        /// The beat between the question and its answers.
+        var pause: TimeInterval {
+            switch self {
+            case .normal: 0.45
+            case .lively: 0.3
+            case .slow: 0.7
             }
         }
     }
 
-    /// A voice the room can pick, e.g. "Ava (US)".
+    /// A voice the room can pick, e.g. "Ava (US, Premium)".
     struct Voice: Equatable {
         let identifier: String
         let name: String
+        let quality: AVSpeechSynthesisVoiceQuality
+
+        /// Premium and Enhanced voices are the natural-sounding downloads; the default ones are
+        /// the small, flatter voices every Apple TV ships with.
+        var isNatural: Bool { quality == .enhanced || quality == .premium }
     }
 
-    /// Up to six English voices, best quality first, preferring the TV's own accent. Novelty
-    /// voices (whispers, robots) and Personal Voice are left out.
+    /// Up to six English voices, most natural first, preferring the TV's own accent. Novelty
+    /// voices (whispers, robots), the old Eloquence voices (Eddy, Flo, Grandpa…), and Personal
+    /// Voice are left out. Premium and Enhanced voices only show up once they've been
+    /// downloaded in the Apple TV's Settings (see `docs/NARRATOR_VOICES.md`).
     static let voices: [Voice] = {
         let preferred = AVSpeechSynthesisVoice.currentLanguageCode().hasPrefix("en")
             ? AVSpeechSynthesisVoice.currentLanguageCode()
@@ -60,9 +79,13 @@ final class Narrator: NSObject {
                 && !$0.voiceTraits.contains(.isNoveltyVoice)
                 && !$0.voiceTraits.contains(.isPersonalVoice)
         }
-        let sorted = english.sorted { a, b in
-            if a.quality != b.quality { return a.quality.rawValue > b.quality.rawValue }
+        // The Eloquence voices sound the most robotic; keep them only if they're all there is.
+        let modern = english.filter { !$0.identifier.contains(".eloquence.") }
+        let candidates = modern.isEmpty ? english : modern
+        let sorted = candidates.sorted { a, b in
+            if a.quality != b.quality { return Narrator.rank(a.quality) > Narrator.rank(b.quality) }
             if (a.language == preferred) != (b.language == preferred) { return a.language == preferred }
+            if Narrator.favorites.contains(a.name) != Narrator.favorites.contains(b.name) { return Narrator.favorites.contains(a.name) }
             return a.name < b.name
         }
         var seen = Set<String>()
@@ -72,10 +95,30 @@ final class Narrator: NSObject {
             let key = "\(voice.name)|\(voice.language)"
             guard seen.insert(key).inserted else { continue }
             let region = voice.language.split(separator: "-").last.map(String.init) ?? voice.language
-            picked.append(Voice(identifier: voice.identifier, name: "\(voice.name) (\(region))"))
+            let label = switch voice.quality {
+            case .premium: "\(region), Premium"
+            case .enhanced: "\(region), Enhanced"
+            default: region
+            }
+            picked.append(Voice(identifier: voice.identifier, name: "\(voice.name) (\(label))", quality: voice.quality))
         }
         return picked
     }()
+
+    /// Voices that sound most like a person when two voices share a quality level.
+    private static let favorites: Set<String> = ["Ava", "Zoe", "Evan", "Nathan", "Joelle", "Noelle", "Samantha", "Allison", "Tom", "Serena", "Jamie", "Matilda", "Lee"]
+
+    private static func rank(_ quality: AVSpeechSynthesisVoiceQuality) -> Int {
+        switch quality {
+        case .premium: 3
+        case .enhanced: 2
+        default: 1
+        }
+    }
+
+    /// True when the TV only has the small built-in voices, so the setup screen can say how to
+    /// download a better one.
+    static var onlyBasicVoices: Bool { !voices.isEmpty && !voices.contains(where: \.isNatural) }
 
     var isAvailable: Bool { !Self.voices.isEmpty }
 
@@ -98,18 +141,31 @@ final class Narrator: NSObject {
     /// said (not when it's stopped). Returns false when there's no voice to speak with.
     @discardableResult
     func speak(_ text: String, voice identifier: String?, style: Style, delay: TimeInterval = 0, then onFinish: (() -> Void)? = nil) -> Bool {
+        speak([text], voice: identifier, style: style, delay: delay, then: onFinish)
+    }
+
+    /// Says each part in turn with a short beat between them (the style's pause), which sounds
+    /// far less mechanical than one long run-on sentence. `onFinish` runs after the last part.
+    @discardableResult
+    func speak(_ parts: [String], voice identifier: String?, style: Style, delay: TimeInterval = 0, then onFinish: (() -> Void)? = nil) -> Bool {
         stop()
-        guard let voice = Self.voice(for: identifier), let speechVoice = AVSpeechSynthesisVoice(identifier: voice.identifier) else {
+        let parts = parts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        guard !parts.isEmpty, let voice = Self.voice(for: identifier), let speechVoice = AVSpeechSynthesisVoice(identifier: voice.identifier) else {
             return false
         }
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = speechVoice
-        utterance.rate = style.rate
-        utterance.pitchMultiplier = style.pitch
-        utterance.preUtteranceDelay = delay
-        current = ObjectIdentifier(utterance)
+        var last: AVSpeechUtterance?
+        for (index, part) in parts.enumerated() {
+            let utterance = AVSpeechUtterance(string: part)
+            utterance.voice = speechVoice
+            utterance.rate = style.rate
+            utterance.pitchMultiplier = style.pitch
+            utterance.preUtteranceDelay = index == 0 ? delay : 0
+            utterance.postUtteranceDelay = index == parts.count - 1 ? 0 : style.pause
+            synthesizer.speak(utterance)
+            last = utterance
+        }
+        current = last.map(ObjectIdentifier.init)
         self.onFinish = onFinish
-        synthesizer.speak(utterance)
         return true
     }
 
