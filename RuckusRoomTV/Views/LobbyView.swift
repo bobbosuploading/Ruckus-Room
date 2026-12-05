@@ -145,7 +145,8 @@ struct LobbyView: View {
                     }
                 }
                 Button("Crowd: \(director.crowd.name)") {
-                    director.crowd = director.crowd.next
+                    // After Dark asks for the grown-up PIN first.
+                    if director.cycleCrowd() { afterDarkGate = .unlock }
                 }
                 Button(director.musicOn ? "Music: on" : "Music: off") {
                     director.musicOn.toggle()
@@ -153,11 +154,18 @@ struct LobbyView: View {
                 Button(director.debugMode ? "Debug tools: on" : "Debug tools: off") {
                     director.debugMode.toggle()
                 }
+                Button("Grown-ups") { afterDarkGate = .menu }
             }
             .buttonStyle(.themedPill(size: 22))
             .padding(.top, 10)
         }
+        .fullScreenCover(item: $afterDarkGate) { start in
+            AfterDarkGateView(director: director, start: start) { afterDarkGate = nil }
+        }
     }
+
+    /// The After Dark PIN prompt or the Grown-ups screen, when open.
+    @State private var afterDarkGate: AfterDarkGateView.Start?
 
     /// A category heading and its games in a sideways-scrolling shelf.
     private func gameRow(_ row: GameRow, rowIndex: Int) -> some View {
@@ -324,6 +332,281 @@ private struct CrowdBanner: View {
         case .family: "house.fill"
         case .afterDark: "moon.stars.fill"
         case .kids: "figure.and.child.holdinghands"
+        }
+    }
+}
+
+// MARK: - After Dark lock
+
+/// The grown-up gate for After Dark, full screen on the TV (see `AfterDarkLock`): the PIN
+/// prompt when the Crowd button reaches After Dark, and the Grown-ups screen to set up,
+/// change, reset or turn off the PIN. Digits come from an on-screen pad, so the Siri Remote
+/// can type them without the system keyboard.
+struct AfterDarkGateView: View {
+    enum Start: String, Identifiable {
+        /// The Crowd button reached After Dark: ask for the PIN.
+        case unlock
+        /// The Grown-ups button.
+        case menu
+        var id: String { rawValue }
+    }
+
+    let director: RoomDirector
+    let start: Start
+    let close: () -> Void
+
+    private enum Step: Equatable {
+        case menu
+        /// The grown-up question; then pick a PIN (setting up, or forgot the PIN).
+        case grownUpCheck(settingUp: Bool)
+        case enterPIN(Purpose)
+        /// Pick a new PIN, then type it again.
+        case newPIN(settingUp: Bool)
+        case confirmPIN(first: String, settingUp: Bool)
+        case done(String)
+    }
+
+    /// What the current PIN is being asked for.
+    private enum Purpose: Equatable {
+        case unlock, change, turnOff
+    }
+
+    @State private var step: Step?
+    @State private var typed = ""
+    @State private var problem = GrownUpCheck.random()
+    @State private var note: String?
+
+    private var theme: RuckusTheme { .current }
+
+    var body: some View {
+        ZStack {
+            ThemeBackground()
+            VStack(spacing: 36) {
+                Image(systemName: "moon.stars.fill")
+                    .font(.system(size: 70, weight: .heavy))
+                    .foregroundStyle(theme.accent2)
+                content(for: step ?? initialStep)
+            }
+            .frame(maxWidth: 1100)
+            .padding(60)
+        }
+        .foregroundStyle(theme.ink)
+        .onExitCommand { cancel() }
+    }
+
+    private var initialStep: Step {
+        start == .unlock ? .enterPIN(.unlock) : .menu
+    }
+
+    @ViewBuilder private func content(for step: Step) -> some View {
+        switch step {
+        case .menu:
+            menu
+        case .grownUpCheck:
+            title("Grown-ups only")
+            message("Answer with the number pad:\n\(problem.question)")
+            DigitPad(typed: $typed, maxLength: 3, masked: false, onSubmit: submit)
+            footer
+        case .enterPIN(let purpose):
+            title(purpose == .unlock ? "After Dark" : "Enter your PIN")
+            message(purpose == .unlock
+                    ? "Grown-up content. Enter the After Dark PIN."
+                    : "Enter the current After Dark PIN.")
+            DigitPad(typed: $typed, maxLength: AfterDarkLock.pinLength, masked: true, onSubmit: submit)
+            footer
+        case .newPIN:
+            title("Choose a PIN")
+            message("Pick 4 digits the kids won't guess. You'll need them every time you switch to After Dark.")
+            DigitPad(typed: $typed, maxLength: AfterDarkLock.pinLength, masked: true, onSubmit: submit)
+            footer
+        case .confirmPIN:
+            title("Type it again")
+            message("Enter the same 4 digits to confirm.")
+            DigitPad(typed: $typed, maxLength: AfterDarkLock.pinLength, masked: true, onSubmit: submit)
+            footer
+        case .done(let text):
+            title("All set")
+            message(text)
+            Button("Done", action: close)
+                .buttonStyle(.themedPill)
+        }
+    }
+
+    @ViewBuilder private var menu: some View {
+        title("Grown-ups")
+        if director.afterDarkSetUp {
+            message("After Dark is set up on this TV. Its PIN is needed every time someone switches to it, on the TV only. Phones can't switch to After Dark.")
+            HStack(spacing: 32) {
+                Button("Change PIN") { go(.enterPIN(.change)) }
+                Button("Forgot PIN") { go(.grownUpCheck(settingUp: false)) }
+                Button("Turn off After Dark") { go(.enterPIN(.turnOff)) }
+                Button("Close", action: close)
+            }
+            .buttonStyle(.themedPill(size: 24))
+        } else {
+            message("After Dark is the grown-up crowd: raunchy questions and words. It stays hidden until a grown-up sets it up with a PIN, and the PIN is needed every time someone switches to it.")
+            HStack(spacing: 32) {
+                Button("Set up After Dark") { go(.grownUpCheck(settingUp: true)) }
+                Button("Close", action: close)
+            }
+            .buttonStyle(.themedPill(size: 24))
+        }
+    }
+
+    /// Any problem with the last entry, and the way out.
+    @ViewBuilder private var footer: some View {
+        if let note {
+            Text(note)
+                .font(.ruckus(28, weight: .bold))
+                .foregroundStyle(theme.highlight)
+                .multilineTextAlignment(.center)
+        }
+        Button((step ?? initialStep) == .enterPIN(.unlock) ? "Skip to Kids" : "Cancel", action: cancel)
+            .buttonStyle(.themedPill(size: 22))
+    }
+
+    private func title(_ text: String) -> some View {
+        Text(text).font(.ruckus(64, weight: .black))
+    }
+
+    private func message(_ text: String) -> some View {
+        Text(text)
+            .font(.ruckus(32, weight: .semibold))
+            .foregroundStyle(theme.inkSecondary)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func go(_ next: Step) {
+        typed = ""
+        note = nil
+        if case .grownUpCheck = next { problem = .random() }
+        step = next
+    }
+
+    private func cancel() {
+        // Cancelling the PIN prompt carries the Crowd button on past After Dark.
+        if (step ?? initialStep) == .enterPIN(.unlock) { director.skipAfterDark() }
+        close()
+    }
+
+    private func submit() {
+        let entry = typed
+        switch step ?? initialStep {
+        case .menu, .done:
+            break
+        case .grownUpCheck(let settingUp):
+            if problem.accepts(entry) {
+                go(.newPIN(settingUp: settingUp))
+            } else {
+                // A new question every time, so guessing doesn't help.
+                problem = .random()
+                typed = ""
+                note = "Not quite. Try this one."
+            }
+        case .enterPIN(let purpose):
+            let attempt: AfterDarkLock.Attempt = purpose == .unlock
+                ? director.unlockAfterDark(pin: entry)
+                : director.afterDarkLock.check(entry)
+            typed = ""
+            switch attempt {
+            case .unlocked:
+                switch purpose {
+                case .unlock: close()
+                case .change: go(.newPIN(settingUp: false))
+                case .turnOff:
+                    director.removeAfterDark()
+                    go(.done("After Dark is off and hidden. A grown-up can set it up again from Grown-ups."))
+                }
+            case .wrong(let remaining):
+                note = remaining == 1 ? "Wrong PIN. 1 more try before it locks." : "Wrong PIN. \(remaining) more tries before it locks."
+            case .lockedOut(let until):
+                note = "Too many wrong PINs. Try again at \(until.formatted(date: .omitted, time: .shortened))."
+            case .notSetUp:
+                go(.menu)
+            }
+        case .newPIN(let settingUp):
+            guard AfterDarkLock.isValid(entry) else { return }
+            go(.confirmPIN(first: entry, settingUp: settingUp))
+        case .confirmPIN(let first, let settingUp):
+            guard entry == first else {
+                go(.newPIN(settingUp: settingUp))
+                note = "Those didn't match. Choose a PIN again."
+                return
+            }
+            if settingUp {
+                director.finishAfterDarkSetup(pin: entry)
+                go(.done("After Dark is on. Next time, the Crowd button will ask for this PIN."))
+            } else {
+                director.changeAfterDarkPIN(to: entry)
+                go(.done("PIN changed."))
+            }
+        }
+    }
+}
+
+/// A 0–9 number pad for the Siri Remote. PINs submit on the last digit; answers with OK.
+private struct DigitPad: View {
+    @Binding var typed: String
+    let maxLength: Int
+    /// PINs show as dots.
+    let masked: Bool
+    let onSubmit: () -> Void
+
+    private var theme: RuckusTheme { .current }
+
+    var body: some View {
+        VStack(spacing: 24) {
+            HStack(spacing: 18) {
+                if masked {
+                    ForEach(0..<maxLength, id: \.self) { index in
+                        Circle()
+                            .fill(index < typed.count ? theme.ink : theme.ink.opacity(0.2))
+                            .frame(width: 30, height: 30)
+                    }
+                } else {
+                    Text(typed.isEmpty ? " " : typed)
+                        .font(.ruckus(56, weight: .black).monospacedDigit())
+                        .frame(minWidth: 200)
+                        .padding(.horizontal, 24)
+                        .ruckusCard(cornerRadius: 20)
+                }
+            }
+            .frame(height: 90)
+            .accessibilityLabel(masked ? "\(typed.count) of \(maxLength) digits" : typed)
+
+            Grid(horizontalSpacing: 20, verticalSpacing: 20) {
+                ForEach([[1, 2, 3], [4, 5, 6], [7, 8, 9]], id: \.self) { row in
+                    GridRow {
+                        ForEach(row, id: \.self) { digit in key("\(digit)") }
+                    }
+                }
+                GridRow {
+                    Button { if !typed.isEmpty { typed.removeLast() } } label: {
+                        Image(systemName: "delete.left").frame(width: 90)
+                    }
+                    .accessibilityLabel("Delete")
+                    key("0")
+                    if masked {
+                        Color.clear.frame(width: 90, height: 1)
+                    } else {
+                        Button { onSubmit() } label: { Text("OK").frame(width: 90) }
+                            .disabled(typed.isEmpty)
+                    }
+                }
+            }
+            .buttonStyle(.themedPill(size: 34))
+            .focusSection()
+        }
+    }
+
+    private func key(_ digit: String) -> some View {
+        Button {
+            guard typed.count < maxLength else { return }
+            typed.append(digit)
+            if masked, typed.count == maxLength { onSubmit() }
+        } label: {
+            Text(digit).frame(width: 90)
         }
     }
 }
