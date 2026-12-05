@@ -1,0 +1,632 @@
+{
+  "id": "birds-and-bees-1",
+  "title": "Birds and Bees",
+  "topic": "Birds and Bees",
+  "rating": "afterDark",
+  "questions": [
+    {
+      "id": "bb1",
+      "prompt": "'Pillow talk' is what?",
+      "answers": [
+        "Cozy chatting in bed",
+        "A mattress sales pitch",
+        "Talking in your sleep",
+        "Fighting over pillows"
+      ],
+      "correct": 0,
+      "category": "Bedroom",
+      "difficulty": 1
+    },
+    {
+      "id": "bb2",
+      "prompt": "When spooning, where is the big spoon?",
+      "answers": [
+        "Behind",
+        "In front",
+        "On top",
+        "In the kitchen"
+      ],
+      "correct": 0,
+      "category": "Bedroom",
+      "difficulty": 1
+    },
+    {
+      "id": "bb3",
+      "prompt": "A 'quickie' is what?",
+      "answers": [
+        "A short, speedy romp",
+        "A five-minute nap",
+        "A fast-food order",
+        "A one-question quiz"
+      ],
+      "correct": 0,
+      "category": "Bedroom",
+      "difficulty": 1
+    },
+    {
+      "id": "bb4",
+      "prompt": "'The kissing disease' is the nickname for what?",
+      "answers": [
+        "Mono",
+        "The flu",
+        "Chickenpox",
+        "Strep throat"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 1
+    },
+    {
+      "id": "bb5",
+      "prompt": "On a burlesque dancer, what do 'pasties' cover?",
+      "answers": [
+        "Nipples",
+        "Belly buttons",
+        "Elbows",
+        "Knees"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 1
+    },
+    {
+      "id": "bb6",
+      "prompt": "'Love handles' are extra padding where?",
+      "answers": [
+        "The sides of the waist",
+        "The upper arms",
+        "The chin",
+        "The ankles"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 1
+    },
+    {
+      "id": "bb7",
+      "prompt": "In the bedroom, what does '69' refer to?",
+      "answers": [
+        "Partners pleasing each other at once",
+        "A very old mattress",
+        "Lights out at 6:09",
+        "Sixty-nine kisses"
+      ],
+      "correct": 0,
+      "category": "Bedroom",
+      "difficulty": 1
+    },
+    {
+      "id": "bb8",
+      "prompt": "What is a 'nightcap'?",
+      "answers": [
+        "A drink before bed",
+        "A sleeping hat",
+        "A bedtime kiss",
+        "A midnight snack"
+      ],
+      "correct": 0,
+      "category": "Bedroom",
+      "difficulty": 1
+    },
+    {
+      "id": "bb9",
+      "prompt": "Oysters are famous as what kind of food?",
+      "answers": [
+        "An aphrodisiac",
+        "A hangover cure",
+        "A diet food",
+        "A breakfast food"
+      ],
+      "correct": 0,
+      "category": "Bedroom",
+      "difficulty": 1
+    },
+    {
+      "id": "bb10",
+      "prompt": "What is 'foreplay'?",
+      "answers": [
+        "The fun before the main event",
+        "A golf warm-up",
+        "A play's opening scene",
+        "Four people playing cards"
+      ],
+      "correct": 0,
+      "category": "Bedroom",
+      "difficulty": 1
+    },
+    {
+      "id": "bb11",
+      "prompt": "Which body part do Kegel exercises strengthen?",
+      "answers": [
+        "The pelvic floor",
+        "The biceps",
+        "The jaw",
+        "The calves"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 1
+    },
+    {
+      "id": "bb12",
+      "prompt": "Why do men have nipples?",
+      "answers": [
+        "Every embryo grows them before sex is set",
+        "To keep warm",
+        "For balance",
+        "Nobody has any idea"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 1
+    },
+    {
+      "id": "bb13",
+      "prompt": "In the bedroom, what does 'vanilla' mean?",
+      "answers": [
+        "Plain, no-frills sex",
+        "Sex with dessert",
+        "Sex by candlelight",
+        "Sex in the kitchen"
+      ],
+      "correct": 0,
+      "category": "Bedroom",
+      "difficulty": 1
+    },
+    {
+      "id": "bb14",
+      "prompt": "Which position puts the woman on top?",
+      "answers": [
+        "Cowgirl",
+        "Missionary",
+        "Spooning",
+        "Wheelbarrow"
+      ],
+      "correct": 0,
+      "category": "Bedroom",
+      "difficulty": 1
+    },
+    {
+      "id": "bb15",
+      "prompt": "A 'Hollywood' wax removes how much hair down there?",
+      "answers": [
+        "All of it",
+        "Just the sides",
+        "A heart shape",
+        "None, it's a facial"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 1
+    },
+    {
+      "id": "bb16",
+      "prompt": "What's a 'landing strip'?",
+      "answers": [
+        "A narrow strip of pubic hair",
+        "A runway-themed bed",
+        "A lingerie catwalk",
+        "A tan line"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 1
+    },
+    {
+      "id": "bb17",
+      "prompt": "About how long can sperm survive inside the body?",
+      "answers": [
+        "Up to 5 days",
+        "About an hour",
+        "About 12 hours",
+        "Up to 3 weeks"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "bb18",
+      "prompt": "A 10-second kiss swaps about how many bacteria?",
+      "answers": [
+        "80 million",
+        "800",
+        "80,000",
+        "80 billion"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "bb19",
+      "prompt": "What's the 'refractory period'?",
+      "answers": [
+        "The cooldown before you can go again",
+        "Time spent cuddling",
+        "The first date jitters",
+        "How long foreplay lasts"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "bb20",
+      "prompt": "The 'G-spot' is named after a doctor with what last name?",
+      "answers": [
+        "Gräfenberg",
+        "Goldberg",
+        "Galen",
+        "Gray"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "bb21",
+      "prompt": "What's the only human organ that exists purely for pleasure?",
+      "answers": [
+        "The clitoris",
+        "The appendix",
+        "The tongue",
+        "The earlobe"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "bb22",
+      "prompt": "Most of the gas in a fart is what?",
+      "answers": [
+        "Nitrogen",
+        "Methane",
+        "Oxygen",
+        "Helium"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "bb23",
+      "prompt": "Which gas gives farts their rotten-egg smell?",
+      "answers": [
+        "Hydrogen sulfide",
+        "Carbon dioxide",
+        "Nitrogen",
+        "Hydrogen"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "bb24",
+      "prompt": "At what time of day are men's testosterone levels usually highest?",
+      "answers": [
+        "Morning",
+        "Afternoon",
+        "Evening",
+        "Midnight"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "bb25",
+      "prompt": "Studies put the average erect penis at about what length?",
+      "answers": [
+        "About 5 inches",
+        "About 7 inches",
+        "About 9 inches",
+        "About 3 inches"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "bb26",
+      "prompt": "A famous stopwatch study timed the average couple's sex at about how long?",
+      "answers": [
+        "About 5 minutes",
+        "About 20 minutes",
+        "About 45 minutes",
+        "About 1 minute"
+      ],
+      "correct": 0,
+      "category": "Bedroom",
+      "difficulty": 2
+    },
+    {
+      "id": "bb27",
+      "prompt": "What's the most common body-part fetish?",
+      "answers": [
+        "Feet",
+        "Ears",
+        "Elbows",
+        "Noses"
+      ],
+      "correct": 0,
+      "category": "Bedroom",
+      "difficulty": 2
+    },
+    {
+      "id": "bb28",
+      "prompt": "The Kinsey Institute is famous for studying what?",
+      "answers": [
+        "Human sexuality",
+        "Sleep",
+        "Dreams",
+        "Hangovers"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 2
+    },
+    {
+      "id": "bb29",
+      "prompt": "Bonobos famously use sex to do what?",
+      "answers": [
+        "Settle arguments",
+        "Find food",
+        "Mark territory",
+        "Scare predators"
+      ],
+      "correct": 0,
+      "category": "Science",
+      "difficulty": 2
+    },
+    {
+      "id": "bb30",
+      "prompt": "What happens to a male honeybee right after he mates?",
+      "answers": [
+        "He dies",
+        "He becomes king",
+        "He sleeps for a week",
+        "He changes color"
+      ],
+      "correct": 0,
+      "category": "Wild Kingdom",
+      "difficulty": 2
+    },
+    {
+      "id": "bb31",
+      "prompt": "Which insect's female sometimes bites the male's head off during mating?",
+      "answers": [
+        "Praying mantis",
+        "Ladybug",
+        "Firefly",
+        "Grasshopper"
+      ],
+      "correct": 0,
+      "category": "Wild Kingdom",
+      "difficulty": 2
+    },
+    {
+      "id": "bb32",
+      "prompt": "How does a male porcupine try to win over a female?",
+      "answers": [
+        "He sprays her with urine",
+        "He sings to her",
+        "He brings her fruit",
+        "He sheds his quills"
+      ],
+      "correct": 0,
+      "category": "Wild Kingdom",
+      "difficulty": 2
+    },
+    {
+      "id": "bb33",
+      "prompt": "How does a male giraffe check if a female is ready to mate?",
+      "answers": [
+        "He tastes her urine",
+        "He counts her spots",
+        "He measures her neck",
+        "He listens to her heartbeat"
+      ],
+      "correct": 0,
+      "category": "Wild Kingdom",
+      "difficulty": 2
+    },
+    {
+      "id": "bb34",
+      "prompt": "Where does a 'Prince Albert' piercing go?",
+      "answers": [
+        "The penis",
+        "The eyebrow",
+        "The nipple",
+        "The tongue"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "bb35",
+      "prompt": "What's the medical term for an erection that won't go away for hours?",
+      "answers": [
+        "Priapism",
+        "Tumescence",
+        "Rigor mortis",
+        "Hyperemia"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "bb36",
+      "prompt": "Can a penis actually break?",
+      "answers": [
+        "Yes, it's called a penile fracture",
+        "No, there's no bone",
+        "Only in cartoons",
+        "Only in very old men"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "bb37",
+      "prompt": "Semen contains which sugar to fuel sperm?",
+      "answers": [
+        "Fructose",
+        "Lactose",
+        "Sucrose",
+        "Maltose"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "bb38",
+      "prompt": "A typical ejaculation holds about how many sperm?",
+      "answers": [
+        "Hundreds of millions",
+        "A few thousand",
+        "About a million",
+        "Around a dozen"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 2
+    },
+    {
+      "id": "bb39",
+      "prompt": "A study found a romp burns about how many calories for a man?",
+      "answers": [
+        "About 100",
+        "About 20",
+        "About 500",
+        "About 1,000"
+      ],
+      "correct": 0,
+      "category": "Bedroom",
+      "difficulty": 2
+    },
+    {
+      "id": "bb40",
+      "prompt": "What's 'edging'?",
+      "answers": [
+        "Holding off to make the finish bigger",
+        "Sex on the edge of the bed",
+        "Teasing with a feather",
+        "Trimming the bikini line"
+      ],
+      "correct": 0,
+      "category": "Bedroom",
+      "difficulty": 2
+    },
+    {
+      "id": "bb41",
+      "prompt": "What's the medical term for 'morning wood'?",
+      "answers": [
+        "Nocturnal penile tumescence",
+        "Dawn erectile syndrome",
+        "Circadian priapism",
+        "Morning myotonia"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 3
+    },
+    {
+      "id": "bb42",
+      "prompt": "Which hormone does alcohol block, sending you to the bathroom more?",
+      "answers": [
+        "Vasopressin",
+        "Insulin",
+        "Melatonin",
+        "Adrenaline"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 3
+    },
+    {
+      "id": "bb43",
+      "prompt": "What's the medical name for an extra nipple?",
+      "answers": [
+        "Supernumerary nipple",
+        "Accessory areola",
+        "Polymastic bud",
+        "Tertiary teat"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 3
+    },
+    {
+      "id": "bb44",
+      "prompt": "Which animal has the heaviest testicles, about a ton for the pair?",
+      "answers": [
+        "Right whale",
+        "African elephant",
+        "Blue whale",
+        "Hippo"
+      ],
+      "correct": 0,
+      "category": "Wild Kingdom",
+      "difficulty": 3
+    },
+    {
+      "id": "bb45",
+      "prompt": "In some anglerfish, the tiny male does what to the female?",
+      "answers": [
+        "Fuses to her body for life",
+        "Carries her eggs in his mouth",
+        "Lights her way home",
+        "Eats her leftovers"
+      ],
+      "correct": 0,
+      "category": "Wild Kingdom",
+      "difficulty": 3
+    },
+    {
+      "id": "bb46",
+      "prompt": "Which bird is famous for a corkscrew-shaped penis longer than its body?",
+      "answers": [
+        "A duck",
+        "A penguin",
+        "A parrot",
+        "A pigeon"
+      ],
+      "correct": 0,
+      "category": "Wild Kingdom",
+      "difficulty": 3
+    },
+    {
+      "id": "bb47",
+      "prompt": "What's the medical name for 'blue balls'?",
+      "answers": [
+        "Epididymal hypertension",
+        "Scrotal cyanosis",
+        "Testicular frostbite",
+        "Seminal backlog"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 3
+    },
+    {
+      "id": "bb48",
+      "prompt": "What are 'Ben Wa balls' for?",
+      "answers": [
+        "Pelvic-floor pleasure",
+        "Juggling for stress",
+        "Scenting a bath",
+        "Hot-stone massage"
+      ],
+      "correct": 0,
+      "category": "Bedroom",
+      "difficulty": 3
+    }
+  ]
+}

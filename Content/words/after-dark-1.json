@@ -5,14 +5,6 @@
   "rating": "afterDark",
   "words": [
     {
-      "word": "hangover",
-      "difficulty": 1
-    },
-    {
-      "word": "beer belly",
-      "difficulty": 1
-    },
-    {
       "word": "wedgie",
       "difficulty": 1
     },
@@ -43,17 +35,6 @@
       ]
     },
     {
-      "word": "burp",
-      "difficulty": 1,
-      "alternates": [
-        "belch"
-      ]
-    },
-    {
-      "word": "toilet paper",
-      "difficulty": 1
-    },
-    {
       "word": "butt",
       "difficulty": 1,
       "alternates": [
@@ -61,29 +42,6 @@
         "booty",
         "rear"
       ]
-    },
-    {
-      "word": "belly button",
-      "difficulty": 1,
-      "alternates": [
-        "navel",
-        "bellybutton"
-      ]
-    },
-    {
-      "word": "mustache",
-      "difficulty": 1,
-      "alternates": [
-        "moustache"
-      ]
-    },
-    {
-      "word": "unibrow",
-      "difficulty": 1
-    },
-    {
-      "word": "mullet",
-      "difficulty": 1
     },
     {
       "word": "hot tub",
@@ -110,14 +68,6 @@
     },
     {
       "word": "bubble bath",
-      "difficulty": 1
-    },
-    {
-      "word": "sunburn",
-      "difficulty": 1
-    },
-    {
-      "word": "snoring",
       "difficulty": 1
     },
     {
@@ -152,7 +102,23 @@
       "difficulty": 1
     },
     {
-      "word": "belly flop",
+      "word": "vibrator",
+      "difficulty": 1
+    },
+    {
+      "word": "lube",
+      "difficulty": 1
+    },
+    {
+      "word": "g-string",
+      "difficulty": 1
+    },
+    {
+      "word": "nudes",
+      "difficulty": 1
+    },
+    {
+      "word": "flasher",
       "difficulty": 1
     },
     {
@@ -168,19 +134,11 @@
       "difficulty": 2
     },
     {
-      "word": "food baby",
-      "difficulty": 2
-    },
-    {
       "word": "pole dancer",
       "difficulty": 2
     },
     {
       "word": "massage",
-      "difficulty": 2
-    },
-    {
-      "word": "tan lines",
       "difficulty": 2
     },
     {
@@ -196,23 +154,7 @@
       "difficulty": 2
     },
     {
-      "word": "dad bod",
-      "difficulty": 2
-    },
-    {
       "word": "muffin top",
-      "difficulty": 2
-    },
-    {
-      "word": "morning breath",
-      "difficulty": 2
-    },
-    {
-      "word": "nose picking",
-      "difficulty": 2
-    },
-    {
-      "word": "back hair",
       "difficulty": 2
     },
     {
@@ -225,18 +167,6 @@
     },
     {
       "word": "spanking",
-      "difficulty": 2
-    },
-    {
-      "word": "toga party",
-      "difficulty": 2
-    },
-    {
-      "word": "karaoke",
-      "difficulty": 2
-    },
-    {
-      "word": "sumo wrestler",
       "difficulty": 2
     },
     {
@@ -258,19 +188,75 @@
       "difficulty": 2
     },
     {
+      "word": "quickie",
+      "difficulty": 2
+    },
+    {
+      "word": "nooner",
+      "difficulty": 2
+    },
+    {
+      "word": "dry humping",
+      "difficulty": 2
+    },
+    {
+      "word": "motorboating",
+      "difficulty": 2
+    },
+    {
+      "word": "purple nurple",
+      "difficulty": 2
+    },
+    {
+      "word": "teabagging",
+      "difficulty": 2
+    },
+    {
+      "word": "butt plug",
+      "difficulty": 2
+    },
+    {
+      "word": "ball gag",
+      "difficulty": 2
+    },
+    {
+      "word": "sex swing",
+      "difficulty": 2
+    },
+    {
+      "word": "hot wax",
+      "difficulty": 2
+    },
+    {
+      "word": "feather tickler",
+      "difficulty": 2
+    },
+    {
+      "word": "strip tease",
+      "difficulty": 2
+    },
+    {
+      "word": "tramp stamp",
+      "difficulty": 2
+    },
+    {
+      "word": "nipple piercing",
+      "difficulty": 2
+    },
+    {
+      "word": "heart-shaped bed",
+      "difficulty": 2
+    },
+    {
+      "word": "sexy dice",
+      "difficulty": 2
+    },
+    {
       "word": "wardrobe malfunction",
       "difficulty": 3
     },
     {
-      "word": "midlife crisis",
-      "difficulty": 3
-    },
-    {
       "word": "beer goggles",
-      "difficulty": 3
-    },
-    {
-      "word": "sleep talking",
       "difficulty": 3
     },
     {
@@ -295,14 +281,6 @@
       ]
     },
     {
-      "word": "bad tattoo",
-      "difficulty": 3
-    },
-    {
-      "word": "chest hair",
-      "difficulty": 3
-    },
-    {
       "word": "sex toy",
       "difficulty": 3
     },
@@ -311,11 +289,23 @@
       "difficulty": 3
     },
     {
-      "word": "designated driver",
+      "word": "shotgun wedding",
       "difficulty": 3
     },
     {
-      "word": "shotgun wedding",
+      "word": "full frontal",
+      "difficulty": 3
+    },
+    {
+      "word": "sex dungeon",
+      "difficulty": 3
+    },
+    {
+      "word": "mirrored ceiling",
+      "difficulty": 3
+    },
+    {
+      "word": "crotchless panties",
       "difficulty": 3
     }
   ]

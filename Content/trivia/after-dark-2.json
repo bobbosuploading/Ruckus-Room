@@ -1,0 +1,736 @@
+{
+  "id": "after-dark-2",
+  "title": "After Dark 2",
+  "topic": "After Dark",
+  "rating": "afterDark",
+  "questions": [
+    {
+      "id": "adb1",
+      "prompt": "In texting, the peach emoji usually stands for what?",
+      "answers": [
+        "A butt",
+        "A sunset",
+        "A healthy snack",
+        "A good mood"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 1
+    },
+    {
+      "id": "adb2",
+      "prompt": "In texting, the eggplant emoji usually stands for what?",
+      "answers": [
+        "A penis",
+        "Dinner plans",
+        "A bruise",
+        "Being jealous"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 1
+    },
+    {
+      "id": "adb3",
+      "prompt": "What is a 'booty call'?",
+      "answers": [
+        "A late-night invite for sex",
+        "A pirate's greeting",
+        "A dance-off challenge",
+        "A wake-up call at a hotel"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 1
+    },
+    {
+      "id": "adb4",
+      "prompt": "A 'walk of shame' is going home in what?",
+      "answers": [
+        "Last night's clothes",
+        "Borrowed shoes",
+        "Someone else's car",
+        "The rain"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 1
+    },
+    {
+      "id": "adb5",
+      "prompt": "Being in your 'birthday suit' means wearing what?",
+      "answers": [
+        "Nothing at all",
+        "A party hat",
+        "Your fanciest outfit",
+        "A onesie"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 1
+    },
+    {
+      "id": "adb6",
+      "prompt": "In dating slang, a 'cougar' is what?",
+      "answers": [
+        "An older woman who dates younger men",
+        "A fast-moving flirt",
+        "A woman who hates dating",
+        "A jealous partner"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 1
+    },
+    {
+      "id": "adb7",
+      "prompt": "A 'silver fox' is what?",
+      "answers": [
+        "An attractive older man",
+        "A sneaky gambler",
+        "A fur coat",
+        "A gray-haired cat lady"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 1
+    },
+    {
+      "id": "adb8",
+      "prompt": "What does 'TMI' stand for?",
+      "answers": [
+        "Too much information",
+        "Too many items",
+        "Tell me immediately",
+        "Totally mad idea"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 1
+    },
+    {
+      "id": "adb9",
+      "prompt": "In 'PDA', what does the D stand for?",
+      "answers": [
+        "Display",
+        "Dating",
+        "Desire",
+        "Dinner"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 1
+    },
+    {
+      "id": "adb10",
+      "prompt": "'Tighty-whities' are what?",
+      "answers": [
+        "White briefs",
+        "White socks",
+        "White wine spritzers",
+        "Teeth-whitening strips"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 1
+    },
+    {
+      "id": "adb11",
+      "prompt": "'Friends with benefits' are friends who do what?",
+      "answers": [
+        "Sleep together",
+        "Share a gym membership",
+        "Split the bill",
+        "Work at the same job"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 1
+    },
+    {
+      "id": "adb12",
+      "prompt": "What is a 'thirst trap'?",
+      "answers": [
+        "A photo posted to get attention",
+        "A salty bar snack",
+        "A dried-up well",
+        "A drinking dare"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 1
+    },
+    {
+      "id": "adb13",
+      "prompt": "What spirit is the base of a margarita?",
+      "answers": [
+        "Tequila",
+        "Rum",
+        "Gin",
+        "Vodka"
+      ],
+      "correct": 0,
+      "category": "Drinks",
+      "difficulty": 1
+    },
+    {
+      "id": "adb14",
+      "prompt": "Which spirit goes in a mojito?",
+      "answers": [
+        "Rum",
+        "Whiskey",
+        "Tequila",
+        "Gin"
+      ],
+      "correct": 0,
+      "category": "Drinks",
+      "difficulty": 1
+    },
+    {
+      "id": "adb15",
+      "prompt": "A mimosa is sparkling wine mixed with what?",
+      "answers": [
+        "Orange juice",
+        "Cranberry juice",
+        "Lemonade",
+        "Ginger ale"
+      ],
+      "correct": 0,
+      "category": "Drinks",
+      "difficulty": 1
+    },
+    {
+      "id": "adb16",
+      "prompt": "Prosecco comes from which country?",
+      "answers": [
+        "Italy",
+        "Spain",
+        "Germany",
+        "Portugal"
+      ],
+      "correct": 0,
+      "category": "Drinks",
+      "difficulty": 1
+    },
+    {
+      "id": "adb17",
+      "prompt": "What's 'breaking the seal' on a night out?",
+      "answers": [
+        "Your first bathroom trip",
+        "Opening the first bottle",
+        "Your first dance",
+        "The first toast"
+      ],
+      "correct": 0,
+      "category": "Drinks",
+      "difficulty": 1
+    },
+    {
+      "id": "adb18",
+      "prompt": "In classical art, what was often added to hide a statue's private parts?",
+      "answers": [
+        "A fig leaf",
+        "A cloth sash",
+        "A seashell",
+        "A sword"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 1
+    },
+    {
+      "id": "adb19",
+      "prompt": "Which city is home to Michelangelo's famous nude statue, David?",
+      "answers": [
+        "Florence",
+        "Paris",
+        "Athens",
+        "Madrid"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 1
+    },
+    {
+      "id": "adb20",
+      "prompt": "How did athletes compete at the ancient Olympic Games?",
+      "answers": [
+        "Naked",
+        "In armor",
+        "In togas",
+        "Barefoot but robed"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 1
+    },
+    {
+      "id": "adb21",
+      "prompt": "What color of light traditionally marks a city's brothel district?",
+      "answers": [
+        "Red",
+        "Blue",
+        "Green",
+        "Purple"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 1
+    },
+    {
+      "id": "adb22",
+      "prompt": "Giacomo Casanova's name became slang for what?",
+      "answers": [
+        "A legendary seducer",
+        "A great chef",
+        "A heavy drinker",
+        "A clumsy dancer"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 1
+    },
+    {
+      "id": "adb23",
+      "prompt": "Sake is made from what?",
+      "answers": [
+        "Rice",
+        "Potatoes",
+        "Grapes",
+        "Barley"
+      ],
+      "correct": 0,
+      "category": "Drinks",
+      "difficulty": 1
+    },
+    {
+      "id": "adb24",
+      "prompt": "Gin gets its main flavor from which berry?",
+      "answers": [
+        "Juniper",
+        "Blueberry",
+        "Elderberry",
+        "Cranberry"
+      ],
+      "correct": 0,
+      "category": "Drinks",
+      "difficulty": 1
+    },
+    {
+      "id": "adb25",
+      "prompt": "Which spirit is famous for sometimes having a 'worm' in the bottle?",
+      "answers": [
+        "Mezcal",
+        "Vodka",
+        "Bourbon",
+        "Brandy"
+      ],
+      "correct": 0,
+      "category": "Drinks",
+      "difficulty": 1
+    },
+    {
+      "id": "adb26",
+      "prompt": "Which U.S. state's tourism slogan says it's 'for lovers'?",
+      "answers": [
+        "Virginia",
+        "Hawaii",
+        "Nevada",
+        "Vermont"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 1
+    },
+    {
+      "id": "adb27",
+      "prompt": "Which country is famous for 'love hotels' rented by the hour?",
+      "answers": [
+        "Japan",
+        "Brazil",
+        "Italy",
+        "Canada"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 1
+    },
+    {
+      "id": "adb28",
+      "prompt": "Which ancient city, buried by a volcano, is famous for its racy wall paintings?",
+      "answers": [
+        "Pompeii",
+        "Sparta",
+        "Troy",
+        "Carthage"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 1
+    },
+    {
+      "id": "adb29",
+      "prompt": "In the bedroom, what is a 'safe word' for?",
+      "answers": [
+        "Stopping right away",
+        "Starting the fun",
+        "Ordering room service",
+        "Waking a partner"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 2
+    },
+    {
+      "id": "adb30",
+      "prompt": "In 'BDSM', what does the B stand for?",
+      "answers": [
+        "Bondage",
+        "Bedroom",
+        "Blindfold",
+        "Bubbles"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 2
+    },
+    {
+      "id": "adb31",
+      "prompt": "The French call an orgasm 'la petite mort'. What does that mean?",
+      "answers": [
+        "The little death",
+        "The little dance",
+        "The small sigh",
+        "The tiny sneeze"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 2
+    },
+    {
+      "id": "adb32",
+      "prompt": "The word 'sadism' comes from which writer's name?",
+      "answers": [
+        "The Marquis de Sade",
+        "Edgar Allan Poe",
+        "Lord Byron",
+        "Oscar Wilde"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 2
+    },
+    {
+      "id": "adb33",
+      "prompt": "The word 'aphrodisiac' comes from the name of which goddess?",
+      "answers": [
+        "Aphrodite",
+        "Athena",
+        "Hera",
+        "Artemis"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 2
+    },
+    {
+      "id": "adb34",
+      "prompt": "'Lingerie' comes from the French word for what?",
+      "answers": [
+        "Linen",
+        "Lace",
+        "Secret",
+        "Bedroom"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 2
+    },
+    {
+      "id": "adb35",
+      "prompt": "What is 'libido'?",
+      "answers": [
+        "Sex drive",
+        "A type of lingerie",
+        "A dance move",
+        "A love potion"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 2
+    },
+    {
+      "id": "adb36",
+      "prompt": "The 'missionary position' supposedly got its name from whom?",
+      "answers": [
+        "Christian missionaries",
+        "Army officers",
+        "Ship captains",
+        "Medieval monks"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 2
+    },
+    {
+      "id": "adb37",
+      "prompt": "Lady Godiva legendarily rode naked through which English city?",
+      "answers": [
+        "Coventry",
+        "London",
+        "York",
+        "Bath"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 2
+    },
+    {
+      "id": "adb38",
+      "prompt": "The term 'Peeping Tom' comes from the legend of whom?",
+      "answers": [
+        "Lady Godiva",
+        "Robin Hood",
+        "King Arthur",
+        "Cleopatra"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 2
+    },
+    {
+      "id": "adb39",
+      "prompt": "Which U.S. state is the only one with legal brothels?",
+      "answers": [
+        "Nevada",
+        "Florida",
+        "Louisiana",
+        "California"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 2
+    },
+    {
+      "id": "adb40",
+      "prompt": "In what year did the U.S. approve the first birth control pill?",
+      "answers": [
+        "1960",
+        "1925",
+        "1945",
+        "1975"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 2
+    },
+    {
+      "id": "adb41",
+      "prompt": "Before rubber, condoms were often made from what?",
+      "answers": [
+        "Animal intestines",
+        "Paper",
+        "Silk scarves",
+        "Tree bark"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 2
+    },
+    {
+      "id": "adb42",
+      "prompt": "A 'Sex on the Beach' gets its fruity kick from which liqueur?",
+      "answers": [
+        "Peach schnapps",
+        "Coffee liqueur",
+        "Mint liqueur",
+        "Orange curaçao"
+      ],
+      "correct": 0,
+      "category": "Drinks",
+      "difficulty": 2
+    },
+    {
+      "id": "adb43",
+      "prompt": "A 'slippery nipple' shot layers sambuca with what?",
+      "answers": [
+        "Irish cream",
+        "Tequila",
+        "Root beer",
+        "Cola"
+      ],
+      "correct": 0,
+      "category": "Drinks",
+      "difficulty": 2
+    },
+    {
+      "id": "adb44",
+      "prompt": "Absinthe is nicknamed 'the green' what?",
+      "answers": [
+        "Fairy",
+        "Monster",
+        "Dragon",
+        "Goblin"
+      ],
+      "correct": 0,
+      "category": "Drinks",
+      "difficulty": 2
+    },
+    {
+      "id": "adb45",
+      "prompt": "An 80-proof liquor is what percent alcohol?",
+      "answers": [
+        "40%",
+        "80%",
+        "20%",
+        "60%"
+      ],
+      "correct": 0,
+      "category": "Drinks",
+      "difficulty": 2
+    },
+    {
+      "id": "adb46",
+      "prompt": "'Hysteria' comes from the Greek word for which organ?",
+      "answers": [
+        "Uterus",
+        "Brain",
+        "Heart",
+        "Liver"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 2
+    },
+    {
+      "id": "adb47",
+      "prompt": "The fear of kissing is called what?",
+      "answers": [
+        "Philematophobia",
+        "Gymnophobia",
+        "Arachnophobia",
+        "Agoraphobia"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 2
+    },
+    {
+      "id": "adb48",
+      "prompt": "The flower name 'orchid' comes from the Greek word for what?",
+      "answers": [
+        "Testicle",
+        "Butterfly",
+        "Kiss",
+        "Lips"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 3
+    },
+    {
+      "id": "adb49",
+      "prompt": "'Pornography' comes from Greek words meaning 'writing about' whom?",
+      "answers": [
+        "Prostitutes",
+        "Lovers",
+        "Goddesses",
+        "Dancers"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 3
+    },
+    {
+      "id": "adb50",
+      "prompt": "'Fornicate' comes from the Latin word for what?",
+      "answers": [
+        "An arch",
+        "A bed",
+        "A fire",
+        "A tavern"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 3
+    },
+    {
+      "id": "adb51",
+      "prompt": "'Vanilla' traces back to which Latin word, meaning 'sheath'?",
+      "answers": [
+        "Vagina",
+        "Vena",
+        "Villa",
+        "Vanus"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 3
+    },
+    {
+      "id": "adb52",
+      "prompt": "'Porcelain' is named after a shell thought to look like what?",
+      "answers": [
+        "A pig's privates",
+        "A woman's ear",
+        "A baby's toes",
+        "A cat's nose"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 3
+    },
+    {
+      "id": "adb53",
+      "prompt": "'Masochism' is named after which writer?",
+      "answers": [
+        "Leopold von Sacher-Masoch",
+        "Marquis de Sade",
+        "Leo Tolstoy",
+        "Franz Kafka"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 3
+    },
+    {
+      "id": "adb54",
+      "prompt": "'Shibari' is the Japanese art of what?",
+      "answers": [
+        "Rope bondage",
+        "Flower arranging",
+        "Paper folding",
+        "Sword fighting"
+      ],
+      "correct": 0,
+      "category": "Words",
+      "difficulty": 3
+    },
+    {
+      "id": "adb55",
+      "prompt": "Which Greek fertility god is always shown with a giant erection?",
+      "answers": [
+        "Priapus",
+        "Pan",
+        "Eros",
+        "Dionysus"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 3
+    },
+    {
+      "id": "adb56",
+      "prompt": "Amsterdam's famous red-light district is called what?",
+      "answers": [
+        "De Wallen",
+        "De Pijp",
+        "Jordaan",
+        "Vondelpark"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 3
+    }
+  ]
+}

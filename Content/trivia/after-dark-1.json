@@ -5,19 +5,6 @@
   "rating": "afterDark",
   "questions": [
     {
-      "id": "ad1",
-      "prompt": "What does the X stand for in 'XOXO'?",
-      "answers": [
-        "Kisses",
-        "Hugs",
-        "Love",
-        "Goodbye"
-      ],
-      "correct": 0,
-      "category": "Words",
-      "difficulty": 1
-    },
-    {
       "id": "ad2",
       "prompt": "Running naked through a public place is called what?",
       "answers": [
@@ -57,19 +44,6 @@
       "difficulty": 1
     },
     {
-      "id": "ad5",
-      "prompt": "'Hair of the dog' is supposed to cure what?",
-      "answers": [
-        "A hangover",
-        "Fleas",
-        "Baldness",
-        "Hiccups"
-      ],
-      "correct": 0,
-      "category": "Words",
-      "difficulty": 1
-    },
-    {
       "id": "ad6",
       "prompt": "The 'Kama Sutra' comes from which country?",
       "answers": [
@@ -77,71 +51,6 @@
         "China",
         "Egypt",
         "Greece"
-      ],
-      "correct": 0,
-      "category": "History",
-      "difficulty": 1
-    },
-    {
-      "id": "ad7",
-      "prompt": "Which body part has the 'funny bone'?",
-      "answers": [
-        "Elbow",
-        "Knee",
-        "Ankle",
-        "Wrist"
-      ],
-      "correct": 0,
-      "category": "Body",
-      "difficulty": 1
-    },
-    {
-      "id": "ad8",
-      "prompt": "Tequila is made from which plant?",
-      "answers": [
-        "Blue agave",
-        "Sugar cane",
-        "Potatoes",
-        "Cactus pear"
-      ],
-      "correct": 0,
-      "category": "Drinks",
-      "difficulty": 1
-    },
-    {
-      "id": "ad9",
-      "prompt": "To be called champagne, sparkling wine must come from which country?",
-      "answers": [
-        "France",
-        "Italy",
-        "Spain",
-        "Germany"
-      ],
-      "correct": 0,
-      "category": "Drinks",
-      "difficulty": 1
-    },
-    {
-      "id": "ad10",
-      "prompt": "What mostly causes morning breath?",
-      "answers": [
-        "Bacteria in your mouth",
-        "Dreaming",
-        "Snoring",
-        "Your pillow"
-      ],
-      "correct": 0,
-      "category": "Body",
-      "difficulty": 1
-    },
-    {
-      "id": "ad11",
-      "prompt": "Which part of the body did Victorian ladies keep covered because showing it was scandalous?",
-      "answers": [
-        "Ankles",
-        "Elbows",
-        "Ears",
-        "Thumbs"
       ],
       "correct": 0,
       "category": "History",
@@ -174,6 +83,97 @@
       "difficulty": 1
     },
     {
+      "id": "ad33",
+      "prompt": "'Getting to first base' usually means what?",
+      "answers": [
+        "Kissing",
+        "Holding hands",
+        "Meeting the parents",
+        "Going all the way"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 1
+    },
+    {
+      "id": "ad34",
+      "prompt": "What's a 'nooner'?",
+      "answers": [
+        "A midday romp",
+        "A lunch-break nap",
+        "A noon cocktail",
+        "A half-day off work"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 1
+    },
+    {
+      "id": "ad35",
+      "prompt": "A 'boudoir' photo shoot features what kind of photos?",
+      "answers": [
+        "Sexy, intimate ones",
+        "Baby photos",
+        "Pet portraits",
+        "Headshots for work"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 1
+    },
+    {
+      "id": "ad36",
+      "prompt": "What's a 'happy trail'?",
+      "answers": [
+        "A line of hair running down from the belly button",
+        "A path to the bedroom",
+        "A trail of rose petals",
+        "A smile line"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 1
+    },
+    {
+      "id": "ad37",
+      "prompt": "'Crabs' is slang for what?",
+      "answers": [
+        "Pubic lice",
+        "Sunburned skin",
+        "Grumpy mornings",
+        "Pinchy fingers"
+      ],
+      "correct": 0,
+      "category": "Body",
+      "difficulty": 1
+    },
+    {
+      "id": "ad38",
+      "prompt": "What does 'MILF' stand for?",
+      "answers": [
+        "Mom I'd like to f***",
+        "Married in love forever",
+        "Make it look flirty",
+        "Most interesting lady friend"
+      ],
+      "correct": 0,
+      "category": "Slang",
+      "difficulty": 1
+    },
+    {
+      "id": "ad42",
+      "prompt": "What's a 'dominatrix'?",
+      "answers": [
+        "A woman who takes charge in kinky play",
+        "A champion dominoes player",
+        "A strict gym teacher",
+        "A bossy GPS voice"
+      ],
+      "correct": 0,
+      "category": "Bedroom",
+      "difficulty": 1
+    },
+    {
       "id": "ad14",
       "prompt": "Ancient Romans reportedly used what to whiten their teeth?",
       "answers": [
@@ -184,19 +184,6 @@
       ],
       "correct": 0,
       "category": "History",
-      "difficulty": 2
-    },
-    {
-      "id": "ad15",
-      "prompt": "About how many times a day does the average person pass gas?",
-      "answers": [
-        "About 15",
-        "About 2",
-        "About 50",
-        "About 100"
-      ],
-      "correct": 0,
-      "category": "Body",
       "difficulty": 2
     },
     {
@@ -226,19 +213,6 @@
       "difficulty": 2
     },
     {
-      "id": "ad18",
-      "prompt": "What was a Roman 'vomitorium' really for?",
-      "answers": [
-        "Letting crowds out of a stadium",
-        "Throwing up between courses",
-        "Storing wine",
-        "Bathing"
-      ],
-      "correct": 0,
-      "category": "History",
-      "difficulty": 2
-    },
-    {
       "id": "ad19",
       "prompt": "Viagra was first tested as a treatment for what?",
       "answers": [
@@ -265,45 +239,6 @@
       "difficulty": 2
     },
     {
-      "id": "ad21",
-      "prompt": "Which country drinks the most beer per person?",
-      "answers": [
-        "Czech Republic",
-        "Germany",
-        "Ireland",
-        "United States"
-      ],
-      "correct": 0,
-      "category": "Drinks",
-      "difficulty": 2
-    },
-    {
-      "id": "ad22",
-      "prompt": "Where on your body is the thinnest skin?",
-      "answers": [
-        "Eyelids",
-        "Lips",
-        "Earlobes",
-        "Fingertips"
-      ],
-      "correct": 0,
-      "category": "Body",
-      "difficulty": 2
-    },
-    {
-      "id": "ad23",
-      "prompt": "Which country gave the world the sauna, where people traditionally sit in the nude?",
-      "answers": [
-        "Finland",
-        "Japan",
-        "Turkey",
-        "Russia"
-      ],
-      "correct": 0,
-      "category": "History",
-      "difficulty": 2
-    },
-    {
       "id": "ad24",
       "prompt": "In 1914, Mary Phelps Jacob got a U.S. patent for an early version of what?",
       "answers": [
@@ -314,6 +249,45 @@
       ],
       "correct": 0,
       "category": "History",
+      "difficulty": 2
+    },
+    {
+      "id": "ad39",
+      "prompt": "'Coitus interruptus' is better known as what?",
+      "answers": [
+        "The pull-out method",
+        "Getting walked in on",
+        "A phone ringing mid-act",
+        "Falling asleep halfway"
+      ],
+      "correct": 0,
+      "category": "Bedroom",
+      "difficulty": 2
+    },
+    {
+      "id": "ad40",
+      "prompt": "What's a cock ring for?",
+      "answers": [
+        "Keeping an erection firmer",
+        "Proposing marriage",
+        "Tagging a rooster",
+        "Holding keys"
+      ],
+      "correct": 0,
+      "category": "Bedroom",
+      "difficulty": 2
+    },
+    {
+      "id": "ad41",
+      "prompt": "The 'taint' is slang for which body part?",
+      "answers": [
+        "The perineum",
+        "The tailbone",
+        "The inner elbow",
+        "The back of the knee"
+      ],
+      "correct": 0,
+      "category": "Body",
       "difficulty": 2
     },
     {
@@ -382,42 +356,68 @@
       "difficulty": 3
     },
     {
-      "id": "ad30",
-      "prompt": "What is borborygmus?",
+      "id": "ad43",
+      "prompt": "A 28,000-year-old polished stone object from a German cave is thought to be what?",
       "answers": [
-        "Your stomach rumbling",
-        "A hiccup",
-        "A sneeze",
-        "Snoring"
+        "One of the oldest sex toys",
+        "A prehistoric hammer",
+        "An ancient rolling pin",
+        "A hunting spear tip"
+      ],
+      "correct": 0,
+      "category": "History",
+      "difficulty": 3
+    },
+    {
+      "id": "ad44",
+      "prompt": "What does the cremaster muscle do?",
+      "answers": [
+        "Raises and lowers the testicles",
+        "Makes nipples perk up",
+        "Clenches the buttocks",
+        "Wiggles the ears"
       ],
       "correct": 0,
       "category": "Body",
       "difficulty": 3
     },
     {
-      "id": "ad31",
-      "prompt": "What is the medical name for a hangover?",
+      "id": "ad45",
+      "prompt": "The clitoris has roughly how many nerve endings?",
       "answers": [
-        "Veisalgia",
-        "Cephalgia",
-        "Halitosis",
-        "Vertigo"
+        "About 10,000",
+        "About 100",
+        "About 1,000,000",
+        "About 500"
       ],
       "correct": 0,
       "category": "Body",
       "difficulty": 3
     },
     {
-      "id": "ad32",
-      "prompt": "What's the name of the groove between your nose and your upper lip?",
+      "id": "ad46",
+      "prompt": "'Cunnilingus' literally means what in Latin?",
       "answers": [
-        "Philtrum",
-        "Glabella",
-        "Septum",
-        "Frenulum"
+        "Vulva licker",
+        "Tongue twister",
+        "Sweet kiss",
+        "Hidden pleasure"
       ],
       "correct": 0,
-      "category": "Body",
+      "category": "Words",
+      "difficulty": 3
+    },
+    {
+      "id": "ad47",
+      "prompt": "'Fellatio' comes from a Latin word meaning what?",
+      "answers": [
+        "To suck",
+        "To kneel",
+        "To worship",
+        "To swallow"
+      ],
+      "correct": 0,
+      "category": "Words",
       "difficulty": 3
     }
   ]
