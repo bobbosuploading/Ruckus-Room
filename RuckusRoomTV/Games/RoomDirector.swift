@@ -67,7 +67,10 @@ final class RoomDirector {
     /// Who's playing: Family, After Dark or Kids. Picks the games the lobby offers and the
     /// content packs. Remembered on the TV, except After Dark: a fresh launch never starts
     /// there, so the morning after doesn't open on grown-up content in front of the kids.
-    var crowd: Crowd = {
+    ///
+    /// Only the TV can switch to After Dark, with the grown-up PIN (`unlockAfterDark(pin:)`);
+    /// see `AfterDarkLock`. Everything else changes the crowd through `cycleCrowd(fromPhone:)`.
+    private(set) var crowd: Crowd = {
         let saved = Crowd(rawValue: UserDefaults.standard.string(forKey: "crowd") ?? "") ?? .family
         return saved == .afterDark ? .family : saved
     }() {
@@ -78,6 +81,55 @@ final class RoomDirector {
             if let saved = wordTopic, !wordTopics.contains(saved) { wordTopic = nil }
             refreshLayouts()
         }
+    }
+
+    /// The grown-up PIN for After Dark, kept on the TV.
+    let afterDarkLock = AfterDarkLock()
+    /// Whether a grown-up has set up After Dark on this TV. Until then the Crowd button only
+    /// goes Family ↔ Kids. Mirrors `afterDarkLock.isSetUp` so the lobby redraws.
+    private(set) var afterDarkSetUp = AfterDarkLock().isSetUp
+
+    /// The Crowd button. Returns true when the next crowd is After Dark: the TV then asks for
+    /// the PIN and calls `unlockAfterDark(pin:)` (or `skipAfterDark()` if cancelled), and the
+    /// crowd stays put meanwhile. Phones never land on After Dark.
+    @discardableResult
+    func cycleCrowd(fromPhone: Bool = false) -> Bool {
+        let next = crowd.next(afterDarkAvailable: afterDarkSetUp && !fromPhone)
+        if next == .afterDark { return true }
+        crowd = next
+        return false
+    }
+
+    /// Switches to After Dark if `pin` is right.
+    func unlockAfterDark(pin: String) -> AfterDarkLock.Attempt {
+        let attempt = afterDarkLock.check(pin)
+        if attempt == .unlocked { crowd = .afterDark }
+        return attempt
+    }
+
+    /// The PIN prompt was cancelled: carry on past After Dark to the next crowd.
+    func skipAfterDark() {
+        crowd = Crowd.afterDark.next
+    }
+
+    /// A grown-up passed the check and chose a PIN: After Dark is now offered, and on.
+    func finishAfterDarkSetup(pin: String) {
+        guard afterDarkLock.setPIN(pin) else { return }
+        afterDarkSetUp = true
+        crowd = .afterDark
+    }
+
+    /// A new PIN after the old one, or after a grown-up check (forgot it). Crowd unchanged.
+    func changeAfterDarkPIN(to pin: String) {
+        afterDarkLock.setPIN(pin)
+        afterDarkSetUp = afterDarkLock.isSetUp
+    }
+
+    /// Turns After Dark off on this TV (after the PIN): forgets the PIN and hides it again.
+    func removeAfterDark() {
+        afterDarkLock.remove()
+        afterDarkSetUp = false
+        if crowd == .afterDark { crowd = .family }
     }
 
     /// Games the lobby offers for the current crowd.
@@ -761,7 +813,8 @@ final class RoomDirector {
                let info = games.first(where: { "game-\($0.id)" == buttonID }) {
                 choose(info)
             } else if isLeader, buttonID == "cycleCrowd" {
-                crowd = crowd.next
+                // Phones can leave After Dark but never switch to it: that takes the PIN, on the TV.
+                cycleCrowd(fromPhone: true)
             } else if isLeader, buttonID == "toggleMusic" {
                 musicOn.toggle()
             } else if isLeader, buttonID == "addBot", debugMode {
