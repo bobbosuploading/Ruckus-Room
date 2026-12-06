@@ -144,9 +144,17 @@ struct LobbyView: View {
                         session.setFastPing(!session.isFastPing)
                     }
                 }
-                Button("Crowd: \(director.crowd.name)") {
-                    // After Dark asks for the grown-up PIN first.
-                    if director.cycleCrowd() { afterDarkGate = .unlock }
+                PillMenu(label: "Crowd: \(director.crowd.name)") {
+                    ForEach(director.crowdChoices, id: \.self) { crowd in
+                        PillMenuItem(
+                            label: crowd.name,
+                            isSelected: crowd == director.crowd,
+                            // After Dark is the only pick that asks for the PIN.
+                            systemImage: crowd == .afterDark ? "lock.fill" : nil
+                        ) {
+                            if director.chooseCrowd(crowd) { askForAfterDarkPIN() }
+                        }
+                    }
                 }
                 Button(director.musicOn ? "Music: on" : "Music: off") {
                     director.musicOn.toggle()
@@ -166,6 +174,15 @@ struct LobbyView: View {
 
     /// The After Dark PIN prompt or the Grown-ups screen, when open.
     @State private var afterDarkGate: AfterDarkGateView.Start?
+
+    /// Opens the PIN prompt once the Crowd dropdown has finished closing, so the two
+    /// presentations don't collide.
+    private func askForAfterDarkPIN() {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            afterDarkGate = .unlock
+        }
+    }
 
     /// A category heading and its games in a sideways-scrolling shelf.
     private func gameRow(_ row: GameRow, rowIndex: Int) -> some View {
@@ -295,7 +312,7 @@ private struct PlayerTile: View {
 }
 
 /// The crowd under the lobby's status line: Family, After Dark or Kids, with what it means.
-/// Not focusable (the Crowd button below the games changes it), so it doesn't get in the way
+/// Not focusable (the Crowd dropdown below the games changes it), so it doesn't get in the way
 /// of moving around the game grid.
 private struct CrowdBanner: View {
     let crowd: Crowd
@@ -339,12 +356,12 @@ private struct CrowdBanner: View {
 // MARK: - After Dark lock
 
 /// The grown-up gate for After Dark, full screen on the TV (see `AfterDarkLock`): the PIN
-/// prompt when the Crowd button reaches After Dark, and the Grown-ups screen to set up,
+/// prompt when After Dark is picked from the Crowd dropdown, and the Grown-ups screen to set up,
 /// change, reset or turn off the PIN. Digits come from an on-screen pad, so the Siri Remote
 /// can type them without the system keyboard.
 struct AfterDarkGateView: View {
     enum Start: String, Identifiable {
-        /// The Crowd button reached After Dark: ask for the PIN.
+        /// After Dark was picked from the Crowd dropdown: ask for the PIN.
         case unlock
         /// The Grown-ups button.
         case menu
@@ -461,7 +478,7 @@ struct AfterDarkGateView: View {
                 .foregroundStyle(theme.highlight)
                 .multilineTextAlignment(.center)
         }
-        Button((step ?? initialStep) == .enterPIN(.unlock) ? "Skip to Kids" : "Cancel", action: cancel)
+        Button("Cancel", action: cancel)
             .buttonStyle(.themedPill(size: 22))
     }
 
@@ -485,8 +502,7 @@ struct AfterDarkGateView: View {
     }
 
     private func cancel() {
-        // Cancelling the PIN prompt carries the Crowd button on past After Dark.
-        if (step ?? initialStep) == .enterPIN(.unlock) { director.skipAfterDark() }
+        // Cancelling the PIN prompt leaves the crowd as it was.
         close()
     }
 
@@ -536,7 +552,7 @@ struct AfterDarkGateView: View {
             }
             if settingUp {
                 director.finishAfterDarkSetup(pin: entry)
-                go(.done("After Dark is on. Next time, the Crowd button will ask for this PIN."))
+                go(.done("After Dark is on. From now on, picking it from the Crowd menu asks for this PIN."))
             } else {
                 director.changeAfterDarkPIN(to: entry)
                 go(.done("PIN changed."))
