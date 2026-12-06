@@ -1,0 +1,28 @@
+{
+  "id": "food-drink-after-dark-1",
+  "title": "Food and Drink After Dark",
+  "topic": "Food and Drink",
+  "rating": "afterDark",
+  "questions": [
+    {"id": "fdad1", "prompt": "Which cocktail is vodka, coffee liqueur and cream?", "answers": ["White Russian", "Black Russian", "Mudslide", "Espresso martini"], "correct": 0, "category": "Drink", "difficulty": 2},
+    {"id": "fdad2", "prompt": "What juice is in a Bloody Mary?", "answers": ["Tomato", "Cranberry", "Beet", "Pomegranate"], "correct": 0, "category": "Drink", "difficulty": 1},
+    {"id": "fdad3", "prompt": "A Moscow mule is vodka, lime and what?", "answers": ["Ginger beer", "Cola", "Tonic water", "Orange juice"], "correct": 0, "category": "Drink", "difficulty": 2},
+    {"id": "fdad4", "prompt": "What does 'hair of the dog' mean?", "answers": ["Drinking to cure a hangover", "Getting a shaggy haircut", "Petting a dog for luck", "A very hairy cocktail"], "correct": 0, "category": "Drink", "difficulty": 1},
+    {"id": "fdad5", "prompt": "Which chemical, made when your body breaks down alcohol, adds to a hangover?", "answers": ["Acetaldehyde", "Adrenaline", "Ammonia", "Aspartame"], "correct": 0, "category": "Drink", "difficulty": 3},
+    {"id": "fdad6", "prompt": "To be called Champagne, sparkling wine must come from where?", "answers": ["A region in France", "Any vineyard in Europe", "California", "A glass bottle"], "correct": 0, "category": "Drink", "difficulty": 1},
+    {"id": "fdad7", "prompt": "Tequila is made from which plant?", "answers": ["Blue agave", "Cactus", "Corn", "Sugarcane"], "correct": 0, "category": "Drink", "difficulty": 1},
+    {"id": "fdad8", "prompt": "To be bourbon, whiskey must be made from at least 51% what?", "answers": ["Corn", "Rye", "Barley", "Wheat"], "correct": 0, "category": "Drink", "difficulty": 2},
+    {"id": "fdad9", "prompt": "How do Scots spell their famous drink?", "answers": ["Whisky", "Whiskey", "Wiskie", "Whiskee"], "correct": 0, "category": "Drink", "difficulty": 2},
+    {"id": "fdad10", "prompt": "'Spotted dick' is actually what?", "answers": ["A British pudding with raisins", "A rash you should see a doctor about", "A Dalmatian's nickname", "A sausage roll"], "correct": 0, "category": "Food", "difficulty": 1},
+    {"id": "fdad11", "prompt": "'Cock-a-leekie' is a Scottish what?", "answers": ["Chicken and leek soup", "Rooster dance", "Strong ale", "Breakfast sausage"], "correct": 0, "category": "Food", "difficulty": 2},
+    {"id": "fdad12", "prompt": "Why do Brits giggle at the American 'fanny pack'?", "answers": ["'Fanny' means vagina in the UK", "It sounds like 'funny'", "They call it a 'bum bag' and that's funny too", "Fanny is a famous British cow"], "correct": 0, "category": "Slang", "difficulty": 1},
+    {"id": "fdad13", "prompt": "Sangria gets its name from the Spanish word for what?", "answers": ["Blood", "Party", "Fruit", "Wine"], "correct": 0, "category": "Drink", "difficulty": 2},
+    {"id": "fdad14", "prompt": "A Long Island Iced Tea contains how much tea?", "answers": ["None", "One shot", "Half a cup", "A whole teabag"], "correct": 0, "category": "Drink", "difficulty": 1},
+    {"id": "fdad15", "prompt": "What makes a martini 'dirty'?", "answers": ["Olive brine", "A dropped olive", "Dark rum", "A dirty glass"], "correct": 0, "category": "Drink", "difficulty": 1},
+    {"id": "fdad16", "prompt": "Chocolate contains which 'love chemical', also made when you fall for someone?", "answers": ["Phenylethylamine", "Caffeine", "Melatonin", "Glucose"], "correct": 0, "category": "Food", "difficulty": 3},
+    {"id": "fdad17", "prompt": "Which fruit is rumored to make semen taste sweeter?", "answers": ["Pineapple", "Banana", "Grapefruit", "Durian"], "correct": 0, "category": "Food", "difficulty": 2},
+    {"id": "fdad18", "prompt": "A 'screwdriver' is vodka and what?", "answers": ["Orange juice", "Lemonade", "Grapefruit juice", "Motor oil"], "correct": 0, "category": "Drink", "difficulty": 1},
+    {"id": "fdad19", "prompt": "A 'buttery nipple' shot is butterscotch schnapps and what?", "answers": ["Irish cream", "Melted butter", "Milk", "Tequila"], "correct": 0, "category": "Drink", "difficulty": 2},
+    {"id": "fdad20", "prompt": "What's the legal drinking age in most of Europe?", "answers": ["18", "21", "16 for everything", "There isn't one"], "correct": 0, "category": "Drink", "difficulty": 2}
+  ]
+}
