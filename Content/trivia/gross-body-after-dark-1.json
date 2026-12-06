@@ -1,0 +1,28 @@
+{
+  "id": "gross-body-after-dark-1",
+  "title": "Gross Body Facts After Dark",
+  "topic": "Gross Body Facts",
+  "rating": "afterDark",
+  "questions": [
+    {"id": "gbad1", "prompt": "What is smegma?", "answers": ["Cheesy buildup under the foreskin", "A Greek yogurt", "A sex toy cleaner", "A skin rash"], "correct": 0, "category": "Body", "difficulty": 2},
+    {"id": "gbad2", "prompt": "Which organ is famously self-cleaning?", "answers": ["The vagina", "The penis", "The belly button", "The butt"], "correct": 0, "category": "Body", "difficulty": 1},
+    {"id": "gbad3", "prompt": "What's the most common sexually transmitted infection in the U.S.?", "answers": ["HPV", "Crabs", "Herpes", "Chlamydia"], "correct": 0, "category": "Body", "difficulty": 3},
+    {"id": "gbad4", "prompt": "A healthy vagina is about as acidic as what?", "answers": ["Tomato juice", "Tap water", "Milk", "Battery acid"], "correct": 0, "category": "Body", "difficulty": 3},
+    {"id": "gbad5", "prompt": "How much semen comes out in a typical ejaculation?", "answers": ["About a teaspoon", "About a cup", "A shot glass, full", "A few drops"], "correct": 0, "category": "Body", "difficulty": 2},
+    {"id": "gbad6", "prompt": "About how many calories are in a typical ejaculation?", "answers": ["About 5 to 7", "About 100", "About 500", "Zero, it's diet"], "correct": 0, "category": "Body", "difficulty": 2},
+    {"id": "gbad7", "prompt": "Why do testicles hang outside the body?", "answers": ["To stay a few degrees cooler", "To help balance", "For easy access", "So they can breathe"], "correct": 0, "category": "Body", "difficulty": 1},
+    {"id": "gbad8", "prompt": "For most men, which testicle hangs lower?", "answers": ["The left one", "The right one", "They're perfectly level", "It changes daily"], "correct": 0, "category": "Body", "difficulty": 2},
+    {"id": "gbad9", "prompt": "In bedroom slang, a guy who gets much bigger when hard is called what?", "answers": ["A grower", "A shower", "A riser", "A late bloomer"], "correct": 0, "category": "Slang", "difficulty": 2},
+    {"id": "gbad10", "prompt": "Your anal sphincter can usually tell the difference between what?", "answers": ["Gas, liquid and solid", "Hot and cold food", "Friends and strangers", "Morning and night"], "correct": 0, "category": "Body", "difficulty": 2},
+    {"id": "gbad11", "prompt": "Doctors recommend peeing after sex to help prevent what?", "answers": ["Urinary tract infections", "Pregnancy", "Hiccups", "Snoring"], "correct": 0, "category": "Body", "difficulty": 1},
+    {"id": "gbad12", "prompt": "'Honeymoon cystitis' is a bladder infection caused by what?", "answers": ["Lots of sex", "Wedding cake", "Champagne", "Long flights"], "correct": 0, "category": "Body", "difficulty": 2},
+    {"id": "gbad13", "prompt": "Everyone has hemorrhoids. What are they, normally?", "answers": ["Cushions of blood vessels in the butt", "Tiny worms", "Pimples on the bum", "Butt muscles"], "correct": 0, "category": "Body", "difficulty": 3},
+    {"id": "gbad14", "prompt": "Pinworms are famous for causing what at night?", "answers": ["An itchy butt", "Snoring", "Sleepwalking", "Bad breath"], "correct": 0, "category": "Body", "difficulty": 2},
+    {"id": "gbad15", "prompt": "What's 'penis captivus'?", "answers": ["A couple getting stuck together during sex", "A chastity cage", "A Roman sex god", "A trapped zipper"], "correct": 0, "category": "Body", "difficulty": 3},
+    {"id": "gbad16", "prompt": "What's 'swamp ass'?", "answers": ["A sweaty butt crack", "A muddy hike", "A swamp-themed cocktail", "A grumpy donkey"], "correct": 0, "category": "Slang", "difficulty": 1},
+    {"id": "gbad17", "prompt": "What does 'pre-cum' sometimes contain that makes the pull-out method risky?", "answers": ["Sperm", "Sugar", "Blood", "Alcohol"], "correct": 0, "category": "Body", "difficulty": 2},
+    {"id": "gbad18", "prompt": "What's a 'boob sweat' prevention hack many women use?", "answers": ["Powder or a bra liner", "Ice cubes", "Tape", "Fanning with a menu"], "correct": 0, "category": "Body", "difficulty": 1},
+    {"id": "gbad19", "prompt": "Which is NOT a real slang term for an erection?", "answers": ["A floppy", "A boner", "A woody", "A stiffy"], "correct": 0, "category": "Slang", "difficulty": 1},
+    {"id": "gbad20", "prompt": "Male pubic hair stops growing at a certain length because it has what?", "answers": ["A short growth phase", "No roots", "A tiny brain", "Nowhere else to go"], "correct": 0, "category": "Body", "difficulty": 3}
+  ]
+}

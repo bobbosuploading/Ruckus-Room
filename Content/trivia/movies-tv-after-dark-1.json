@@ -1,0 +1,25 @@
+{
+  "id": "movies-tv-after-dark-1",
+  "title": "Movies and TV After Dark",
+  "topic": "Movies and TV",
+  "rating": "afterDark",
+  "questions": [
+    {"id": "mtvad1", "prompt": "In There's Something About Mary, what does Mary mistake for hair gel?", "answers": ["Semen", "Toothpaste", "Mayonnaise", "Glue"], "correct": 0, "category": "Movies", "difficulty": 1},
+    {"id": "mtvad2", "prompt": "In American Pie, Jim gets intimate with what?", "answers": ["An apple pie", "A cream puff", "A blueberry muffin", "A pizza"], "correct": 0, "category": "Movies", "difficulty": 1},
+    {"id": "mtvad3", "prompt": "Which actress uncrossed her legs in Basic Instinct's famous scene?", "answers": ["Sharon Stone", "Demi Moore", "Kim Basinger", "Michelle Pfeiffer"], "correct": 0, "category": "Movies", "difficulty": 2},
+    {"id": "mtvad4", "prompt": "In Fifty Shades of Grey, what does Ana call Christian's playroom?", "answers": ["The Red Room of Pain", "The Dungeon of Delight", "The Black Box", "The Spank Bank"], "correct": 0, "category": "Movies", "difficulty": 2},
+    {"id": "mtvad5", "prompt": "What do the guys in Magic Mike do for a living?", "answers": ["Strip", "Do magic tricks", "Sell cars", "Fight fires"], "correct": 0, "category": "Movies", "difficulty": 1},
+    {"id": "mtvad6", "prompt": "Which industry is Boogie Nights about?", "answers": ["Porn", "Disco clubs", "Boxing", "Ballet"], "correct": 0, "category": "Movies", "difficulty": 2},
+    {"id": "mtvad7", "prompt": "Austin Powers loses what, which he desperately wants back?", "answers": ["His mojo", "His teeth", "His car", "His chest hair"], "correct": 0, "category": "Movies", "difficulty": 1},
+    {"id": "mtvad8", "prompt": "In When Harry Met Sally, after Sally fakes an orgasm, what does a diner say?", "answers": ["I'll have what she's having", "Check, please", "Get a room", "Waiter, more pie"], "correct": 0, "category": "Movies", "difficulty": 1},
+    {"id": "mtvad9", "prompt": "In Sex and the City, which friend is the most sexually adventurous?", "answers": ["Samantha", "Charlotte", "Miranda", "Carrie"], "correct": 0, "category": "TV", "difficulty": 1},
+    {"id": "mtvad10", "prompt": "In Superbad, what does Seth admit he used to draw obsessively as a kid?", "answers": ["Penises", "Boobs", "Robots", "Dinosaurs"], "correct": 0, "category": "Movies", "difficulty": 2},
+    {"id": "mtvad11", "prompt": "In The 40-Year-Old Virgin, what famously painful thing happens to Andy's chest?", "answers": ["It gets waxed", "It gets tattooed", "It gets sunburned", "It gets shaved by a cat"], "correct": 0, "category": "Movies", "difficulty": 1},
+    {"id": "mtvad12", "prompt": "In Bridesmaids, food poisoning hits the women where?", "answers": ["A bridal dress shop", "A plane", "A wedding chapel", "A strip club"], "correct": 0, "category": "Movies", "difficulty": 2},
+    {"id": "mtvad13", "prompt": "What famously skimpy swimsuit did Borat wear?", "answers": ["A mankini", "A speedo", "A thong bikini", "A grass skirt"], "correct": 0, "category": "Movies", "difficulty": 1},
+    {"id": "mtvad14", "prompt": "In Titanic, Rose tells Jack to 'draw me like one of your' what?", "answers": ["French girls", "Paris models", "Italian statues", "Favorite paintings"], "correct": 0, "category": "Movies", "difficulty": 1},
+    {"id": "mtvad15", "prompt": "In Pretty Woman, Julia Roberts plays what?", "answers": ["A sex worker", "A stripper", "A lawyer", "A hotel maid"], "correct": 0, "category": "Movies", "difficulty": 1},
+    {"id": "mtvad16", "prompt": "In Ghost, the famous steamy scene happens at what?", "answers": ["A pottery wheel", "A piano", "A washing machine", "A bubble bath"], "correct": 0, "category": "Movies", "difficulty": 1},
+    {"id": "mtvad17", "prompt": "In Dirty Dancing, nobody puts Baby where?", "answers": ["In a corner", "On a diet", "In the friend zone", "To bed early"], "correct": 0, "category": "Movies", "difficulty": 1}
+  ]
+}
