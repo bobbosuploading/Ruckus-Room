@@ -58,7 +58,19 @@ struct SetupView: View {
                 ForEach(Array(Set(choices.map(\.group))).sorted(), id: \.self) { group in
                     HStack(spacing: 40) {
                         ForEach(choices.filter { $0.group == group }) { choice in
-                            Button(choice.label) { director.applySetupChoice(choice.id) }
+                            if choice.menu.isEmpty {
+                                // On/off switches stay one press.
+                                Button(choice.label) { director.applySetupChoice(choice.id) }
+                            } else {
+                                // Settings with more values open a dropdown to pick from.
+                                PillMenu(label: choice.label) {
+                                    ForEach(choice.menu) { item in
+                                        PillMenuItem(label: item.label, isSelected: item.isSelected) {
+                                            director.applySetupChoice(item.id)
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

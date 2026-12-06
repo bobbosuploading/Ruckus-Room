@@ -16,7 +16,9 @@ struct AfterDarkLockTests {
         let lock = Self.freshLock()
         #expect(!lock.isSetUp)
         #expect(lock.check("1234") == .notSetUp)
-        // The Crowd button skips After Dark until then, and phones always skip it.
+        // The TV's Crowd dropdown leaves After Dark out until then, and phones always skip it.
+        #expect(Crowd.menuChoices(afterDarkAvailable: false) == [.family, .kids])
+        #expect(Crowd.menuChoices(afterDarkAvailable: true) == [.family, .kids, .afterDark])
         #expect(Crowd.family.next(afterDarkAvailable: false) == .kids)
         #expect(Crowd.family.next(afterDarkAvailable: true) == .afterDark)
         #expect(Crowd.kids.next(afterDarkAvailable: false) == .family)

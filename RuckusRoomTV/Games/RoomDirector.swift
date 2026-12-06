@@ -25,6 +25,16 @@ final class RoomDirector {
         let color: PlayerColor
         /// Choices with the same group share a row on the TV's setup screen.
         var group = 0
+        /// Every value the setting can take, for the TV's dropdown. Empty for on/off switches,
+        /// which stay one-press buttons. The leader's phone always cycles through `id`.
+        var menu: [MenuItem] = []
+    }
+
+    /// One value in a setup dropdown on the TV. Its id goes to `applySetupChoice(_:)`.
+    struct MenuItem: Identifiable {
+        let id: String
+        let label: String
+        let isSelected: Bool
     }
 
     static let games = [TriviaGame.info, TriviaGame.buzzInfo, DrawingGame.info, TapFrenzyGame.info, EchoGame.info, HotPotatoGame.info, PachisiGame.info]
@@ -69,7 +79,8 @@ final class RoomDirector {
     /// there, so the morning after doesn't open on grown-up content in front of the kids.
     ///
     /// Only the TV can switch to After Dark, with the grown-up PIN (`unlockAfterDark(pin:)`);
-    /// see `AfterDarkLock`. Everything else changes the crowd through `cycleCrowd(fromPhone:)`.
+    /// see `AfterDarkLock`. The TV's Crowd dropdown goes through `chooseCrowd(_:)`, the leader's
+    /// phone through `cycleCrowd(fromPhone:)`.
     private(set) var crowd: Crowd = {
         let saved = Crowd(rawValue: UserDefaults.standard.string(forKey: "crowd") ?? "") ?? .family
         return saved == .afterDark ? .family : saved
@@ -85,19 +96,28 @@ final class RoomDirector {
 
     /// The grown-up PIN for After Dark, kept on the TV.
     let afterDarkLock = AfterDarkLock()
-    /// Whether a grown-up has set up After Dark on this TV. Until then the Crowd button only
-    /// goes Family ↔ Kids. Mirrors `afterDarkLock.isSetUp` so the lobby redraws.
+    /// Whether a grown-up has set up After Dark on this TV. Until then the Crowd dropdown only
+    /// offers Family and Kids. Mirrors `afterDarkLock.isSetUp` so the lobby redraws.
     private(set) var afterDarkSetUp = AfterDarkLock().isSetUp
 
-    /// The Crowd button. Returns true when the next crowd is After Dark: the TV then asks for
-    /// the PIN and calls `unlockAfterDark(pin:)` (or `skipAfterDark()` if cancelled), and the
-    /// crowd stays put meanwhile. Phones never land on After Dark.
-    @discardableResult
-    func cycleCrowd(fromPhone: Bool = false) -> Bool {
-        let next = crowd.next(afterDarkAvailable: afterDarkSetUp && !fromPhone)
-        if next == .afterDark { return true }
-        crowd = next
+    /// What the TV's Crowd dropdown offers: Family, Kids, and After Dark once it's set up.
+    var crowdChoices: [Crowd] { Crowd.menuChoices(afterDarkAvailable: afterDarkSetUp) }
+
+    /// A pick from the TV's Crowd dropdown. Returns true when After Dark was picked (and isn't
+    /// already on): the TV then asks for the PIN and calls `unlockAfterDark(pin:)`, and the
+    /// crowd stays put meanwhile, also if the prompt is cancelled.
+    func chooseCrowd(_ choice: Crowd) -> Bool {
+        guard choice != crowd, crowdChoices.contains(choice) else { return false }
+        if choice == .afterDark { return true }
+        crowd = choice
         return false
+    }
+
+    /// The leader's phone: Crowd button cycles, skipping After Dark. Phones can leave After
+    /// Dark but never switch to it; that takes the PIN, on the TV.
+    func cycleCrowd(fromPhone: Bool) {
+        let next = crowd.next(afterDarkAvailable: afterDarkSetUp && !fromPhone)
+        if next != .afterDark { crowd = next }
     }
 
     /// Switches to After Dark if `pin` is right.
@@ -105,11 +125,6 @@ final class RoomDirector {
         let attempt = afterDarkLock.check(pin)
         if attempt == .unlocked { crowd = .afterDark }
         return attempt
-    }
-
-    /// The PIN prompt was cancelled: carry on past After Dark to the next crowd.
-    func skipAfterDark() {
-        crowd = Crowd.afterDark.next
     }
 
     /// A grown-up passed the check and chose a PIN: After Dark is now offered, and on.
@@ -300,36 +315,43 @@ final class RoomDirector {
     func setupChoices(for info: GameInfo) -> [SetupChoice] {
         if Self.minigameIDs.contains(info.id) { return [] }
         if info.id == PachisiGame.info.id {
-            let teams = pachisiTeams == 0
-                ? (connectedCount <= 4 ? "Teams: off" : "Teams: 4 (auto)")
-                : "Teams: \(pachisiTeams)"
+            let teams = teamsName(pachisiTeams)
             return [
-                .init(id: "cyclePieces", label: pachisiPieces == 1 ? "1 piece each" : "\(pachisiPieces) pieces each", color: .blue),
-                .init(id: "cycleTeams", label: teams, color: .purple),
-                .init(id: "cycleStart", label: pachisiStartName, color: .orange),
+                .init(id: "cyclePieces", label: piecesName(pachisiPieces), color: .blue,
+                      menu: (1...4).map { Self.item("setPieces", "\($0)", piecesName($0), $0 == pachisiPieces) }),
+                .init(id: "cycleTeams", label: teams, color: .purple,
+                      menu: [0, 2, 3, 4].map { Self.item("setTeams", "\($0)", teamsName($0), $0 == pachisiTeams) }),
+                .init(id: "cycleStart", label: pachisiStartName, color: .orange,
+                      menu: ["1or6", "6", "any"].map { Self.item("setStart", $0, Self.startRuleName($0), $0 == pachisiStart) }),
                 .init(id: "cycleSurprises", label: pachisiSurprises ? "? squares: on" : "? squares: off", color: .pink),
             ]
         }
         if info.id == DrawingGame.info.id {
-            let rounds = SetupChoice(id: "cycleRounds", label: drawRounds == 1 ? "Everyone draws once" : "Everyone draws \(drawRounds) times", color: .orange)
+            let rounds = SetupChoice(id: "cycleRounds", label: Self.roundsName(drawRounds), color: .orange,
+                                     menu: (1...3).map { Self.item("setRounds", "\($0)", Self.roundsName($0), $0 == drawRounds) })
+            let topicChoice = SetupChoice(id: "cycleWordTopic", label: "Words: \(wordTopicName)", color: .blue,
+                                          menu: topicMenu("setWordTopic", topics: wordTopics, current: wordTopic))
             // Kids crowd: each drawer gets words for their age, so no difficulty to pick.
             if crowd == .kids {
-                let topicChoice = SetupChoice(id: "cycleWordTopic", label: "Words: \(wordTopicName)", color: .blue)
                 return (wordTopics.count > 1 ? [topicChoice] : []) + [rounds]
             }
             return [
-                .init(id: "cycleWordTopic", label: "Words: \(wordTopicName)", color: .blue),
-                .init(id: "cycleWordDifficulty", label: "Difficulty: \(wordDifficulty.name)", color: .purple),
+                topicChoice,
+                .init(id: "cycleWordDifficulty", label: "Difficulty: \(wordDifficulty.name)", color: .purple,
+                      menu: Self.difficultyMenu("setWordDifficulty", current: wordDifficulty)),
                 rounds,
             ]
         }
+        let topicChoice = SetupChoice(id: "cycleTopic", label: "Topic: \(topicName)", color: .blue,
+                                      menu: topicMenu("setTopic", topics: topics, current: topic))
         // Kids crowd: questions take turns between the ages in the room, so no difficulty.
         if crowd == .kids {
-            return (topics.count > 1 ? [.init(id: "cycleTopic", label: "Topic: \(topicName)", color: .blue)] : []) + narrationChoices
+            return (topics.count > 1 ? [topicChoice] : []) + narrationChoices
         }
         return [
-            .init(id: "cycleTopic", label: "Topic: \(topicName)", color: .blue),
-            .init(id: "cycleDifficulty", label: "Difficulty: \(difficulty.name)", color: .purple),
+            topicChoice,
+            .init(id: "cycleDifficulty", label: "Difficulty: \(difficulty.name)", color: .purple,
+                  menu: Self.difficultyMenu("setDifficulty", current: difficulty)),
         ] + narrationChoices
     }
 
@@ -340,9 +362,11 @@ final class RoomDirector {
         var choices = [SetupChoice(id: "cycleReadAloud", label: readAloud ? "Read aloud: on" : "Read aloud: off", color: .teal, group: 1)]
         if readAloud {
             if Narrator.voices.count > 1, let voice = Narrator.voice(for: narratorVoice) {
-                choices.append(.init(id: "cycleVoice", label: "Voice: \(voice.name)", color: .pink, group: 1))
+                choices.append(.init(id: "cycleVoice", label: "Voice: \(voice.name)", color: .pink, group: 1,
+                                     menu: Narrator.voices.map { Self.item("setVoice", $0.identifier, $0.name, $0 == voice) }))
             }
-            choices.append(.init(id: "cycleVoiceStyle", label: "Style: \(narratorStyle.name)", color: .orange, group: 1))
+            choices.append(.init(id: "cycleVoiceStyle", label: "Style: \(narratorStyle.name)", color: .orange, group: 1,
+                                 menu: Narrator.Style.allCases.map { Self.item("setVoiceStyle", $0.rawValue, $0.name, $0 == narratorStyle) }))
         }
         return choices
     }
@@ -372,8 +396,78 @@ final class RoomDirector {
         }
     }
 
-    /// Applies a setup choice (from the remote or the leader's phone).
+    // MARK: Setup dropdowns
+
+    /// A dropdown value: its id is "<key>:<value>", read back by `applyMenuItem(_:)`.
+    private static func item(_ key: String, _ value: String, _ label: String, _ isSelected: Bool) -> MenuItem {
+        MenuItem(id: "\(key):\(value)", label: label, isSelected: isSelected)
+    }
+
+    /// The mix first, then every topic. The mix's value is empty.
+    private func topicMenu(_ key: String, topics: [String], current: String?) -> [MenuItem] {
+        [Self.item(key, "", mixName, current == nil)] + topics.map { Self.item(key, $0, $0, $0 == current) }
+    }
+
+    private static func difficultyMenu(_ key: String, current: TriviaDifficulty) -> [MenuItem] {
+        TriviaDifficulty.allCases.map { item(key, "\($0.rawValue)", $0.name, $0 == current) }
+    }
+
+    private static func roundsName(_ rounds: Int) -> String {
+        rounds == 1 ? "Everyone draws once" : "Everyone draws \(rounds) times"
+    }
+
+    private func piecesName(_ pieces: Int) -> String {
+        pieces == 1 ? "1 piece each" : "\(pieces) pieces each"
+    }
+
+    /// Pachisi teams in the dropdown. 0 is automatic: off up to 4 players, 4 teams above.
+    private func teamsName(_ teams: Int) -> String {
+        teams == 0 ? (connectedCount <= 4 ? "Teams: off" : "Teams: 4 (auto)") : "Teams: \(teams)"
+    }
+
+    /// Applies a value picked from a TV dropdown. False if `id` isn't one.
+    private func applyMenuItem(_ id: String) -> Bool {
+        guard let colon = id.firstIndex(of: ":") else { return false }
+        let key = String(id[..<colon])
+        let value = String(id[id.index(after: colon)...])
+        switch key {
+        case "setTopic":
+            topic = topics.contains(value) ? value : nil
+        case "setWordTopic":
+            wordTopic = wordTopics.contains(value) ? value : nil
+        case "setDifficulty":
+            if let picked = Int(value).flatMap(TriviaDifficulty.init(rawValue:)) { difficulty = picked }
+        case "setWordDifficulty":
+            if let picked = Int(value).flatMap(TriviaDifficulty.init(rawValue:)) { wordDifficulty = picked }
+        case "setRounds":
+            if let picked = Int(value), (1...3).contains(picked) { drawRounds = picked }
+        case "setPieces":
+            if let picked = Int(value), (1...4).contains(picked) { pachisiPieces = picked }
+        case "setTeams":
+            if let picked = Int(value), [0, 2, 3, 4].contains(picked) { pachisiTeams = picked }
+        case "setStart":
+            if ["1or6", "6", "any"].contains(value) { pachisiStart = value }
+        case "setVoice":
+            guard Narrator.voices.contains(where: { $0.identifier == value }) else { return true }
+            narratorVoice = value
+            previewVoice()
+        case "setVoiceStyle":
+            guard let picked = Narrator.Style(rawValue: value) else { return true }
+            narratorStyle = picked
+            previewVoice()
+        default:
+            return false
+        }
+        return true
+    }
+
+    /// Applies a setup choice: a press on the TV or the leader's phone (cycles to the next
+    /// value), or a value picked from a TV dropdown.
     func applySetupChoice(_ id: String) {
+        if applyMenuItem(id) {
+            refreshLeaderLayout()
+            return
+        }
         switch id {
         case "cycleTopic": topic = Self.next(after: topic, in: topics)
         case "cycleDifficulty": difficulty = Self.next(after: difficulty)
@@ -400,8 +494,10 @@ final class RoomDirector {
         refreshLeaderLayout()
     }
 
-    var pachisiStartName: String {
-        switch pachisiStart {
+    var pachisiStartName: String { Self.startRuleName(pachisiStart) }
+
+    private static func startRuleName(_ rule: String) -> String {
+        switch rule {
         case "6": "Come out on a 6"
         case "any": "Come out on any roll"
         default: "Come out on 1 or 6"
@@ -813,7 +909,6 @@ final class RoomDirector {
                let info = games.first(where: { "game-\($0.id)" == buttonID }) {
                 choose(info)
             } else if isLeader, buttonID == "cycleCrowd" {
-                // Phones can leave After Dark but never switch to it: that takes the PIN, on the TV.
                 cycleCrowd(fromPhone: true)
             } else if isLeader, buttonID == "toggleMusic" {
                 musicOn.toggle()

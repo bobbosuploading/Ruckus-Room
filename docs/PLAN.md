@@ -277,11 +277,14 @@ on After Dark.
   `words/after-dark-1.json` (67 words). Cheeky, never about infidelity.
 - After Dark with a kid's age picked on a phone: the lobby shows a heads-up.
 - **After Dark PIN** (added Dec 5, 2026; `AfterDarkLock`, `GrownUpCheck`): After Dark is hidden
-  (the Crowd button goes Family ↔ Kids) until a grown-up sets it up from the lobby's
+  (the Crowd dropdown offers Family and Kids) until a grown-up sets it up from the lobby's
   **Grown-ups** button: a grown-up check (a multiplication written in words, 13–29 × 6–9,
   answered on an on-screen number pad, new question after each miss; modeled on Apple's
-  parental gates), then a 4-digit PIN typed twice. After that the Crowd button stops at After
-  Dark and asks for the PIN ("Skip to Kids" carries on past it). Grown-ups also has Change PIN
+  parental gates), then a 4-digit PIN typed twice. After that the TV's Crowd dropdown lists
+  After Dark, and picking it asks for the PIN (Cancel leaves the crowd as it was). Dec 6: the
+  Crowd button became a dropdown so the PIN no longer pops up every time a cycle passes After
+  Dark; setup settings with more than two values (topic, difficulty, rounds, Pachisi rules,
+  voice, style) are dropdowns on the TV too. On/off switches and the leader's phone still cycle. Grown-ups also has Change PIN
   (old PIN), Forgot PIN (grown-up check again) and Turn off After Dark (PIN; hides it again).
   Five wrong PINs lock it for 1 minute, doubling to at most 30. The PIN is a salted hash in the
   TV's UserDefaults. **Phones can never switch to After Dark**, only away from it; switching to

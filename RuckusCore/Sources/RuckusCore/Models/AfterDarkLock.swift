@@ -2,11 +2,12 @@ import Foundation
 
 /// Keeps the After Dark crowd behind a grown-up's PIN, on the TV.
 ///
-/// - Until a grown-up sets it up, After Dark doesn't exist: the Crowd button only goes
-///   Family ↔ Kids. Setting it up takes a grown-up check (`GrownUpCheck`), then a 4-digit PIN.
+/// - Until a grown-up sets it up, After Dark doesn't exist: the TV's Crowd dropdown only
+///   offers Family and Kids. Setting it up takes a grown-up check (`GrownUpCheck`), then a 4-digit PIN.
 ///   So a kid who finds the app first can't pick After Dark, and has to get past the check
 ///   before they could choose the PIN.
-/// - Every switch to After Dark asks for the PIN. Phones never switch to After Dark; only the
+/// - Every switch to After Dark asks for the PIN (only when it's picked from the dropdown,
+///   never while passing other choices). Phones never switch to After Dark; only the
 ///   TV can, with the PIN. Leaving After Dark never needs it.
 /// - Forgot the PIN: Grown-ups ▸ Reset PIN goes through the grown-up check again.
 /// - Five wrong PINs lock it for a minute, doubling each time after that (up to 30 minutes).
@@ -164,8 +165,14 @@ public struct GrownUpCheck: Equatable, Sendable {
 }
 
 public extension Crowd {
-    /// The crowd the Crowd button goes to next. After Dark is in the cycle only on the TV,
-    /// and only once it's set up; landing on it asks for the PIN. Phones skip it.
+    /// What the TV's Crowd dropdown offers, in order: Family, Kids, then After Dark once a
+    /// grown-up has set it up. Picking After Dark asks for the PIN.
+    static func menuChoices(afterDarkAvailable: Bool) -> [Crowd] {
+        afterDarkAvailable ? [.family, .kids, .afterDark] : [.family, .kids]
+    }
+
+    /// The crowd the leader's phone goes to next with its Crowd button. Phones skip After
+    /// Dark (`afterDarkAvailable` false); leaving it is always allowed.
     func next(afterDarkAvailable: Bool) -> Crowd {
         let candidate = next
         return candidate == .afterDark && !afterDarkAvailable ? candidate.next : candidate

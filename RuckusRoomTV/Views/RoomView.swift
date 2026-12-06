@@ -465,6 +465,47 @@ struct ThemedPillButtonStyle: ButtonStyle {
     }
 }
 
+/// A dropdown that looks like a themed pill ("Crowd: Family ⌄", "Topic: Animals ⌄"). Pressing it
+/// opens the system menu of choices, so a setting with several values is one pick away instead
+/// of pressing through all of them. Takes the pill style from the environment (`.themedPill`).
+struct PillMenu<Items: View>: View {
+    let label: String
+    @ViewBuilder let items: () -> Items
+
+    var body: some View {
+        Menu {
+            items()
+        } label: {
+            HStack(spacing: 12) {
+                Text(label)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 18, weight: .heavy))
+            }
+        }
+        .menuStyle(.button)
+    }
+}
+
+/// One choice in a `PillMenu`, with a checkmark on the current one.
+struct PillMenuItem: View {
+    let label: String
+    let isSelected: Bool
+    var systemImage: String?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            if isSelected {
+                Label(label, systemImage: "checkmark")
+            } else if let systemImage {
+                Label(label, systemImage: systemImage)
+            } else {
+                Text(label)
+            }
+        }
+    }
+}
+
 extension ButtonStyle where Self == ThemedPillButtonStyle {
     static var themedPill: ThemedPillButtonStyle { ThemedPillButtonStyle() }
     static func themedPill(size: CGFloat) -> ThemedPillButtonStyle { ThemedPillButtonStyle(fontSize: size) }
