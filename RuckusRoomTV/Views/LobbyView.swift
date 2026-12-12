@@ -30,8 +30,16 @@ struct LobbyView: View {
                 .onChange(of: focusedRow) { _, row in
                     guard let row else { return }
                     withAnimation(.easeOut(duration: 0.3)) {
-                        if row == director.gameRows.first?.category {
+                        if row == director.gameRows.first?.category,
+                           headerHeight + Self.firstRowHeight <= proxy.size.height {
                             scroller.scrollTo(Self.topID, anchor: .top)
+                        } else if row == director.gameRows.first?.category {
+                            // The header (with the big join code, before anyone's in) and the
+                            // first row don't both fit. Scrolling to the top would push the
+                            // focused card off the bottom, and the focus engine would scroll
+                            // back down to it: the two fight and the lobby jumps. Show the
+                            // whole row instead, just under the top edge.
+                            scroller.scrollTo(Self.rowID(row), anchor: UnitPoint(x: 0.5, y: 0.04))
                         } else {
                             scroller.scrollTo(Self.rowID(row), anchor: UnitPoint(x: 0.5, y: 0.2))
                         }
@@ -57,6 +65,12 @@ struct LobbyView: View {
     }
 
     private static let topID = "lobby-top"
+    /// Room the first shelf needs below the header: heading, a focused (grown) card, and
+    /// the lobby's own padding.
+    private static let firstRowHeight: CGFloat = 330
+
+    /// Height of everything above the game rows, for the first row's scroll target.
+    @State private var headerHeight: CGFloat = 0
     private static func rowID(_ category: GameCategory) -> String { "row-\(category.rawValue)" }
 
     /// The focused game card's id, if one has focus.
@@ -70,7 +84,34 @@ struct LobbyView: View {
 
     private var lobby: some View {
         VStack(spacing: hasScores ? 24 : 36) {
-            RuckusTitle("Ruckus Room", size: hasScores ? 80 : 110)
+            header
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+
+            // One row per category, like the Apple TV home screen: up and down picks a row,
+            // left and right scrolls through its games. Rows the crowd has no games for are
+            // left out.
+            VStack(alignment: .leading, spacing: 28) {
+                ForEach(Array(director.gameRows.enumerated()), id: \.element.id) { rowIndex, row in
+                    gameRow(row, rowIndex: rowIndex)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 10)
+
+            bottomButtons
+        }
+        .fullScreenCover(item: $afterDarkGate) { start in
+            AfterDarkGateView(director: director, start: start) { afterDarkGate = nil }
+        }
+    }
+
+    /// Title, status, crowd, and the join code or the players.
+    private var header: some View {
+        // Before anyone's in, the join code takes the space, so the title shrinks and the first
+        // row of games still fits on screen under it.
+        let isEmpty = session.players.isEmpty
+        return VStack(spacing: hasScores ? 24 : (isEmpty ? 26 : 36)) {
+            RuckusTitle("Ruckus Room", size: hasScores || isEmpty ? 80 : 110)
                 .popIn()
 
             statusLine
@@ -118,58 +159,58 @@ struct LobbyView: View {
                     .font(.ruckus(30, weight: .semibold))
                     .foregroundStyle(theme.inkSecondary)
             }
+        }
+    }
 
-            // One row per category, like the Apple TV home screen: up and down picks a row,
-            // left and right scrolls through its games. Rows the crowd has no games for are
-            // left out.
-            VStack(alignment: .leading, spacing: 28) {
-                ForEach(Array(director.gameRows.enumerated()), id: \.element.id) { rowIndex, row in
-                    gameRow(row, rowIndex: rowIndex)
+    private var bottomButtons: some View {
+        HStack(spacing: 32) {
+            if director.debugMode {
+                Button("Add bot") { director.addBot() }
+                    .disabled(session.players.count >= HostSession.maxPlayers)
+                if !director.bots.isEmpty {
+                    Button("Remove bots") { director.removeBots() }
+                }
+                Button(director.showsPingOverlay ? "Hide ping" : "Show ping") {
+                    director.showsPingOverlay.toggle()
+                }
+                Button(session.isFastPing ? "Fast ping: on" : "Fast ping: off") {
+                    session.setFastPing(!session.isFastPing)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 10)
-
-            HStack(spacing: 32) {
-                if director.debugMode {
-                    Button("Add bot") { director.addBot() }
-                        .disabled(session.players.count >= HostSession.maxPlayers)
-                    if !director.bots.isEmpty {
-                        Button("Remove bots") { director.removeBots() }
-                    }
-                    Button(director.showsPingOverlay ? "Hide ping" : "Show ping") {
-                        director.showsPingOverlay.toggle()
-                    }
-                    Button(session.isFastPing ? "Fast ping: on" : "Fast ping: off") {
-                        session.setFastPing(!session.isFastPing)
+            PillMenu(label: "Crowd: \(director.crowd.name)") {
+                ForEach(director.crowdChoices, id: \.self) { crowd in
+                    PillMenuItem(
+                        label: crowd.name,
+                        isSelected: crowd == director.crowd,
+                        // After Dark is the only pick that asks for the PIN.
+                        systemImage: crowd == .afterDark ? "lock.fill" : nil
+                    ) {
+                        if director.chooseCrowd(crowd) { askForAfterDarkPIN() }
                     }
                 }
-                PillMenu(label: "Crowd: \(director.crowd.name)") {
-                    ForEach(director.crowdChoices, id: \.self) { crowd in
-                        PillMenuItem(
-                            label: crowd.name,
-                            isSelected: crowd == director.crowd,
-                            // After Dark is the only pick that asks for the PIN.
-                            systemImage: crowd == .afterDark ? "lock.fill" : nil
-                        ) {
-                            if director.chooseCrowd(crowd) { askForAfterDarkPIN() }
+            }
+            Button(director.musicOn ? "Music: on" : "Music: off") {
+                director.musicOn.toggle()
+            }
+            Button(director.debugMode ? "Debug tools: on" : "Debug tools: off") {
+                director.debugMode.toggle()
+            }
+            // Someone who joined twice (browser, then the app), or left for good.
+            if !session.players.isEmpty {
+                PillMenu(label: "Remove player") {
+                    ForEach(session.players) { player in
+                        Button(role: .destructive) {
+                            director.removePlayer(player.id)
+                        } label: {
+                            Text(player.isConnected ? player.name : "\(player.name) (not connected)")
                         }
                     }
                 }
-                Button(director.musicOn ? "Music: on" : "Music: off") {
-                    director.musicOn.toggle()
-                }
-                Button(director.debugMode ? "Debug tools: on" : "Debug tools: off") {
-                    director.debugMode.toggle()
-                }
-                Button("Grown-ups") { afterDarkGate = .menu }
             }
-            .buttonStyle(.themedPill(size: 22))
-            .padding(.top, 10)
+            Button("Grown-ups") { afterDarkGate = .menu }
         }
-        .fullScreenCover(item: $afterDarkGate) { start in
-            AfterDarkGateView(director: director, start: start) { afterDarkGate = nil }
-        }
+        .buttonStyle(.themedPill(size: 22))
+        .padding(.top, 10)
     }
 
     /// The After Dark PIN prompt or the Grown-ups screen, when open.
@@ -744,61 +785,65 @@ private struct InviteQRCode: View {
 }
 
 /// The empty lobby's join instructions. With the browser controller running, one code opens
-/// it on any phone (the page links iPhone players to the app); otherwise, scan for the app.
+/// it on any phone (the page sends iPhone players to the app first); otherwise, scan for the app.
+/// Sized so the first row of games still fits under it (see `LobbyView.firstRowHeight`).
 private struct ControllerInviteCard: View {
     let webLink: String?
 
     var body: some View {
         let theme = RuckusTheme.current
-        HStack(spacing: 56) {
-            InviteQRCode(link: webLink ?? ControllerInvite.link, size: 300)
-                .shadow(color: theme.accent2.opacity(0.6), radius: 28)
+        HStack(spacing: 44) {
+            InviteQRCode(link: webLink ?? ControllerInvite.link, size: 220)
+                .shadow(color: theme.accent2.opacity(0.6), radius: 24)
 
-            VStack(alignment: .leading, spacing: 22) {
-                HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 14) {
                     Image(systemName: "iphone.gen3.radiowaves.left.and.right")
-                        .font(.system(size: 52))
+                        .font(.system(size: 42))
                         .foregroundStyle(theme.accent2)
-                        .shadow(color: theme.accent2.opacity(0.7), radius: 16)
+                        .shadow(color: theme.accent2.opacity(0.7), radius: 14)
                         .pulse(amount: 0.08, period: 1.4)
                     Text("Grab your phone!")
-                        .font(.ruckus(54, weight: .black))
+                        .font(.ruckus(44, weight: .black))
                 }
                 if let webLink {
-                    step(1, "Scan with any phone's camera to play in the browser. No app needed.")
-                    step(2, "Be on the same Wi-Fi as this TV. iPhone? The app is a bit quicker: it's linked on the page.")
-                    Text(ControllerInvite.display(webLink))
-                        .font(.ruckus(34, weight: .heavy).monospaced())
-                        .foregroundStyle(theme.highlight)
-                        .padding(.top, 6)
-                    Text("Have the app already? Just open Ruckus Room on your phone.")
-                        .font(.ruckus(24, weight: .semibold))
-                        .foregroundStyle(theme.cardInkSecondary)
+                    step(1, "Scan with your phone's camera. Be on the same Wi-Fi as this TV.")
+                    step(2, "iPhone? Get the Ruckus Room app and join from it. Android? Play right in the browser.")
+                    HStack(spacing: 24) {
+                        Text(ControllerInvite.display(webLink))
+                            .font(.ruckus(28, weight: .heavy).monospaced())
+                            .foregroundStyle(theme.highlight)
+                        Text("Have the app? Just open it.")
+                            .font(.ruckus(22, weight: .semibold))
+                            .foregroundStyle(theme.cardInkSecondary)
+                    }
+                    .padding(.top, 2)
                 } else {
                     step(1, "Scan the code with your iPhone camera to get the controller app.")
                     step(2, "Open Ruckus Room on your phone to join.")
                     Text(ControllerInvite.displayLink)
-                        .font(.ruckus(30, weight: .heavy).monospaced())
+                        .font(.ruckus(28, weight: .heavy).monospaced())
                         .foregroundStyle(theme.highlight)
-                        .padding(.top, 6)
+                        .padding(.top, 2)
                 }
             }
-            .frame(maxWidth: 760, alignment: .leading)
+            .frame(maxWidth: 900, alignment: .leading)
         }
-        .padding(44)
-        .ruckusCard(cornerRadius: 40)
+        .padding(.horizontal, 40)
+        .padding(.vertical, 28)
+        .ruckusCard(cornerRadius: 36)
     }
 
     private func step(_ number: Int, _ text: String) -> some View {
         let theme = RuckusTheme.current
-        return HStack(spacing: 18) {
+        return HStack(spacing: 16) {
             Text("\(number)")
-                .font(.ruckus(30, weight: .black))
+                .font(.ruckus(26, weight: .black))
                 .foregroundStyle(.white)
-                .frame(width: 52, height: 52)
-                .ruckusTile(theme.gameColor(number - 1), cornerRadius: 16)
+                .frame(width: 44, height: 44)
+                .ruckusTile(theme.gameColor(number - 1), cornerRadius: 14)
             Text(text)
-                .font(.ruckus(34, weight: .bold))
+                .font(.ruckus(28, weight: .bold))
                 .foregroundStyle(theme.cardInkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

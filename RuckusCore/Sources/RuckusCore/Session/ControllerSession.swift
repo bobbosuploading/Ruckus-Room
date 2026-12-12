@@ -143,6 +143,11 @@ public final class ControllerSession {
         send(.setLeader(SetLeader(playerID: player)))
     }
 
+    /// Leader only: remove another player from the room (e.g. a stale duplicate). The TV checks it.
+    public func removePlayer(_ player: PlayerID) {
+        send(.removePlayer(RemovePlayer(playerID: player)))
+    }
+
     /// True when this phone is the room's leader (VIP).
     public var isLeader: Bool {
         guard let playerID else { return false }

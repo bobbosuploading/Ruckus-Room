@@ -669,6 +669,16 @@ final class RoomDirector {
         bots = []
     }
 
+    /// The TV remote's "Remove player" (e.g. someone who joined in the browser, then in the app).
+    /// Bots just leave.
+    func removePlayer(_ id: PlayerID) {
+        if let index = bots.firstIndex(where: { $0.session.playerID == id }) {
+            bots.remove(at: index).leave()
+            return
+        }
+        session.kick(id, message: "The TV removed you from the game.")
+    }
+
     // MARK: Game flow
 
     private func start(_ info: GameInfo) {

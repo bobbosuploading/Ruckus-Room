@@ -178,6 +178,17 @@
   .app-card { display: flex; gap: 12px; align-items: center; font-size: 16px; font-weight: 700; color: var(--ink2); line-height: 1.3; }
   .app-card a { color: var(--accent2); font-weight: 900; text-decoration: none; white-space: nowrap; }
   .tip { font-size: 14px; color: var(--ink2); font-weight: 700; text-align: center; line-height: 1.35; }
+  /* iPhone visitors: the app first, so nobody joins twice (browser, then app). */
+  .get-app { display: flex; flex-direction: column; gap: 14px; text-align: center; border-color: var(--accent2);
+    box-shadow: 0 0 26px color-mix(in srgb, var(--accent2) 45%, transparent); }
+  .get-app .big-icon { font-size: 54px; line-height: 1; }
+  .get-app .steps { display: flex; flex-direction: column; gap: 10px; text-align: left; font-size: 17px; font-weight: 800; }
+  .get-app .steps > div { display: flex; gap: 10px; align-items: flex-start; }
+  .get-app .steps b { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 9px;
+    background: var(--accent); color: #fff; font-size: 15px; }
+  .get-app .warn { color: var(--highlight); font-weight: 900; font-size: 16px; line-height: 1.3; }
+  a.tile { text-decoration: none; }
+  .sheet .section { font-size: 15px; color: var(--ink2); font-weight: 800; margin-top: 6px; }
 
   /* Sheets and overlays */
   .sheet-bg { position: fixed; inset: 0; background: rgba(10,4,25,.6); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
@@ -329,6 +340,8 @@
     playerID: null, roomName: CONFIG.roomName, lobby: null, layout: null, rtt: null,
     token: store.get(tokenKey), ws: null, seq: 0, attempts: 0, leftOnPurpose: false,
     lastHeard: 0, retryTimer: null,
+    // iPhone visitors see "get the app" before the join form, until they pick the browser.
+    webChosen: store.get("rr.web") === "1",
   };
   function pickColor() { const all = Object.keys(PLAYER_COLORS); return all[Math.floor(Math.random() * all.length)]; }
 
@@ -465,7 +478,7 @@
   function render() {
     renderBar(); renderBoard();
     switch (s.status) {
-      case "join": return mount(joinScreen());
+      case "join": return mount(isIOS && CONFIG.appLink && !s.webChosen && !s.token ? getAppScreen() : joinScreen());
       case "connecting": return mount(center(h("div", { class: "spinner" }), h("div", { class: "sub" }, "Joining " + s.roomName + "…")));
       case "reconnecting": return mount(center(h("div", { class: "spinner" }), h("div", { class: "sub" }, `Reconnecting (try ${s.attempts})…`)));
       case "disconnected": return mount(center(
@@ -497,7 +510,8 @@
     barEl.hidden = false;
     const me = s.lobby && s.lobby.players.find((p) => p.id === s.playerID);
     const isLeader = !!(me && me.isVIP);
-    const others = (s.lobby ? s.lobby.players : []).filter((p) => p.id !== s.playerID && p.isConnected);
+    const everyoneElse = (s.lobby ? s.lobby.players : []).filter((p) => p.id !== s.playerID);
+    const others = everyoneElse.filter((p) => p.isConnected);
     barEl.replaceChildren(...[
       avatar(s.name, (me && me.color) || s.color), // the TV may give us another color if ours was taken
       h("span", { class: "name" }, s.name),
@@ -508,7 +522,7 @@
       // Anyone can pause a running game (layout.canPause); the TV says who paused.
       s.status === "joined" && s.layout && s.layout.canPause
         ? h("button", { class: "chip pause", "aria-label": "Pause", onclick: () => { vibrate("light"); sendInput({ kind: "button", id: "room.pause" }); } }, "❚❚") : null,
-      isLeader && others.length ? h("button", { class: "chip", onclick: () => leaderSheet(others) }, "Leader") : null,
+      isLeader && everyoneElse.length ? h("button", { class: "chip", onclick: () => leaderSheet(others, everyoneElse) }, "Leader") : null,
       // Tap to step through the ages (e.g. when passing the phone to a kid).
       h("button", { class: "chip" + (s.band !== "grownUp" ? " on" : ""), title: "Who's playing? Tap to change",
         onclick: () => { const i = AGE_BANDS.findIndex((b) => b.id === s.band); setBand(AGE_BANDS[(i + 1) % AGE_BANDS.length].id); renderBar(); } },
@@ -533,9 +547,21 @@
         h("button", { class: "tile small press", style: { "--c": "#5B3BB0" }, onclick: () => bg.remove() }, "Cancel")));
     document.body.append(bg);
   }
-  function leaderSheet(others) {
-    sheet("Make someone else the leader", (close) => others.map((p) =>
-      h("button", { class: "tile small press", style: { "--c": colorHex(p.color) }, onclick: () => { send("setLeader", { playerID: p.id }); close(); } }, p.name)));
+  function leaderSheet(others, everyoneElse) {
+    sheet("Leader tools", (close) => [
+      others.length ? h("div", { class: "section" }, "Make someone else the leader") : null,
+      ...others.map((p) =>
+        h("button", { class: "tile small press", style: { "--c": colorHex(p.color) }, onclick: () => { send("setLeader", { playerID: p.id }); close(); } }, p.name)),
+      // E.g. someone who joined here, then again in the app (shows as not connected).
+      h("div", { class: "section" }, "Remove a player"),
+      ...everyoneElse.map((p) =>
+        h("button", { class: "tile small press", style: { "--c": "#FF4D6D" }, onclick: () => { close(); confirmRemove(p); } },
+          "Remove " + p.name + (p.isConnected ? "" : " (not connected)"))),
+    ]);
+  }
+  function confirmRemove(p) {
+    sheet("Remove " + p.name + "? They can join again by scanning the code on the TV.", (close) => [
+      h("button", { class: "tile small press", style: { "--c": "#FF4D6D" }, onclick: () => { send("removePlayer", { playerID: p.id }); close(); } }, "Remove " + p.name)]);
   }
   function confirmLeave() {
     sheet("Leave the game?", (close) => [h("button", { class: "tile small press", style: { "--c": "#FF4D6D" }, onclick: () => { close(); leave(); } }, "Leave")]);
@@ -572,6 +598,26 @@
   }
 
   // ---------- Join screen ----------
+  // iPhones: the app is the way to play. Joining here and then in the app made two players,
+  // so this comes before the join form, big, and the browser is the fallback.
+  function getAppScreen() {
+    return h("div", { class: "form pop" },
+      h("div", { class: "title" }, "Ruckus Room"),
+      h("div", { class: "card get-app" },
+        h("div", { class: "big-icon" }, "📲"),
+        h("div", { class: "prompt" }, "On iPhone? Play with the app"),
+        h("div", { class: "steps" },
+          h("div", {}, h("b", {}, "1"), "Tap Get the app below and install it."),
+          h("div", {}, h("b", {}, "2"), "Open Ruckus Room and join " + s.roomName + " from the app.")),
+        h("a", { class: "tile join press", href: CONFIG.appLink, target: "_blank", rel: "noopener" }, "Get the app"),
+        h("div", { class: "warn" }, "Don't join on this page too, or you'll show up twice on the TV."),
+      ),
+      h("div", { class: "tip" }, "Already have the app? Open it now and close this page."),
+      h("button", { class: "tile small press", style: { "--c": "#5B3BB0" }, onclick: () => { s.webChosen = true; store.set("rr.web", "1"); render(); } },
+        "Play in the browser instead"),
+    );
+  }
+
   function joinScreen() {
     const input = h("input", { class: "field", maxlength: 16, placeholder: "Your name", value: s.name, autocomplete: "nickname", enterkeyhint: "go", autocapitalize: "words" });
     const joinBtn = h("button", { class: "tile join press" }, "Join");
@@ -610,7 +656,8 @@
       ),
       joinBtn,
       isIOS && CONFIG.appLink ? h("div", { class: "card app-card" }, h("span", { style: { fontSize: "30px" } }, "📱"),
-        h("span", {}, "On iPhone? The Ruckus Room app is quicker for buzzer games. ", h("a", { href: CONFIG.appLink, target: "_blank", rel: "noopener" }, "Get the app"), " or just play here.")) : null,
+        h("span", {}, "Switching to the app later? ", h("a", { href: CONFIG.appLink, target: "_blank", rel: "noopener" }, "Get the app"),
+          ", then join with the same name and you'll keep your spot.")) : null,
       h("div", { class: "tip" }, "Keep this page open while you play. If your screen locks, come back and you'll rejoin with your score."),
     );
   }

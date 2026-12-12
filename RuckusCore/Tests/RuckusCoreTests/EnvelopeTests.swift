@@ -24,6 +24,7 @@ struct EnvelopeTests {
         .setLeader(SetLeader(playerID: PlayerID("p2"))),
         .playerOptions(PlayerOptions(isKid: true)),
         .playerOptions(PlayerOptions(isKid: true, ageBand: .fourToSix)),
+        .removePlayer(RemovePlayer(playerID: PlayerID("p2"))),
     ]
 
     @Test("Every message type survives a round trip", arguments: EnvelopeTests.sampleMessages)

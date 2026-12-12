@@ -236,6 +236,16 @@ public struct SetLeader: Codable, Sendable, Equatable {
     }
 }
 
+/// phone → TV: leader only. Removes another player from the room, connected or not. The TV
+/// checks that the sender is the leader.
+public struct RemovePlayer: Codable, Sendable, Equatable {
+    public var playerID: PlayerID
+
+    public init(playerID: PlayerID) {
+        self.playerID = playerID
+    }
+}
+
 /// phone → TV: this player's own options. Sent after every `welcome` (so a rejoin keeps
 /// them) and whenever they change. Fields are optional so more can be added later.
 public struct PlayerOptions: Codable, Sendable, Equatable {

@@ -265,6 +265,77 @@ struct SessionTests {
         #expect(phone.playerID == originalID)
     }
 
+    @Test func leaderCanRemoveAPlayer() async throws {
+        let host = await makeHost()
+        let ada = makePhone("Ada")
+        let bo = makePhone("Bo", color: .red)
+        await ada.connect()
+        await bo.connect()
+        try await waitUntil { host.players.count == 2 && bo.lobby?.players.count == 2 }
+        let adaID = try #require(ada.playerID)
+        let boID = try #require(bo.playerID)
+
+        // Only the leader can: Bo's request to remove Ada is ignored.
+        bo.removePlayer(adaID)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(host.players.count == 2)
+
+        ada.removePlayer(boID)
+        try await waitUntil { host.players.count == 1 }
+        #expect(host.players.first?.id == adaID)
+        try await waitUntil {
+            if case .kicked = bo.status { return true }
+            return false
+        }
+    }
+
+    @Test func sameNameOnANewDeviceTakesOverTheStaleSlot() async throws {
+        let host = await makeHost()
+        let hub = self.hub
+        let latest = TransportBox()
+        // The browser tab: joins, then goes quiet when its owner switches to the app.
+        let browser = ControllerSession(name: "Ada", color: .blue, appVersion: "web-1") {
+            let transport = hub.makeClient()
+            latest.transport = transport
+            return transport
+        }
+        await browser.connect()
+        try await waitUntil { browser.status == .joined }
+        let originalID = try #require(browser.playerID)
+        host.setScores([originalID: 7])
+
+        latest.transport?.stop()
+        try await waitUntil { host.players.first?.isConnected == false }
+
+        // The app joins under the same name (case and spaces don't matter) before the tab retries.
+        let app = makePhone(" ada ", color: .green)
+        await app.connect()
+        try await waitUntil { app.status == .joined }
+        #expect(app.playerID == originalID)
+        #expect(host.players.count == 1)
+        #expect(host.players.first?.isConnected == true)
+        #expect(host.players.first?.score == 7)
+        #expect(host.players.first?.isVIP == true)
+
+        // When the old tab reconnects with its token, it's signed out instead of rejoining.
+        try await waitUntil(timeout: .seconds(4)) {
+            if case .kicked = browser.status { return true }
+            return false
+        }
+        #expect(host.players.count == 1)
+        #expect(host.players.first?.isConnected == true)
+    }
+
+    @Test func sameNameWhileConnectedIsASecondPlayer() async throws {
+        let host = await makeHost()
+        let one = makePhone("Sam")
+        let two = makePhone("Sam", color: .red)
+        await one.connect()
+        await two.connect()
+        try await waitUntil { host.players.count == 2 }
+        #expect(one.playerID != two.playerID)
+    }
+
     @Test func reconnectsAfterDropAsSamePlayer() async throws {
         let host = await makeHost()
         let hub = self.hub
