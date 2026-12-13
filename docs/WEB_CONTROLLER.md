@@ -19,9 +19,14 @@ app. No internet needed; everything runs on the local Wi-Fi.
 - **Timing stays fair.** The page answers the TV's 10×/s pings with its own clock
   (`performance.timeOrigin + performance.now()`), and stamps taps with the touch event's own
   time, so `hostTime(of:from:)` corrects browser buzzes just like app buzzes.
-- The lobby QR code points at `http://<TV IP>:8080/`. The page offers iPhone players the
-  TestFlight link (`ControllerInvite.link`). If the TV has no LAN address, the lobby falls
-  back to the app QR code.
+- The lobby QR code points at `http://<TV IP>:8080/`. iPhone visitors first see a big "Play with
+  the app" screen with the TestFlight link (`ControllerInvite.link`) and a "Play in the browser
+  instead" fallback (remembered as `rr.web`), so they don't join twice. If the TV has no LAN
+  address, the lobby falls back to the app QR code.
+- Duplicates: a join whose name matches a *disconnected* player (ignoring case) takes over that
+  slot, score and all (`HostSession.stalePlayer(named:)`), and the old page's token is retired:
+  if it comes back, it's told it's playing on another device. The leader can remove anyone from
+  the Leader sheet (`removePlayer`), and the TV remote can from the lobby's "Remove player" menu.
 - Rejoin: the page keeps its rejoin token in `localStorage`, reconnects with backoff, and
   reconnects at once when the tab comes back to the foreground. A silent looping video keeps
   the screen awake (no Wake Lock on plain http).

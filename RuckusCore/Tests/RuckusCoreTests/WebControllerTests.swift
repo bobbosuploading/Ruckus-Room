@@ -137,6 +137,12 @@ struct WebControllerTests {
         #expect(template.contains("layout.choicesLockedFor"), "The page should lock kid word buttons after a wrong tap")
     }
 
+    @Test func pageLetsTheLeaderRemovePlayersAndSendsIPhonesToTheApp() throws {
+        let template = try #require(WebController.template())
+        #expect(template.contains("send(\"removePlayer\""), "The leader's sheet should be able to remove a player")
+        #expect(template.contains("getAppScreen()"), "iPhone visitors should see the app prompt before the join form")
+    }
+
     #if canImport(Network)
     @Test func picksTheLANAddress() {
         #expect(LocalAddress.pick(from: [("lo0", "127.0.0.1"), ("utun0", "10.8.0.2"), ("en1", "192.168.1.23")]) == "192.168.1.23")

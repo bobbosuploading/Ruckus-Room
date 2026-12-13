@@ -106,6 +106,21 @@ private struct HostListView: View {
                             .multilineTextAlignment(.center)
                     }
                     .padding(.vertical, 40)
+
+                    // Nothing turns up with Wi-Fi off, and the spinner alone doesn't say why.
+                    if !browser.hasWiFi {
+                        SearchHelpCard(
+                            symbol: "wifi.slash",
+                            title: "Turn on Wi-Fi",
+                            message: "Your iPhone needs Wi-Fi to find the TV. Turn it on in Settings or Control Center, and join the same Wi-Fi as the TV if you can."
+                        )
+                    } else if searchingAWhile {
+                        SearchHelpCard(
+                            symbol: "questionmark.circle.fill",
+                            title: "Not finding the TV?",
+                            message: "Make sure Wi-Fi is on and Ruckus Room is open on the TV. Joining the TV's Wi-Fi helps. Also check Settings > Privacy & Security > Local Network > Ruckus Room is on."
+                        )
+                    }
                 }
 
                 ForEach(Array(browser.hosts.enumerated()), id: \.element.id) { index, host in
@@ -132,7 +147,7 @@ private struct HostListView: View {
                     if let problem = browser.problem {
                         Text(problem).foregroundStyle(theme.danger)
                     } else {
-                        Text("Your iPhone doesn't need to be on the TV's Wi-Fi.")
+                        Text("Keep Wi-Fi on. Being on the TV's Wi-Fi works best.")
                             .foregroundStyle(theme.inkSecondary)
                     }
                 }
@@ -142,6 +157,41 @@ private struct HostListView: View {
             .padding(.horizontal, 20)
             .foregroundStyle(theme.ink)
         }
+        .task {
+            try? await Task.sleep(for: .seconds(6))
+            searchingAWhile = true
+        }
+    }
+
+    /// Searching for a few seconds with nothing found: show tips.
+    @State private var searchingAWhile = false
+}
+
+/// Why the TV list might be empty, and what to do about it.
+private struct SearchHelpCard: View {
+    let symbol: String
+    let title: String
+    let message: String
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        VStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 34, weight: .bold))
+                .foregroundStyle(theme.highlight)
+            Text(title)
+                .font(.ruckus(22, weight: .black))
+            Text(message)
+                .font(.ruckus(16, weight: .semibold))
+                .foregroundStyle(theme.cardInkSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(theme.cardInk)
+        .padding(20)
+        .frame(maxWidth: .infinity)
+        .ruckusCard(cornerRadius: 24)
+        .transition(.opacity)
     }
 }
 

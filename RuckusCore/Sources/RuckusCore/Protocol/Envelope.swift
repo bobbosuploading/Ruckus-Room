@@ -6,6 +6,9 @@ public enum MessageType: String, Codable, Sendable, CaseIterable {
     case setLeader
     /// Added in build 10: per-player options such as kid mode. An older TV ignores it.
     case playerOptions
+    /// Added in build 16: the leader removes a player (e.g. a stale browser copy of someone who
+    /// switched to the app). An older TV answers it with a protocol error and ignores it.
+    case removePlayer
 }
 
 public enum Message: Sendable, Equatable {
@@ -22,6 +25,7 @@ public enum Message: Sendable, Equatable {
     case bye(Bye)
     case setLeader(SetLeader)
     case playerOptions(PlayerOptions)
+    case removePlayer(RemovePlayer)
 
     public var type: MessageType {
         switch self {
@@ -38,6 +42,7 @@ public enum Message: Sendable, Equatable {
         case .bye: .bye
         case .setLeader: .setLeader
         case .playerOptions: .playerOptions
+        case .removePlayer: .removePlayer
         }
     }
 }
@@ -101,6 +106,7 @@ public struct Envelope: Codable, Sendable, Equatable {
         case .bye: message = .bye(try c.decode(Bye.self, forKey: .payload))
         case .setLeader: message = .setLeader(try c.decode(SetLeader.self, forKey: .payload))
         case .playerOptions: message = .playerOptions(try c.decode(PlayerOptions.self, forKey: .payload))
+        case .removePlayer: message = .removePlayer(try c.decode(RemovePlayer.self, forKey: .payload))
         }
     }
 
@@ -125,6 +131,7 @@ public struct Envelope: Codable, Sendable, Equatable {
         case .bye(let p): try c.encode(p, forKey: .payload)
         case .setLeader(let p): try c.encode(p, forKey: .payload)
         case .playerOptions(let p): try c.encode(p, forKey: .payload)
+        case .removePlayer(let p): try c.encode(p, forKey: .payload)
         }
     }
 }

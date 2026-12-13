@@ -116,12 +116,15 @@ public struct PreparedWord: Sendable, Equatable {
     public var word: String
     public var alternates: [String]
     public var level: Int
+    /// The pack's topic, e.g. "Food". Shown to guessers when topics are mixed.
+    public var topic: String?
 
-    public init(key: String, word: String, alternates: [String] = [], level: Int = 1) {
+    public init(key: String, word: String, alternates: [String] = [], level: Int = 1, topic: String? = nil) {
         self.key = key
         self.word = word
         self.alternates = alternates
         self.level = level
+        self.topic = topic
     }
 
     /// Picks `count` words from the packs (all topics if `topic` is nil). Prefers words not in
@@ -141,7 +144,7 @@ public struct PreparedWord: Sendable, Equatable {
             .filter { $0.isPlayed(for: topic, crowd: crowd) }
             .flatMap { pack in
                 pack.words.map {
-                    PreparedWord(key: "\(pack.id)/\($0.word)", word: $0.word, alternates: $0.alternates ?? [], level: $0.level)
+                    PreparedWord(key: "\(pack.id)/\($0.word)", word: $0.word, alternates: $0.alternates ?? [], level: $0.level, topic: pack.topicName)
                 }
             }
             // The same word in two packs is offered once.

@@ -199,6 +199,14 @@ function onMessage(sock, state, env) {
     case "motion": if (Math.random() < 0.05) console.log(`[motion] x=${env.payload.x.toFixed(2)} y=${env.payload.y.toFixed(2)}`); break;
     case "playerOptions": { const p = players.find((x) => x.id === pid); p.isKid = !!env.payload.isKid; if (env.payload.ageBand) p.ageBand = env.payload.ageBand; console.log(`[options] ${p.name}: ${p.ageBand || (p.isKid ? "kid" : "grown-up")}`); lobby(); break; }
     case "setLeader": players.forEach((x) => (x.isVIP = x.id === env.payload.playerID)); lobby(); break;
+    case "removePlayer": {
+      const me = players.find((x) => x.id === pid), target = env.payload.playerID;
+      if (!me || !me.isVIP || target === pid) break;
+      send(target, "kick", { reason: "removedByHost", message: `${me.name} removed you from the game.` });
+      const tc = conns.get(target); if (tc) tc.sock.end();
+      const i = players.findIndex((x) => x.id === target); if (i >= 0) players.splice(i, 1);
+      conns.delete(target); lobby(); break;
+    }
     case "bye": players.splice(players.findIndex((x) => x.id === pid), 1); conns.delete(pid); lobby(); sock.destroy(); break;
   }
 }

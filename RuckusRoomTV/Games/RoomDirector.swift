@@ -669,6 +669,16 @@ final class RoomDirector {
         bots = []
     }
 
+    /// The TV remote's "Remove player" (e.g. someone who joined in the browser, then in the app).
+    /// Bots just leave.
+    func removePlayer(_ id: PlayerID) {
+        if let index = bots.firstIndex(where: { $0.session.playerID == id }) {
+            bots.remove(at: index).leave()
+            return
+        }
+        session.kick(id, message: "The TV removed you from the game.")
+    }
+
     // MARK: Game flow
 
     private func start(_ info: GameInfo) {
@@ -773,7 +783,9 @@ final class RoomDirector {
             settings: .init(
                 rounds: drawRounds,
                 subtitle: "\(wordTopicName) · \(byAge ? Self.byAgeName : wordDifficulty.name)",
-                wordsByAge: byAge
+                wordsByAge: byAge,
+                // Mixed topics show each word's topic; the Kids crowd's packs are all "Kids".
+                showsWordTopic: wordTopic == nil && crowd != .kids
             ),
             words: words,
             context: self,

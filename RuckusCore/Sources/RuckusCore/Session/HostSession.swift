@@ -62,6 +62,9 @@ public final class HostSession {
     @ObservationIgnored private var peerToPlayer: [PeerID: PlayerID] = [:]
     @ObservationIgnored private var playerToPeer: [PlayerID: PeerID] = [:]
     @ObservationIgnored private var rejoinTokens: [String: PlayerID] = [:]
+    /// Tokens of a phone or browser whose player was taken over by a newer join under the same
+    /// name (see `stalePlayer(named:)`). If that old page comes back, it's told to close.
+    @ObservationIgnored private var retiredTokens: Set<String> = []
     @ObservationIgnored private var clocks: [PlayerID: ClockSync] = [:]
     @ObservationIgnored private var rttHistories: [PlayerID: RTTHistory] = [:]
     @ObservationIgnored private var lastHeard: [PlayerID: TimeInterval] = [:]
@@ -108,10 +111,24 @@ public final class HostSession {
             startPinging()
         } catch {
             status = .failed(error.localizedDescription)
+            // Keep trying: until the TV listens again, every phone sits on "Reconnecting…".
+            scheduleResume(after: .seconds(5))
+        }
+    }
+
+    @ObservationIgnored private var resumeTask: Task<Void, Never>?
+
+    private func scheduleResume(after delay: Duration) {
+        resumeTask?.cancel()
+        resumeTask = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            await self?.resume()
         }
     }
 
     public func stop() {
+        resumeTask?.cancel()
         pingTask?.cancel()
         eventTask?.cancel()
         removalTasks.values.forEach { $0.cancel() }
@@ -263,11 +280,9 @@ public final class HostSession {
         case .failed(let reason):
             pingTask?.cancel()
             status = .failed(reason)
-            // Try once on our own; the TV app also calls `resume()` when it becomes active.
-            Task { [weak self] in
-                try? await Task.sleep(for: .seconds(2))
-                await self?.resume()
-            }
+            // Retry on our own (every few seconds until it works); the TV app also calls
+            // `resume()` when it becomes active.
+            scheduleResume(after: .seconds(2))
         }
     }
 
@@ -304,16 +319,69 @@ public final class HostSession {
             makeLeader(request.playerID)
         case .playerOptions(let options):
             setOptions(options, for: player)
+        case .removePlayer(let request):
+            // Only the leader can remove someone, and not themselves (they can just leave).
+            guard let leader = players.first(where: { $0.id == player }), leader.isVIP,
+                  request.playerID != player,
+                  players.contains(where: { $0.id == request.playerID }) else { return }
+            kick(request.playerID, message: "\(leader.name) removed you from the game.")
         default:
             break
         }
+    }
+
+    /// Two names are the same player's when they match ignoring case and spaces at the ends.
+    static func sameName(_ a: String, _ b: String) -> Bool {
+        let trim = { (name: String) in name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+        return trim(a) == trim(b)
+    }
+
+    /// A disconnected player with this name, if any: most likely the same person coming back on
+    /// another device. The usual case is an iPhone guest who joined in the browser, then
+    /// installed the app; the browser tab goes quiet when they leave it, so it shows as
+    /// disconnected by the time the app joins. A connected player with the same name is left
+    /// alone (two people can share a name); the leader or the TV can remove a duplicate.
+    func stalePlayer(named name: String) -> Player? {
+        players.first { !$0.isConnected && Self.sameName($0.name, name) }
     }
 
     private func handleHello(_ hello: Hello, from peer: PeerID) {
         let playerID: PlayerID
         let token: String
 
-        if let existingToken = hello.rejoinToken,
+        if let oldToken = hello.rejoinToken, retiredTokens.contains(oldToken) {
+            // This page's player now plays on another device. Kick clears its saved token, so
+            // "Join again" there makes a fresh player if they really want two.
+            seq += 1
+            let kick = Kick(reason: .removedByHost, message: "You're playing on another device now, so this one was signed out. You can close it.")
+            transport.send(Envelope(message: .kick(kick), seq: seq), to: peer)
+            transport.disconnect(peer)
+            retiredTokens.remove(oldToken)
+            return
+        }
+
+        if hello.rejoinToken.flatMap({ rejoinTokens[$0] }) == nil,
+           let stale = stalePlayer(named: hello.name),
+           let index = players.firstIndex(where: { $0.id == stale.id }) {
+            // Same name, new device: take over the stale slot (score, leader role and all)
+            // instead of adding a second copy. The old device's token stops working.
+            playerID = stale.id
+            for (oldToken, owner) in rejoinTokens where owner == playerID {
+                rejoinTokens[oldToken] = nil
+                retiredTokens.insert(oldToken)
+            }
+            token = UUID().uuidString
+            rejoinTokens[token] = playerID
+            removalTasks.removeValue(forKey: playerID)?.cancel()
+            if let oldPeer = playerToPeer[playerID], oldPeer != peer {
+                peerToPlayer[oldPeer] = nil
+                transport.disconnect(oldPeer)
+            }
+            players[index].isConnected = true
+            players[index].name = hello.name
+            players[index].color = Self.uniqueColor(hello.color, among: players, for: playerID)
+            // Options (kid mode, age band) come from the new device after `welcome`.
+        } else if let existingToken = hello.rejoinToken,
            let existing = rejoinTokens[existingToken],
            let index = players.firstIndex(where: { $0.id == existing }) {
             // Rejoin: same player, same score.

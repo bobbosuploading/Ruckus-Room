@@ -63,11 +63,23 @@ struct GameView: View {
                 }
             }
             ToolbarItem(placement: .primaryAction) {
-                if session.isLeader, !otherPlayers.isEmpty {
+                if session.isLeader, !everyoneElse.isEmpty {
                     Menu {
-                        Section("Make someone else the leader") {
-                            ForEach(otherPlayers) { player in
-                                Button(player.name) { session.makeLeader(player.id) }
+                        if !otherPlayers.isEmpty {
+                            Section("Make someone else the leader") {
+                                ForEach(otherPlayers) { player in
+                                    Button(player.name) { session.makeLeader(player.id) }
+                                }
+                            }
+                        }
+                        // E.g. someone who joined in the browser, then again in the app.
+                        Section("Remove a player") {
+                            ForEach(everyoneElse) { player in
+                                Button(role: .destructive) {
+                                    removing = player
+                                } label: {
+                                    Text(player.isConnected ? player.name : "\(player.name) (not connected)")
+                                }
                             }
                         }
                     } label: {
@@ -87,6 +99,16 @@ struct GameView: View {
             }
         }
         .onChange(of: ageBand) { _, band in session.setAgeBand(band) }
+        .confirmationDialog(
+            "Remove \(removing?.name ?? "this player")?",
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            titleVisibility: .visible,
+            presenting: removing
+        ) { player in
+            Button("Remove \(player.name)", role: .destructive) { session.removePlayer(player.id) }
+        } message: { _ in
+            Text("They can join again by scanning the code on the TV.")
+        }
         // Keep the screen awake while in a game.
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
@@ -130,6 +152,14 @@ struct GameView: View {
     @State private var celebrations = 0
     @State private var misses = 0
     @State private var explosions = 0
+
+    /// The player the leader is about to remove, while the confirmation is up.
+    @State private var removing: Player?
+
+    /// Everyone but me, connected or not (a stale duplicate shows as not connected).
+    private var everyoneElse: [Player] {
+        (session.lobby?.players ?? []).filter { $0.id != session.playerID }
+    }
 
     private var otherPlayers: [Player] {
         (session.lobby?.players ?? []).filter { $0.id != session.playerID && $0.isConnected }
