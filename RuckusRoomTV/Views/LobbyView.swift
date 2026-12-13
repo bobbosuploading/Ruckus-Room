@@ -834,8 +834,17 @@ private struct ControllerInviteCard: View {
     var body: some View {
         let theme = RuckusTheme.current
         HStack(spacing: 44) {
-            InviteQRCode(link: webLink ?? ControllerInvite.link, size: 220)
-                .shadow(color: theme.accent2.opacity(0.6), radius: 24)
+            if let webLink {
+                // Two codes: one joins in the browser (only loads on this TV's Wi-Fi), the
+                // other gets the iPhone app from anywhere, even off the Wi-Fi.
+                HStack(alignment: .top, spacing: 28) {
+                    labeledCode(webLink, size: 200, label: "Join the game", color: theme.accent2)
+                    labeledCode(ControllerInvite.link, size: 200, label: "Get the iPhone app", color: theme.accent)
+                }
+            } else {
+                InviteQRCode(link: ControllerInvite.link, size: 220)
+                    .shadow(color: theme.accent2.opacity(0.6), radius: 24)
+            }
 
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 14) {
@@ -848,8 +857,8 @@ private struct ControllerInviteCard: View {
                         .font(.ruckus(44, weight: .black))
                 }
                 if let webLink {
-                    step(1, "Scan with your phone's camera. Be on the same Wi-Fi as this TV.")
-                    step(2, "iPhone? Get the Ruckus Room app and join from it. Android? Play right in the browser.")
+                    step(1, "iPhone: scan Get the iPhone app, install it, then open it to join.")
+                    step(2, "Android: scan Join the game to play in the browser. Be on this TV's Wi-Fi.")
                     HStack(spacing: 24) {
                         Text(ControllerInvite.display(webLink))
                             .font(.ruckus(28, weight: .heavy).monospaced())
@@ -868,11 +877,21 @@ private struct ControllerInviteCard: View {
                         .padding(.top, 2)
                 }
             }
-            .frame(maxWidth: 900, alignment: .leading)
+            .frame(maxWidth: 760, alignment: .leading)
         }
         .padding(.horizontal, 40)
         .padding(.vertical, 28)
         .ruckusCard(cornerRadius: 36)
+    }
+
+    private func labeledCode(_ link: String, size: CGFloat, label: String, color: Color) -> some View {
+        VStack(spacing: 10) {
+            InviteQRCode(link: link, size: size)
+                .shadow(color: color.opacity(0.6), radius: 20)
+            Text(label)
+                .font(.ruckus(24, weight: .black))
+                .foregroundStyle(color)
+        }
     }
 
     private func step(_ number: Int, _ text: String) -> some View {
@@ -898,7 +917,19 @@ private struct ControllerInviteBadge: View {
     var body: some View {
         let theme = RuckusTheme.current
         HStack(spacing: 18) {
-            InviteQRCode(link: webLink ?? ControllerInvite.link, size: 120)
+            if let webLink {
+                // Same two codes as the empty lobby, small: join, and the iPhone app.
+                VStack(spacing: 4) {
+                    InviteQRCode(link: webLink, size: 100)
+                    Text("Join").font(.ruckus(18, weight: .black)).foregroundStyle(theme.accent2)
+                }
+                VStack(spacing: 4) {
+                    InviteQRCode(link: ControllerInvite.link, size: 100)
+                    Text("iPhone app").font(.ruckus(18, weight: .black)).foregroundStyle(theme.accent)
+                }
+            } else {
+                InviteQRCode(link: ControllerInvite.link, size: 120)
+            }
             VStack(alignment: .leading, spacing: 6) {
                 Text("New player?")
                     .font(.ruckus(26, weight: .black))

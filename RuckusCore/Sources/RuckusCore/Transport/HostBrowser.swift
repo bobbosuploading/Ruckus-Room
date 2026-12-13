@@ -20,6 +20,11 @@ public final class HostBrowser {
     public private(set) var hosts: [DiscoveredHost] = []
     /// Non-nil when browsing is stuck, e.g. Local Network permission was denied.
     public private(set) var problem: String?
+    /// False when the phone has no Wi-Fi network. With Wi-Fi switched off, the search finds
+    /// nothing at all (even peer-to-peer needs the Wi-Fi radio), so the app can say so.
+    public private(set) var hasWiFi = true
+
+    @ObservationIgnored private var wifiMonitor: NWPathMonitor?
 
     @ObservationIgnored private var browser: NWBrowser?
     @ObservationIgnored private var restartTask: Task<Void, Never>?
@@ -31,6 +36,7 @@ public final class HostBrowser {
     public init() {}
 
     public func start() {
+        startWiFiMonitor()
         guard browser == nil else { return }
         restartTask?.cancel()
         restartTask = nil
@@ -58,7 +64,21 @@ public final class HostBrowser {
         self.browser = browser
     }
 
+    private func startWiFiMonitor() {
+        guard wifiMonitor == nil else { return }
+        let monitor = NWPathMonitor(requiredInterfaceType: .wifi)
+        monitor.pathUpdateHandler = { [weak self] path in
+            MainActor.assumeIsolated {
+                self?.hasWiFi = path.status == .satisfied
+            }
+        }
+        monitor.start(queue: .main)
+        wifiMonitor = monitor
+    }
+
     public func stop() {
+        wifiMonitor?.cancel()
+        wifiMonitor = nil
         restartTask?.cancel()
         restartTask = nil
         browser?.cancel()
