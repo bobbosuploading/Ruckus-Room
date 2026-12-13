@@ -336,6 +336,38 @@ struct SessionTests {
         #expect(one.playerID != two.playerID)
     }
 
+    @Test func givesUpOnATVThatNeverAnswers() async throws {
+        // A TV whose connection opens but never welcomes anyone (a dead listener).
+        let silentTV = hub.makeHost()
+        try await silentTV.start()
+        let phone = makePhone("Ada")
+        phone.attemptTimeout = .milliseconds(300)
+        await phone.connect()
+        #expect(phone.status == .connecting)
+        try await waitUntil(timeout: .seconds(3)) { phone.status == .disconnected("The TV didn't answer.") }
+    }
+
+    @Test func reconnectsWhenAJoinedTVGoesSilent() async throws {
+        let host = await makeHost()
+        let phone = makePhone("Ada")
+        phone.silenceTimeout = .milliseconds(400)
+        await phone.connect()
+        try await waitUntil { phone.status == .joined }
+        let originalID = try #require(phone.playerID)
+
+        // The TV goes quiet for longer than the phone's limit (slow 2 s pings stand in for a
+        // half-open connection that delivers nothing).
+        host.setFastPing(false)
+        try await waitUntil(timeout: .seconds(3)) {
+            if case .reconnecting = phone.status { return true }
+            return false
+        }
+        // It rejoins as the same player once the TV answers again.
+        host.setFastPing(true)
+        try await waitUntil(timeout: .seconds(4)) { phone.status == .joined }
+        #expect(phone.playerID == originalID)
+    }
+
     @Test func reconnectsAfterDropAsSamePlayer() async throws {
         let host = await makeHost()
         let hub = self.hub

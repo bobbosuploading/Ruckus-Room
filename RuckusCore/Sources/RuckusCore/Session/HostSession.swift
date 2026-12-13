@@ -111,10 +111,24 @@ public final class HostSession {
             startPinging()
         } catch {
             status = .failed(error.localizedDescription)
+            // Keep trying: until the TV listens again, every phone sits on "Reconnecting…".
+            scheduleResume(after: .seconds(5))
+        }
+    }
+
+    @ObservationIgnored private var resumeTask: Task<Void, Never>?
+
+    private func scheduleResume(after delay: Duration) {
+        resumeTask?.cancel()
+        resumeTask = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            await self?.resume()
         }
     }
 
     public func stop() {
+        resumeTask?.cancel()
         pingTask?.cancel()
         eventTask?.cancel()
         removalTasks.values.forEach { $0.cancel() }
@@ -266,11 +280,9 @@ public final class HostSession {
         case .failed(let reason):
             pingTask?.cancel()
             status = .failed(reason)
-            // Try once on our own; the TV app also calls `resume()` when it becomes active.
-            Task { [weak self] in
-                try? await Task.sleep(for: .seconds(2))
-                await self?.resume()
-            }
+            // Retry on our own (every few seconds until it works); the TV app also calls
+            // `resume()` when it becomes active.
+            scheduleResume(after: .seconds(2))
         }
     }
 

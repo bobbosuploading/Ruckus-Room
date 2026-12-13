@@ -17,6 +17,13 @@ public final class ControllerSession {
     }
 
     public static let maxReconnectAttempts = 6
+    /// A join or rejoin attempt that hasn't been welcomed by then is given up and retried. A
+    /// connection can sit "preparing" (or a TV can hold a dead socket open) indefinitely, which
+    /// left phones stuck on "Reconnecting…".
+    public var attemptTimeout: Duration = .seconds(8)
+    /// Joined, but nothing from the TV (it pings 10×/s, or every 2 s in slow mode) for this
+    /// long: the connection is dead even if it looks open, so reconnect.
+    public var silenceTimeout: Duration = .seconds(6)
 
     public private(set) var status: Status = .idle
     public private(set) var playerID: PlayerID?
@@ -49,6 +56,9 @@ public final class ControllerSession {
     @ObservationIgnored private var reconnectAttempts = 0
     @ObservationIgnored private var leftOnPurpose = false
     @ObservationIgnored private var seq: UInt64 = 0
+    @ObservationIgnored private var watchdogTask: Task<Void, Never>?
+    @ObservationIgnored private var attemptStarted: TimeInterval = 0
+    @ObservationIgnored private var lastHeard: TimeInterval = 0
 
     public init(
         name: String,
@@ -81,6 +91,9 @@ public final class ControllerSession {
         eventTask?.cancel()
         let transport = makeTransport()
         self.transport = transport
+        attemptStarted = MonotonicClock.now()
+        lastHeard = attemptStarted
+        startWatchdog()
         eventTask = Task { [weak self] in
             for await event in transport.events {
                 guard let self else { return }
@@ -114,6 +127,8 @@ public final class ControllerSession {
         transport?.stop()
         transport = nil
         eventTask?.cancel()
+        watchdogTask?.cancel()
+        watchdogTask = nil
         status = .idle
         layout = nil
         lobby = nil
@@ -167,6 +182,42 @@ public final class ControllerSession {
 
     // MARK: Private
 
+    /// Gives up on a connection attempt that never gets welcomed, and on a joined connection
+    /// that has gone silent, so auto-reconnect (or "Try again") takes over instead of a spinner
+    /// that never ends.
+    private func startWatchdog() {
+        guard watchdogTask == nil else { return }
+        watchdogTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard let self else { return }
+                self.checkConnection()
+            }
+        }
+    }
+
+    private func checkConnection() {
+        guard let transport, !leftOnPurpose else { return }
+        let now = MonotonicClock.now()
+        switch status {
+        case .connecting, .reconnecting:
+            guard now - attemptStarted > attemptTimeout.seconds else { return }
+            abandon(transport, reason: "The TV didn't answer.")
+        case .joined:
+            guard now - lastHeard > silenceTimeout.seconds else { return }
+            abandon(transport, reason: "The TV stopped answering.")
+        default:
+            break
+        }
+    }
+
+    private func abandon(_ dead: any GameTransport, reason: String) {
+        // Forget it first, so its late events (and a start() still waiting on it) are ignored.
+        transport = nil
+        dead.stop()
+        connectionLost(reason)
+    }
+
     private func sendOptions() {
         // `isKid` too, for a TV from before build 12.
         send(.playerOptions(PlayerOptions(isKid: isKid, ageBand: ageBand)))
@@ -179,6 +230,7 @@ public final class ControllerSession {
 
     private func handle(_ event: TransportEvent, from source: any GameTransport) {
         guard source === transport else { return } // Stale event from a previous connection.
+        lastHeard = MonotonicClock.now()
         switch event {
         case .connected:
             break
@@ -238,6 +290,8 @@ public final class ControllerSession {
         transport = nil
         eventTask?.cancel()
         reconnectTask?.cancel()
+        watchdogTask?.cancel()
+        watchdogTask = nil
     }
 
     private func connectionLost(_ reason: String?) {

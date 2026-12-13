@@ -236,6 +236,7 @@
   const PROTOCOL_VERSION = CONFIG.protocolVersion || 1;
   const APP_VERSION = "web-1";
   const MAX_RECONNECTS = 6;
+  const ATTEMPT_TIMEOUT_MS = 8000;
   const SLOW_RTT = 0.080;
 
   // Neon Party colors (RuckusTheme.neonParty).
@@ -339,7 +340,7 @@
     band: AGE_BANDS.some((b) => b.id === store.get("rr.band")) ? store.get("rr.band") : (store.get("rr.kid") === "1" ? "7-9" : "grownUp"),
     playerID: null, roomName: CONFIG.roomName, lobby: null, layout: null, rtt: null,
     token: store.get(tokenKey), ws: null, seq: 0, attempts: 0, leftOnPurpose: false,
-    lastHeard: 0, retryTimer: null,
+    lastHeard: 0, retryTimer: null, attemptTimer: null,
     // iPhone visitors see "get the app" before the join form, until they pick the browser.
     webChosen: store.get("rr.web") === "1",
   };
@@ -364,6 +365,14 @@
     try { ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws"); }
     catch (e) { return lost("Couldn't reach the TV."); }
     s.ws = ws;
+    // A socket can hang half-open or never get a welcome (the TV app was asleep): give the
+    // attempt up after a while so reconnecting moves on instead of spinning forever.
+    clearTimeout(s.attemptTimer);
+    s.attemptTimer = setTimeout(() => {
+      if (s.ws !== ws || s.status === "joined") return;
+      ws.onclose = null; try { ws.close(); } catch {}
+      lost("The TV didn't answer.");
+    }, ATTEMPT_TIMEOUT_MS);
     ws.onopen = () => {
       if (s.ws !== ws) return;
       s.lastHeard = Date.now();
@@ -422,6 +431,7 @@
     if (pattern === "knockedOut") shake();
   }
   function stopForGood() {
+    clearTimeout(s.attemptTimer);
     s.leftOnPurpose = true; s.token = null; store.set(tokenKey, null);
     if (s.ws) { s.ws.onclose = null; try { s.ws.close(); } catch {} s.ws = null; }
   }
