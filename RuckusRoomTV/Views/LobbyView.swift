@@ -128,6 +128,12 @@ struct LobbyView: View {
                 // After a match: everyone's places, last match and overall.
                 ScoreboardTable(players: session.players)
                     .frame(width: ScoreboardTable.width(for: session.players))
+                // The table only lists players who finished a match, so anyone who joined since
+                // (or after the last game) would otherwise be missing from the TV.
+                let newcomers = session.players.filter { $0.totalScore == nil }
+                if !newcomers.isEmpty {
+                    NewcomersRow(players: newcomers)
+                }
                 Text("\(director.leader?.name ?? "The leader") picks the next game on their phone, or use the remote.")
                     .font(.ruckus(30, weight: .semibold))
                     .foregroundStyle(theme.inkSecondary)
@@ -349,6 +355,41 @@ private struct PlayerTile: View {
     private func buzzLabel(_ buzz: BuzzTest.Buzz) -> String {
         guard let latency = buzz.latency else { return "Buzz! ×\(buzz.count)" }
         return "Buzz: \(Int((latency * 1000).rounded())) ms ×\(buzz.count)"
+    }
+}
+
+/// Players who joined after the last match, under the lobby scoreboard: "Just joined" and their
+/// avatars, so everyone in the room shows on the TV.
+private struct NewcomersRow: View {
+    let players: [Player]
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        VStack(spacing: 14) {
+            Text("Just joined")
+                .font(.ruckus(28, weight: .black))
+                .foregroundStyle(theme.inkSecondary)
+            // Wraps onto more lines when lots of people arrive at once.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 24)], spacing: 16) {
+                ForEach(players) { player in
+                    HStack(spacing: 12) {
+                        PlayerAvatar(player: player, size: 56)
+                        Text(player.name)
+                            .font(.ruckus(30, weight: .heavy))
+                            .lineLimit(1)
+                        if !player.isConnected {
+                            Text("Reconnecting…")
+                                .font(.ruckus(20, weight: .semibold))
+                                .foregroundStyle(theme.inkSecondary)
+                        }
+                    }
+                    .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .frame(maxWidth: min(1640, CGFloat(players.count) * 324))
+        }
+        .animation(.spring(response: 0.45, dampingFraction: 0.6), value: players.map(\.id))
+        .accessibilityElement(children: .combine)
     }
 }
 
