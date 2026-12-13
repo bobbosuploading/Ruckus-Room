@@ -50,6 +50,9 @@ public final class DrawingGame: PausableGame {
         /// 3: 10–12), and each drawer is offered words for their own band. Otherwise kids who
         /// draw are offered the easiest words in the pool and grown-ups get any.
         public var wordsByAge: Bool
+        /// Mixed topics: show each word's topic (e.g. "Food") on the TV and guessers' phones,
+        /// as trivia does, so guessers have somewhere to start.
+        public var showsWordTopic: Bool
 
         public init(
             rounds: Int = 1,
@@ -66,7 +69,8 @@ public final class DrawingGame: PausableGame {
             kidPicksAfter: TimeInterval = 12,
             kidPickCount: Int = 4,
             kidPickCooldown: TimeInterval = 5,
-            wordsByAge: Bool = false
+            wordsByAge: Bool = false,
+            showsWordTopic: Bool = false
         ) {
             self.rounds = rounds
             self.wordChoices = wordChoices
@@ -83,6 +87,7 @@ public final class DrawingGame: PausableGame {
             self.kidPickCount = kidPickCount
             self.kidPickCooldown = kidPickCooldown
             self.wordsByAge = wordsByAge
+            self.showsWordTopic = showsWordTopic
         }
     }
 
@@ -200,6 +205,12 @@ public final class DrawingGame: PausableGame {
         case .reveal: settings.revealTime
         case .notStarted, .finished: 1
         }
+    }
+
+    /// The current word's topic when topics are mixed (`Settings.showsWordTopic`), else nil.
+    public var wordTopic: String? {
+        guard settings.showsWordTopic else { return nil }
+        return word?.topic
     }
 
     /// The word as blanks with any revealed letters, e.g. "L _ _ _ _".
@@ -694,10 +705,11 @@ public final class DrawingGame: PausableGame {
                 return waiting("draw-t\(turnIndex)-solved", "You got it! +\(points)\nThe word is \(word.word.uppercased()). Shh!")
             }
             let picks = kidPickOptions(for: player)
+            let topicNote = wordTopic.map { "\nTopic: \($0)" } ?? ""
             return ControllerLayout(
                 id: guessLayoutID(for: player.id),
                 content: .textInput(.init(
-                    prompt: picks == nil ? "What is \(drawerName) drawing?" : "What is \(drawerName) drawing? Tap it or type it.",
+                    prompt: (picks == nil ? "What is \(drawerName) drawing?" : "What is \(drawerName) drawing? Tap it or type it.") + topicNote,
                     placeholder: player.kid ? "Spell it how it sounds" : "Type a guess",
                     maxLength: 40,
                     hint: hint(for: player),

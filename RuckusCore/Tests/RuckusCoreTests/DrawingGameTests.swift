@@ -58,6 +58,23 @@ struct DrawingGameTests {
         #expect(guess.hint == "_ _ _ _ _ _ _ _ _ _")
     }
 
+    @Test func mixedTopicsShowTheWordsTopicToGuessers() {
+        let words = Self.words.map { PreparedWord(key: $0.key, word: $0.word, topic: "Places") }
+        let settings = DrawingGame.Settings(rounds: 1, wordChoices: 3, introTime: 5, chooseTime: 15, drawTime: 80, revealTime: 6, showsWordTopic: true)
+        let game = DrawingGame(settings: settings, words: words, context: context, rng: SeededGenerator(seed: 1))
+        startDrawing(game)
+        #expect(game.wordTopic == "Places")
+        guard case .textInput(let guess) = context.layouts[context.id("Bo")]?.content else {
+            Issue.record("Guessers should get a text field")
+            return
+        }
+        #expect(guess.prompt.hasSuffix("Topic: Places"))
+
+        // One picked topic: nothing extra to show.
+        let picked = DrawingGame(settings: .init(), words: words, context: FakeContext(["Ada", "Bo"]), rng: SeededGenerator(seed: 1))
+        #expect(picked.wordTopic == nil)
+    }
+
     @Test func countdownOnlyRunsWhileDrawing() {
         let game = makeGame()
         game.start(now: 1000)

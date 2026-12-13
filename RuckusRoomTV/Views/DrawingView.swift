@@ -129,10 +129,20 @@ private struct DrawingTurnView: View {
         .shadow(color: RuckusTheme.current.accent2.opacity(0.45), radius: 30)
     }
 
+    /// "Topic: Food" when topics are mixed, like trivia's category.
+    @ViewBuilder private var topicLabel: some View {
+        if let topic = game.wordTopic {
+            Label("Topic: \(topic)", systemImage: "tag.fill")
+                .font(.ruckus(28, weight: .heavy))
+                .foregroundStyle(RuckusTheme.current.accent2)
+        }
+    }
+
     @ViewBuilder private var hintPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
             switch game.phase {
             case .drawing:
+                topicLabel
                 Text(game.hint)
                     .font(.system(size: 58, weight: .heavy, design: .monospaced))
                     .foregroundStyle(RuckusTheme.current.highlight)
@@ -142,6 +152,7 @@ private struct DrawingTurnView: View {
                     .font(.ruckus(24, weight: .semibold))
                     .foregroundStyle(RuckusTheme.current.cardInkSecondary)
             case .reveal:
+                topicLabel
                 Text((game.word?.word ?? "").uppercased())
                     .font(.ruckus(58, weight: .black))
                     .foregroundStyle(RuckusTheme.current.success)

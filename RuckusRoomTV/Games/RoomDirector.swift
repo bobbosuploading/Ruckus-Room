@@ -783,7 +783,9 @@ final class RoomDirector {
             settings: .init(
                 rounds: drawRounds,
                 subtitle: "\(wordTopicName) · \(byAge ? Self.byAgeName : wordDifficulty.name)",
-                wordsByAge: byAge
+                wordsByAge: byAge,
+                // Mixed topics show each word's topic; the Kids crowd's packs are all "Kids".
+                showsWordTopic: wordTopic == nil && crowd != .kids
             ),
             words: words,
             context: self,
