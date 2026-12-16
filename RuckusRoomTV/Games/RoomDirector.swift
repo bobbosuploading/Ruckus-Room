@@ -37,9 +37,15 @@ final class RoomDirector {
         let isSelected: Bool
     }
 
-    static let games = [TriviaGame.info, TriviaGame.buzzInfo, DrawingGame.info, TapFrenzyGame.info, EchoGame.info, HotPotatoGame.info, PachisiGame.info]
+    static let games = [TriviaGame.info, TriviaGame.buzzInfo, DrawingGame.info, FaceOffGame.info, SameBrainGame.info, MostLikelyGame.info, TapFrenzyGame.info, EchoGame.info, HotPotatoGame.info, PachisiGame.info]
     /// Quick games with no setup choices and no content to load.
     static let minigameIDs: Set<String> = [TapFrenzyGame.info.id, EchoGame.info.id, HotPotatoGame.info.id]
+    /// The party-prompt games and the content they play.
+    static let promptGames: [String: PromptGameKind] = [
+        FaceOffGame.info.id: .faceOff,
+        SameBrainGame.info.id: .sameBrain,
+        MostLikelyGame.info.id: .mostLikely,
+    ]
     static let questionsPerGame = 10
 
     private(set) var screen: Screen = .lobby {
@@ -226,6 +232,21 @@ final class RoomDirector {
         didSet { UserDefaults.standard.set(pachisiSurprises, forKey: "pachisiSurprises") }
     }
 
+    /// Party-prompt settings, remembered on the TV. Face Off rounds: 1–3.
+    var faceOffRounds = max(1, min(3, UserDefaults.standard.object(forKey: "faceOffRounds") as? Int ?? 2)) {
+        didSet { UserDefaults.standard.set(faceOffRounds, forKey: "faceOffRounds") }
+    }
+    /// Prompts in a Same Brain game.
+    var sameBrainCount = UserDefaults.standard.object(forKey: "sameBrainCount") as? Int ?? 8 {
+        didSet { UserDefaults.standard.set(sameBrainCount, forKey: "sameBrainCount") }
+    }
+    /// Prompts in a Who's Most Likely game.
+    var mostLikelyCount = UserDefaults.standard.object(forKey: "mostLikelyCount") as? Int ?? 10 {
+        didSet { UserDefaults.standard.set(mostLikelyCount, forKey: "mostLikelyCount") }
+    }
+    static let sameBrainCounts = [5, 8, 12]
+    static let mostLikelyCounts = [5, 10, 15]
+
     let session: HostSession
     let buzzTest: BuzzTest
 
@@ -238,6 +259,11 @@ final class RoomDirector {
     @ObservationIgnored let web: WebHostTransport?
     @ObservationIgnored private let packs: [TriviaPack]
     @ObservationIgnored private let wordPacks: [WordPack]
+    @ObservationIgnored private let promptPacks: [PromptPack]
+    /// Party prompts used recently, kept across launches so the next session doesn't repeat them.
+    @ObservationIgnored private var recentPrompts = Set(UserDefaults.standard.stringArray(forKey: "recentPrompts") ?? []) {
+        didSet { UserDefaults.standard.set(Array(recentPrompts), forKey: "recentPrompts") }
+    }
     /// Words drawn recently, kept across launches so the next session doesn't repeat them.
     @ObservationIgnored private var recentWords = Set(UserDefaults.standard.stringArray(forKey: "recentDrawingWords") ?? []) {
         didSet { UserDefaults.standard.set(Array(recentWords), forKey: "recentDrawingWords") }
@@ -261,6 +287,9 @@ final class RoomDirector {
         let wordsFolder = Bundle.main.resourceURL?.appendingPathComponent("Content/words")
         wordPacks = wordsFolder.map(WordPack.loadAll(from:)) ?? []
         if wordPacks.isEmpty { wordsProblem = "No drawing words found in the app." }
+
+        let promptsFolder = Bundle.main.resourceURL?.appendingPathComponent("Content/prompts")
+        promptPacks = promptsFolder.map(PromptPack.loadAll(from:)) ?? []
 
         // Forget a saved topic whose pack is gone (needs every stored property set first).
         if let saved = topic, !topics.contains(saved) { topic = nil }
@@ -306,6 +335,11 @@ final class RoomDirector {
         return choices[(index + 1) % choices.count]
     }
 
+    private static func next(after current: Int, in values: [Int]) -> Int {
+        let index = values.firstIndex(of: current) ?? -1
+        return values[(index + 1) % values.count]
+    }
+
     private static func next(after current: TriviaDifficulty) -> TriviaDifficulty {
         let all = TriviaDifficulty.allCases
         return all[((all.firstIndex(of: current) ?? 0) + 1) % all.count]
@@ -314,6 +348,19 @@ final class RoomDirector {
     /// The settings a game offers before it starts, as buttons for the TV and the leader's phone.
     func setupChoices(for info: GameInfo) -> [SetupChoice] {
         if Self.minigameIDs.contains(info.id) { return [] }
+        switch info.id {
+        case FaceOffGame.info.id:
+            return [.init(id: "cycleFaceOffRounds", label: Self.faceOffRoundsName(faceOffRounds), color: .orange,
+                          menu: (1...3).map { Self.item("setFaceOffRounds", "\($0)", Self.faceOffRoundsName($0), $0 == faceOffRounds) })]
+        case SameBrainGame.info.id:
+            return [.init(id: "cycleSameBrainCount", label: "\(sameBrainCount) prompts", color: .orange,
+                          menu: Self.sameBrainCounts.map { Self.item("setSameBrainCount", "\($0)", "\($0) prompts", $0 == sameBrainCount) })]
+        case MostLikelyGame.info.id:
+            return [.init(id: "cycleMostLikelyCount", label: "\(mostLikelyCount) prompts", color: .orange,
+                          menu: Self.mostLikelyCounts.map { Self.item("setMostLikelyCount", "\($0)", "\($0) prompts", $0 == mostLikelyCount) })]
+        default:
+            break
+        }
         if info.id == PachisiGame.info.id {
             let teams = teamsName(pachisiTeams)
             return [
@@ -416,6 +463,13 @@ final class RoomDirector {
         rounds == 1 ? "Everyone draws once" : "Everyone draws \(rounds) times"
     }
 
+    private static func faceOffRoundsName(_ rounds: Int) -> String {
+        switch rounds {
+        case 1: "1 round"
+        default: "\(rounds) rounds (last one doubles)"
+        }
+    }
+
     private func piecesName(_ pieces: Int) -> String {
         pieces == 1 ? "1 piece each" : "\(pieces) pieces each"
     }
@@ -441,6 +495,12 @@ final class RoomDirector {
             if let picked = Int(value).flatMap(TriviaDifficulty.init(rawValue:)) { wordDifficulty = picked }
         case "setRounds":
             if let picked = Int(value), (1...3).contains(picked) { drawRounds = picked }
+        case "setFaceOffRounds":
+            if let picked = Int(value), (1...3).contains(picked) { faceOffRounds = picked }
+        case "setSameBrainCount":
+            if let picked = Int(value), Self.sameBrainCounts.contains(picked) { sameBrainCount = picked }
+        case "setMostLikelyCount":
+            if let picked = Int(value), Self.mostLikelyCounts.contains(picked) { mostLikelyCount = picked }
         case "setPieces":
             if let picked = Int(value), (1...4).contains(picked) { pachisiPieces = picked }
         case "setTeams":
@@ -474,6 +534,9 @@ final class RoomDirector {
         case "cycleWordTopic": wordTopic = Self.next(after: wordTopic, in: wordTopics)
         case "cycleWordDifficulty": wordDifficulty = Self.next(after: wordDifficulty)
         case "cycleRounds": drawRounds = drawRounds % 3 + 1
+        case "cycleFaceOffRounds": faceOffRounds = faceOffRounds % 3 + 1
+        case "cycleSameBrainCount": sameBrainCount = Self.next(after: sameBrainCount, in: Self.sameBrainCounts)
+        case "cycleMostLikelyCount": mostLikelyCount = Self.next(after: mostLikelyCount, in: Self.mostLikelyCounts)
         case "cyclePieces": pachisiPieces = pachisiPieces % 4 + 1
         case "cycleTeams": pachisiTeams = [0: 2, 2: 3, 3: 4][pachisiTeams] ?? 0
         case "cycleSurprises": pachisiSurprises.toggle()
@@ -522,6 +585,11 @@ final class RoomDirector {
     /// Why a game can't be played at all (its content is missing), if so.
     func problem(for info: GameInfo) -> String? {
         if Self.minigameIDs.contains(info.id) { return nil }
+        if let kind = Self.promptGames[info.id] {
+            let crowd = self.crowd == .kids ? Crowd.family : self.crowd
+            let found = promptPacks.contains { $0.game == kind && crowd.allows($0.rating) && $0.rating != .kids }
+            return found ? nil : "No \(info.name) prompts found in the app."
+        }
         switch info.id {
         case DrawingGame.info.id: return wordsProblem
         case PachisiGame.info.id: return nil
@@ -691,6 +759,10 @@ final class RoomDirector {
             startPachisi(info)
             return
         }
+        if let kind = Self.promptGames[info.id] {
+            startPromptGame(info, kind: kind)
+            return
+        }
         if Self.minigameIDs.contains(info.id) {
             let game: any PausableGame = switch info.id {
             case TapFrenzyGame.info.id: TapFrenzyGame(context: self)
@@ -791,6 +863,39 @@ final class RoomDirector {
             context: self,
             rng: rng
         )
+        session.clearReady()
+        screen = .playing(info, game)
+        game.start(now: MonotonicClock.now())
+        startTicking(game)
+    }
+
+    private func startPromptGame(_ info: GameInfo, kind: PromptGameKind) {
+        var rng = SeededGenerator()
+        let needed = switch kind {
+        case .faceOff: FaceOffGame.promptsNeeded(players: max(connectedCount, 2), rounds: faceOffRounds)
+        case .sameBrain: sameBrainCount
+        case .mostLikely: mostLikelyCount
+        }
+        let playCrowd = crowd == .kids ? Crowd.family : crowd
+        let allKeys = Set(promptPacks.filter { $0.game == kind && playCrowd.allows($0.rating) }.flatMap { pack in
+            pack.prompts.indices.map { "\(pack.id)/\($0)" }
+        })
+        // Once nearly every prompt has been played, start the rotation over.
+        if allKeys.subtracting(recentPrompts).count < needed {
+            recentPrompts.subtract(allKeys)
+        }
+        let prompts = PreparedPrompt.pick(from: promptPacks, game: kind, count: needed, crowd: playCrowd, avoiding: recentPrompts, using: &rng)
+        guard !prompts.isEmpty else { return }
+        recentPrompts.formUnion(prompts.map(\.key))
+        let subtitle = playCrowd == .afterDark ? Crowd.afterDark.name : nil
+        let game: any PausableGame = switch kind {
+        case .faceOff:
+            FaceOffGame(settings: .init(rounds: faceOffRounds, subtitle: subtitle), prompts: prompts, context: self, rng: rng)
+        case .sameBrain:
+            SameBrainGame(settings: .init(promptCount: sameBrainCount, subtitle: subtitle), prompts: prompts, context: self)
+        case .mostLikely:
+            MostLikelyGame(settings: .init(promptCount: mostLikelyCount, subtitle: subtitle), prompts: prompts, context: self)
+        }
         session.clearReady()
         screen = .playing(info, game)
         game.start(now: MonotonicClock.now())

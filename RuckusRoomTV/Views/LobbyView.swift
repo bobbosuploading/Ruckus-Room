@@ -758,6 +758,9 @@ struct GameCardLabel: View {
         case EchoGame.info.id: "square.grid.2x2.fill"
         case HotPotatoGame.info.id: "flame.fill"
         case PachisiGame.info.id: "die.face.5.fill"
+        case FaceOffGame.info.id: "person.2.fill"
+        case SameBrainGame.info.id: "brain.head.profile"
+        case MostLikelyGame.info.id: "hand.point.up.left.fill"
         default: "sparkles"
         }
     }

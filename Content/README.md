@@ -54,5 +54,22 @@ accents, spaces and punctuation, and one typo is forgiven in words of 5+ letters
 no need to list those. Pick things you can draw without writing letters. `make test-core`
 validates every pack (no duplicates, 30 characters max).
 
+## prompts/*.json (Face Off, Same Brain, Who's Most Likely)
+```json
+{
+  "id": "faceoff-family-1",
+  "title": "Face Off",
+  "game": "faceOff",
+  "rating": "family",
+  "prompts": ["The worst thing to hear from your dentist", "…"]
+}
+```
+`game` is `faceOff` (a funny fill-in prompt two players answer), `sameBrain` ("Name a
+breakfast food": everyone tries to say what most people will say) or `mostLikely` (a whole
+"Who's most likely to …?" question; players vote for each other). Prompts are plain strings,
+140 characters max, no duplicates in a pack. After Dark games mix in a family prompt every
+third turn. Who's Most Likely prompts are about the people in the room, so keep After Dark ones
+about the players themselves, never about other partners. `make test-core` validates every pack.
+
 ## mysteries/*.json (Milestone 5)
 Schema to be designed in M5. Each scenario will define roles, clues per round, and the solution.
