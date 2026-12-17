@@ -116,13 +116,6 @@
       ]
     },
     {
-      "prompt": "Ancient Romans used ____ as mouthwash.",
-      "answer": "urine",
-      "alternates": [
-        "pee"
-      ]
-    },
-    {
       "prompt": "The Mona Lisa has no ____.",
       "answer": "eyebrows"
     },
@@ -310,7 +303,7 @@
       "answer": "Enlightening"
     },
     {
-      "prompt": "The inventor of the flying disc toy had his ashes made into ____.",
+      "prompt": "The designer of the modern flying disc toy had his ashes molded into ____.",
       "answer": "flying discs",
       "alternates": [
         "discs",

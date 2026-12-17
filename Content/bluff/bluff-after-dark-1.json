@@ -102,10 +102,6 @@
       ]
     },
     {
-      "prompt": "'Knismolagnia' is getting turned on by being ____.",
-      "answer": "tickled"
-    },
-    {
       "prompt": "'Formicophilia' is getting turned on by ____ crawling on you.",
       "answer": "insects",
       "alternates": [
@@ -137,10 +133,6 @@
       "answer": "crocodile"
     },
     {
-      "prompt": "Ancient Romans sold gladiator sweat as an ____.",
-      "answer": "aphrodisiac"
-    },
-    {
       "prompt": "Casanova claimed he used half a ____ as birth control.",
       "answer": "lemon"
     },
@@ -150,13 +142,6 @@
       "alternates": [
         "guts",
         "bladders"
-      ]
-    },
-    {
-      "prompt": "Napoleon once wrote to Josephine: 'Home in three days. Don't ____.'",
-      "answer": "wash",
-      "alternates": [
-        "bathe"
       ]
     },
     {
@@ -247,7 +232,7 @@
       ]
     },
     {
-      "prompt": "The oldest known stone dildo is about ____ years old.",
+      "prompt": "The oldest known carved stone penis, found in a German cave, is about ____ years old.",
       "answer": "28,000",
       "alternates": [
         "28000",
