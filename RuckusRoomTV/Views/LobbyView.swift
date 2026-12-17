@@ -51,17 +51,6 @@ struct LobbyView: View {
         .onChange(of: director.connectedCount) { _, _ in
             director.refreshLeaderLayout()
         }
-        // Once people are in, keep a small code in the corner for anyone arriving late.
-        .overlay(alignment: .topLeading) {
-            if !session.players.isEmpty {
-                TimelineView(.periodic(from: .now, by: 5)) { _ in
-                    ControllerInviteBadge(webLink: director.webJoinLink)
-                }
-                    .padding(.leading, 40)
-                    .padding(.top, 20)
-                    .transition(.opacity)
-            }
-        }
     }
 
     private static let topID = "lobby-top"
@@ -111,8 +100,23 @@ struct LobbyView: View {
         // row of games still fits on screen under it.
         let isEmpty = session.players.isEmpty
         return VStack(spacing: hasScores ? 24 : (isEmpty ? 26 : 36)) {
-            RuckusTitle("Ruckus Room", size: hasScores || isEmpty ? 80 : 110)
-                .popIn()
+            if isEmpty {
+                RuckusTitle("Ruckus Room", size: 80)
+                    .popIn()
+            } else {
+                // Once people are in, keep the small join codes beside the title for anyone
+                // arriving late. They're part of the lobby (not floating over it), so they
+                // scroll away with the header instead of covering the game cards.
+                HStack(spacing: 48) {
+                    TimelineView(.periodic(from: .now, by: 5)) { _ in
+                        ControllerInviteBadge(webLink: director.webJoinLink)
+                    }
+                    .transition(.opacity)
+                    RuckusTitle("Ruckus Room", size: hasScores ? 80 : 110)
+                        .fixedSize()
+                        .popIn()
+                }
+            }
 
             statusLine
 
