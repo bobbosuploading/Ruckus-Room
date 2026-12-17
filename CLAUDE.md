@@ -37,8 +37,13 @@ Shared logic lives in the `RuckusCore` Swift package. Swift 6 language mode, iOS
 - `make content-check`: validates `Content/**/*.json`.
 
 ## Environment notes
-- Claude cloud sessions run Linux with no Swift/Xcode toolchain: code can't be compiled or
-  tested there. Say so when handing off, and ask the user to verify on their Mac with `make build` and `make test-core`.
+- Claude cloud sessions run Linux with no Xcode. RuckusCore (not the apps) can be built and
+  tested there with Docker's Swift image, which matches Xcode 26's Swift 6.2:
+  `sudo dockerd &` (if `docker info` shows no server), then
+  `docker run --rm -v "$PWD":/src -w /src/RuckusCore swift:6.2-noble swift test`.
+  Keep RuckusCore portable (e.g. no `ListFormatter`, which Linux Foundation lacks). The tvOS/iOS
+  app code still can't be compiled there: say so when handing off, and ask the user to verify on
+  their Mac with `make build` and `make test-core`.
 - Peer-to-peer networking can only be tested on real devices, not simulators.
 
 ## Code style

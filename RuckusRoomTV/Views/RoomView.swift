@@ -28,6 +28,12 @@ struct RoomView: View {
                 MinigameScreen(director: director, game: game) { EchoStage(game: game) }
             case .playing(_, let game as HotPotatoGame):
                 MinigameScreen(director: director, game: game) { HotPotatoStage(game: game) }
+            case .playing(_, let game as FaceOffGame):
+                MinigameScreen(director: director, game: game) { FaceOffStage(game: game) }
+            case .playing(_, let game as SameBrainGame):
+                MinigameScreen(director: director, game: game) { SameBrainStage(game: game) }
+            case .playing(_, let game as MostLikelyGame):
+                MinigameScreen(director: director, game: game) { MostLikelyStage(game: game) }
             case .playing(let info, _):
                 Text("\(info.name) isn't on this TV yet.")
             }
@@ -873,5 +879,485 @@ private struct BigShake<T: Equatable>: ViewModifier {
                     }
                 }
             }
+    }
+}
+
+// MARK: - Party prompts (Face Off, Same Brain, Who's Most Likely)
+// Kept in this file so adding them needed no project regeneration. They reuse MinigameScreen
+// for the results screen and the pause menu.
+
+/// Title, how to play, the crowd (After Dark), and the intro countdown.
+private struct PromptIntro: View {
+    let info: GameInfo
+    let howTo: String
+    let subtitle: String?
+    let seconds: Int
+
+    var body: some View {
+        VStack(spacing: 40) {
+            RuckusTitle(info.name, size: 130).popIn()
+            Text(howTo)
+                .font(.ruckus(40, weight: .semibold))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(RuckusTheme.current.inkSecondary)
+            if let subtitle {
+                RuckusPill(subtitle, systemImage: "moon.stars.fill")
+            }
+            CountdownNumber(seconds: seconds)
+        }
+        .padding(.horizontal, 140)
+    }
+}
+
+/// "Prompt 3 of 8" on the left, the timer ring on the right, and the timer bar under it.
+private struct PromptHeader: View {
+    let title: String
+    let timeLeft: TimeInterval?
+    let duration: TimeInterval
+
+    var body: some View {
+        VStack(spacing: 22) {
+            HStack {
+                Text(title)
+                Spacer()
+                if let timeLeft {
+                    ThemedTimerRing(fraction: timeLeft / max(duration, 1), seconds: Int(timeLeft.rounded(.up)))
+                }
+            }
+            .font(.ruckus(30, weight: .bold))
+            .foregroundStyle(RuckusTheme.current.inkSecondary)
+            .frame(height: 76)
+            ThemedTimerBar(fraction: timeLeft.map { $0 / max(duration, 1) } ?? 0)
+        }
+    }
+}
+
+/// The prompt, big and glowing.
+private struct PromptText: View {
+    let text: String
+    var size: CGFloat = 66
+
+    var body: some View {
+        Text(text)
+            .font(.ruckus(size, weight: .black))
+            .multilineTextAlignment(.center)
+            .minimumScaleFactor(0.5)
+            .shadow(color: RuckusTheme.current.accent.opacity(0.45), radius: 24)
+            .frame(maxWidth: .infinity, minHeight: 160)
+            .id(text)
+            .transition(.asymmetric(insertion: .scale(scale: 0.7).combined(with: .opacity), removal: .opacity))
+    }
+}
+
+/// Everyone in the room with a check once they've answered or voted, and their score.
+private struct PromptPlayerStrip: View {
+    let players: [Player]
+    let done: Set<PlayerID>
+    let scores: [PlayerID: Int]
+    var gained: [PlayerID: Int] = [:]
+
+    var body: some View {
+        let compact = players.count > 8
+        let avatar: CGFloat = compact ? 64 : 80
+        HStack(spacing: compact ? 8 : 32) {
+            ForEach(players) { player in
+                let isDone = done.contains(player.id)
+                VStack(spacing: 8) {
+                    PlayerAvatar(player: player, size: avatar)
+                        .overlay(alignment: .bottomTrailing) {
+                            if isDone {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 34))
+                                    .foregroundStyle(.white, RuckusTheme.current.success)
+                                    .transition(.scale(scale: 0.2).combined(with: .opacity))
+                            }
+                        }
+                        .scaleEffect(isDone ? 1.08 : 1)
+                        .animation(.spring(response: 0.3, dampingFraction: 0.4), value: isDone)
+                    Text(player.name).font(.ruckus(compact ? 22 : 26, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
+                    if let plus = gained[player.id], plus > 0 {
+                        Text("+\(plus)")
+                            .font(.ruckus(28, weight: .black).monospacedDigit())
+                            .foregroundStyle(RuckusTheme.current.success)
+                            .popIn()
+                    } else {
+                        Text("\(scores[player.id] ?? 0)")
+                            .font(.ruckus(28, weight: .bold).monospacedDigit())
+                            .foregroundStyle(RuckusTheme.current.inkSecondary)
+                            .contentTransition(.numericText())
+                    }
+                }
+                .frame(width: compact ? 120 : 150)
+            }
+        }
+    }
+}
+
+struct FaceOffStage: View {
+    let game: FaceOffGame
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        switch game.phase {
+        case .notStarted, .intro:
+            if game.round <= 1 {
+                PromptIntro(
+                    info: FaceOffGame.info,
+                    howTo: "You and a rival get the same prompt. Write the funniest answer on your phone.\nThen everyone else votes for the one they like best.",
+                    subtitle: game.settings.subtitle,
+                    seconds: Int(game.timeLeft.rounded(.up))
+                )
+            } else {
+                VStack(spacing: 30) {
+                    RuckusPill("Round \(game.round) of \(game.settings.rounds)")
+                    RuckusTitle(game.multiplier > 1 ? "Double points!" : "Next round!", size: 120)
+                    CountdownNumber(seconds: Int(game.timeLeft.rounded(.up)))
+                }
+            }
+        case .answering:
+            VStack(spacing: 40) {
+                PromptHeader(title: "Round \(game.round) of \(game.settings.rounds)\(game.multiplier > 1 ? " · Double points" : "")", timeLeft: game.timeLeft, duration: game.settings.answerTime)
+                Spacer(minLength: 0)
+                RuckusTitle("Check your phone!", size: 110)
+                Text("Write the funniest answer to your prompt.\nNo names on the TV: nobody will know it's yours until the votes are in.")
+                    .font(.ruckus(36, weight: .semibold))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(theme.inkSecondary)
+                Spacer(minLength: 0)
+                PromptPlayerStrip(players: game.players, done: game.doneAnswering, scores: game.scores)
+            }
+            .padding(.horizontal, 100)
+            .padding(.vertical, 60)
+        case .voting, .reveal, .finished:
+            if let matchup = game.current {
+                let isReveal = game.phase == .reveal
+                VStack(spacing: 30) {
+                    PromptHeader(
+                        title: "Face Off \(game.currentIndex + 1) of \(game.matchups.count)\(game.multiplier > 1 ? " · Double points" : "")",
+                        timeLeft: game.phase == .voting ? game.timeLeft : nil,
+                        duration: game.settings.voteTime
+                    )
+                    PromptText(text: matchup.prompt.text, size: 60)
+                    HStack(alignment: .top, spacing: 40) {
+                        let answered = matchup.players.filter { matchup.answers[$0] != nil }
+                        ForEach(Array(matchup.players.enumerated()), id: \.offset) { index, author in
+                            let slot = answered.firstIndex(of: author) ?? index
+                            FaceOffAnswerCard(
+                                game: game,
+                                matchup: matchup,
+                                author: author,
+                                letter: slot == 0 ? "A" : "B",
+                                color: FaceOffGame.answerColors[slot % 2].color,
+                                isReveal: isReveal
+                            )
+                            .popIn(delay: Double(index) * 0.12)
+                        }
+                    }
+                    .frame(maxHeight: .infinity)
+                    Group {
+                        if isReveal, matchup.isSweep, let winner = matchup.winners.first, let player = game.players.first(where: { $0.id == winner }) {
+                            Text("CLEAN SWEEP for \(player.name)!")
+                                .font(.ruckus(54, weight: .black))
+                                .foregroundStyle(theme.highlight)
+                                .shadow(color: theme.highlight.opacity(0.6), radius: 20)
+                                .popIn()
+                        } else if game.phase == .voting {
+                            Text("Vote on your phone!")
+                                .font(.ruckus(40, weight: .bold))
+                                .foregroundStyle(theme.inkSecondary)
+                                .pulse(amount: 0.04, period: 1.2)
+                        }
+                    }
+                    .frame(height: 70)
+                    PromptPlayerStrip(
+                        players: game.players,
+                        done: game.phase == .voting ? Set(matchup.votes.keys) : [],
+                        scores: game.scores,
+                        gained: isReveal ? matchup.points : [:]
+                    )
+                }
+                .padding(.horizontal, 100)
+                .padding(.vertical, 50)
+                .overlay {
+                    ConfettiBurst(trigger: celebrations, count: 90, duration: 2.6).ignoresSafeArea()
+                }
+                .onChange(of: game.phase) { _, phase in
+                    if phase == .reveal, game.current?.isSweep == true { celebrations += 1 }
+                }
+            }
+        }
+    }
+
+    @State private var celebrations = 0
+}
+
+/// One answer in a Face Off: the letter and the text while voting; the author, votes and
+/// points at the reveal.
+private struct FaceOffAnswerCard: View {
+    let game: FaceOffGame
+    let matchup: FaceOffGame.Matchup
+    let author: PlayerID
+    let letter: String
+    let color: Color
+    let isReveal: Bool
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        let answer = matchup.answers[author]
+        let isWinner = isReveal && matchup.winners.contains(author)
+        let votes = matchup.voteCount(for: author)
+        VStack(spacing: 22) {
+            HStack(spacing: 18) {
+                Text(letter)
+                    .font(.ruckus(40, weight: .black))
+                    .frame(width: 70, height: 70)
+                    .background(.black.opacity(0.22), in: Circle())
+                Spacer()
+                if isReveal {
+                    Text(votes == 1 ? "1 vote" : "\(votes) votes")
+                        .font(.ruckus(36, weight: .black))
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 6)
+                        .background(.black.opacity(0.25), in: Capsule())
+                        .popIn()
+                }
+            }
+            Text(answer ?? "No answer… 😴")
+                .font(.ruckus(answer == nil ? 40 : 52, weight: .heavy))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.5)
+                .opacity(answer == nil ? 0.6 : 1)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if isReveal, let player = game.players.first(where: { $0.id == author }) {
+                HStack(spacing: 16) {
+                    PlayerAvatar(player: player, size: 60, glowing: isWinner)
+                    Text(player.name).font(.ruckus(38, weight: .black)).lineLimit(1)
+                    Spacer()
+                    if let points = matchup.points[author], points > 0 {
+                        Text("+\(points)")
+                            .font(.ruckus(40, weight: .black).monospacedDigit())
+                            .foregroundStyle(theme.highlight)
+                    }
+                }
+                .popIn(delay: 0.2)
+            }
+        }
+        .padding(32)
+        .frame(maxWidth: .infinity, minHeight: 300, maxHeight: 420)
+        .ruckusTile(color, cornerRadius: 34, highlighted: isWinner)
+        .scaleEffect(isReveal ? (isWinner ? 1.04 : 0.95) : 1)
+        .opacity(isReveal && !isWinner && !matchup.winners.isEmpty ? 0.6 : 1)
+        .animation(.spring(response: 0.4, dampingFraction: 0.55), value: isReveal)
+    }
+}
+
+struct SameBrainStage: View {
+    let game: SameBrainGame
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        switch game.phase {
+        case .notStarted, .intro:
+            PromptIntro(
+                info: SameBrainGame.info,
+                howTo: "Everyone gets the same prompt. Type what you think MOST people will say.\nScore for everyone who matches you. Don't be clever, be normal!",
+                subtitle: game.settings.subtitle,
+                seconds: Int(game.timeLeft.rounded(.up))
+            )
+        case .answering, .reveal, .finished:
+            let isReveal = game.phase != .answering
+            VStack(spacing: 30) {
+                PromptHeader(
+                    title: "Prompt \(game.promptIndex + 1) of \(game.prompts.count)",
+                    timeLeft: game.phase == .answering ? game.timeLeft : nil,
+                    duration: game.settings.answerTime
+                )
+                PromptText(text: game.currentPrompt?.text ?? "", size: isReveal ? 54 : 72)
+                if isReveal {
+                    SameBrainGroups(game: game)
+                        .frame(maxHeight: .infinity)
+                } else {
+                    Spacer(minLength: 0)
+                    Text("Answer on your phone!")
+                        .font(.ruckus(40, weight: .bold))
+                        .foregroundStyle(theme.inkSecondary)
+                        .pulse(amount: 0.04, period: 1.2)
+                    Spacer(minLength: 0)
+                }
+                PromptPlayerStrip(
+                    players: game.players,
+                    done: isReveal ? [] : Set(game.answers.keys),
+                    scores: game.scores,
+                    gained: isReveal ? game.roundPoints : [:]
+                )
+            }
+            .padding(.horizontal, 100)
+            .padding(.vertical, 50)
+        }
+    }
+}
+
+/// The reveal: each answer with the players who gave it, biggest group first.
+private struct SameBrainGroups: View {
+    let game: SameBrainGame
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        let groups = game.groups
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 26), count: groups.count > 6 ? 4 : 3)
+        if groups.isEmpty {
+            Text("Nobody answered!")
+                .font(.ruckus(50, weight: .black))
+                .foregroundStyle(theme.inkSecondary)
+        } else {
+            let biggest = groups.first?.members.count ?? 0
+            LazyVGrid(columns: columns, spacing: 22) {
+                ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
+                    let matched = group.members.count > 1
+                    let top = matched && group.members.count == biggest
+                    VStack(spacing: 14) {
+                        HStack {
+                            Text(group.label)
+                                .font(.ruckus(groups.count > 6 ? 32 : 40, weight: .black))
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.6)
+                            Spacer(minLength: 8)
+                            if matched {
+                                Text("×\(group.members.count)")
+                                    .font(.ruckus(34, weight: .black))
+                                    .foregroundStyle(theme.highlight)
+                            }
+                        }
+                        HStack(spacing: -10) {
+                            ForEach(group.members, id: \.self) { id in
+                                if let player = game.players.first(where: { $0.id == id }) {
+                                    PlayerAvatar(player: player, size: groups.count > 6 ? 44 : 54)
+                                }
+                            }
+                            Spacer(minLength: 0)
+                        }
+                    }
+                    .padding(22)
+                    .ruckusCard(cornerRadius: 26, highlighted: top)
+                    .opacity(matched ? 1 : 0.6)
+                    .scaleEffect(top ? 1.04 : 1)
+                    .popIn(delay: Double(index) * 0.08)
+                }
+            }
+        }
+    }
+}
+
+struct MostLikelyStage: View {
+    let game: MostLikelyGame
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        switch game.phase {
+        case .notStarted, .intro:
+            PromptIntro(
+                info: MostLikelyGame.info,
+                howTo: "Secretly vote for the player who fits each prompt best (yourself included).\nNobody scores for being picked: you score when you vote with the room.",
+                subtitle: game.settings.subtitle,
+                seconds: Int(game.timeLeft.rounded(.up))
+            )
+        case .voting, .reveal, .finished:
+            let isReveal = game.phase != .voting
+            VStack(spacing: 30) {
+                PromptHeader(
+                    title: "Prompt \(game.promptIndex + 1) of \(game.prompts.count)",
+                    timeLeft: game.phase == .voting ? game.timeLeft : nil,
+                    duration: game.settings.voteTime
+                )
+                PromptText(text: game.currentPrompt?.text ?? "", size: 64)
+                MostLikelyTally(game: game, isReveal: isReveal)
+                    .frame(maxHeight: .infinity)
+                Group {
+                    if isReveal {
+                        let names = game.players.filter { game.picked.contains($0.id) }.map(\.name)
+                        Text(names.isEmpty ? "Nobody voted!" : "The room says: \(MostLikelyGame.list(names))!")
+                            .font(.ruckus(54, weight: .black))
+                            .foregroundStyle(theme.highlight)
+                            .shadow(color: theme.highlight.opacity(0.5), radius: 20)
+                            .popIn()
+                    } else {
+                        Text("Vote on your phone. It's secret!")
+                            .font(.ruckus(40, weight: .bold))
+                            .foregroundStyle(theme.inkSecondary)
+                            .pulse(amount: 0.04, period: 1.2)
+                    }
+                }
+                .frame(height: 70)
+            }
+            .padding(.horizontal, 100)
+            .padding(.vertical, 50)
+            .overlay {
+                ConfettiBurst(trigger: celebrations, count: 70, duration: 2.4).ignoresSafeArea()
+            }
+            .onChange(of: game.phase) { _, phase in
+                if phase == .reveal, !game.picked.isEmpty { celebrations += 1 }
+            }
+        }
+    }
+
+    @State private var celebrations = 0
+}
+
+/// Everyone who can be picked. While voting: just the players. At the reveal: a bar each with
+/// their votes, the pick(s) crowned, and +points under the voters who agreed with the room.
+private struct MostLikelyTally: View {
+    let game: MostLikelyGame
+    let isReveal: Bool
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        let candidates = game.candidates.compactMap { id in game.players.first { $0.id == id } }
+        let compact = candidates.count > 8
+        let best = max(1, candidates.map { game.voteCount(for: $0.id) }.max() ?? 1)
+        HStack(alignment: .bottom, spacing: compact ? 10 : 28) {
+            ForEach(candidates) { player in
+                let votes = game.voteCount(for: player.id)
+                let isPicked = isReveal && game.picked.contains(player.id)
+                VStack(spacing: 10) {
+                    if isReveal {
+                        Text("\(votes)")
+                            .font(.ruckus(compact ? 30 : 40, weight: .black).monospacedDigit())
+                            .foregroundStyle(isPicked ? theme.highlight : theme.inkSecondary)
+                        RoundedRectangle(cornerRadius: 16)
+                            .fill(player.color.color.gradient)
+                            .frame(width: compact ? 60 : 90, height: max(12, 260 * Double(votes) / Double(best)))
+                            .shadow(color: player.color.color.opacity(0.6), radius: 12)
+                            .animation(.spring(response: 0.5, dampingFraction: 0.6), value: votes)
+                    }
+                    PlayerAvatar(player: player, size: compact ? 64 : (isReveal ? 80 : 120), glowing: isPicked)
+                        .overlay(alignment: .bottomTrailing) {
+                            // A check once they've voted (not who for: that's secret).
+                            if !isReveal, game.votes[player.id] != nil {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 34))
+                                    .foregroundStyle(.white, theme.success)
+                                    .transition(.scale(scale: 0.2).combined(with: .opacity))
+                            }
+                        }
+                        .overlay(alignment: .top) {
+                            if isPicked {
+                                Text("👑").font(.system(size: compact ? 34 : 46)).offset(y: compact ? -30 : -42).popIn()
+                            }
+                        }
+                    Text(player.name).font(.ruckus(compact ? 22 : 28, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
+                    if isReveal, let plus = game.roundPoints[player.id] {
+                        Text("+\(plus)")
+                            .font(.ruckus(26, weight: .black))
+                            .foregroundStyle(theme.success)
+                            .popIn()
+                    } else {
+                        Text(isReveal ? " " : "\(game.scores[player.id] ?? 0)")
+                            .font(.ruckus(26, weight: .bold).monospacedDigit())
+                            .foregroundStyle(theme.inkSecondary)
+                    }
+                }
+                .frame(width: compact ? 110 : 150)
+            }
+        }
     }
 }

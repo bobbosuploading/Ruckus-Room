@@ -11,7 +11,7 @@ plus the decisions made while scaffolding and the risks to watch.
   model, a Network.framework transport with Bonjour and peer-to-peer enabled, an in-memory
   loopback transport, and host/controller sessions with join, VIP, rejoin tokens, auto-reconnect,
   and ping. The TV shows a lobby with a ping overlay; the phone finds TVs, joins, and shows its ping.
-- **What comes next:** see the game lineup in section 1a; wave 1 is milestone M2b.
+- **What comes next:** see the game lineup in section 1a; wave 1 (M2b) is built, the rest of wave 2 (M3) is next.
 - **How you'll work:** your Mac (Sequoia 15.8, Xcode 26.x) is for editing, free compile checks
   (`make build`) and the shared-package unit tests (`make test-core`). No simulators, and it can't
   install onto iOS/tvOS 27 devices directly, so **every run of the apps goes through TestFlight**:
@@ -40,9 +40,9 @@ Names below are working titles. All games are original designs; describe genres 
 |---|------|------------|------|
 | 1 | **Trivia** (Classic + Buzzer) | Multiple-choice questions; Buzzer is first-press-answers. | Built (M1) |
 | 2 | **Draw & Guess** | One player draws a word on their phone, everyone else types guesses. | Built (M2) |
-| 3 | **Face Off** | Two players answer the same funny prompt; the room votes for the best. | 1 (M2b) |
-| 4 | **Same Brain** | Everyone answers a prompt ("name a breakfast food"); score for matching the crowd. | 1 (M2b) |
-| 5 | **Who's Most Likely** | A prompt ("who'd survive longest on a desert island?"), everyone secretly votes for a player, the TV reveals the tally. | 1 (M2b) |
+| 3 | **Face Off** | Two players answer the same funny prompt; the room votes for the best. | Built (M2b) |
+| 4 | **Same Brain** | Everyone answers a prompt ("name a breakfast food"); score for matching the crowd. | Built (M2b) |
+| 5 | **Who's Most Likely** | A prompt ("who'd survive longest on a desert island?"), everyone secretly votes for a player, the TV reveals the tally. | Built (M2b) |
 | 6 | **Tap Frenzy** | Mash a big button for 10 s; most taps wins. | 2 (M3) |
 | 7 | **Marble Run** | Tilt your phone to roll your marble through a maze on the TV. | 2 (M3) |
 | 8 | **Dead Stop** | A timer counts up, then hides; stop it as close to 7.00 s as you can. | 2 (M3) |
@@ -376,15 +376,16 @@ Exit: 3+ people play a full Trivia round on real devices; a phone locked mid-que
 
 Exit: drawing appears on TV with no visible lag on peer-to-peer.
 
-### M2b: Party games, wave 1 (next)
+### M2b: Party games, wave 1
 - [x] Content rating switch: done as the Family / After Dark / Kids crowd switch in the lobby (section 3c). Prompt packs for the new games need `rating` too.
-- [ ] Prompt packs in `Content/prompts/` (Face Off and Who's Most Likely) and `Content/samebrain/`, each with family and After Dark packs. After Dark may be spicy or crude but never about infidelity (see section 1a).
-- [ ] `vote` layout (pick one of N options or players, optional "can't vote for yourself"); reused by M5.
-- [ ] **Face Off**: pair players, both answer on phones (`textInput`), TV shows the two answers anonymously, everyone else votes, reveal authors and score by share of votes. Odd player counts: one player answers twice or a bot fills in.
-- [ ] **Same Brain**: everyone answers, `GuessMatcher` groups matching answers, score = size of your group; TV shows the groups.
-- [ ] **Who's Most Likely**: secret vote for a player, TV reveals the tally; points for voting with the majority (no points for "winning" a prompt).
-- [ ] Raise the room to 12 players: 4 more `PlayerColor`s (with distinct shapes for colorblind players), lobby/standings layouts that fit 12, and a peer-to-peer check with as many phones as we can borrow. `PlayerColor` additions are a protocol change: add cases so older phones still decode (or bump the protocol version).
-- [ ] Bots answer and vote so 6–12 player games can be tested alone.
+- [x] Prompt packs in `Content/prompts/` (one folder for all three games; each pack names its `game`), each with family and After Dark packs (about 410 prompts). After Dark mixes in a family prompt every third turn. After Dark may be spicy or crude but never about infidelity (see section 1a). Recently played prompts are avoided across launches.
+- [x] Voting uses the existing `buttons` layout (option ids start with `answer-` so bots vote), so the iPhone app and the browser controller needed no changes. A separate `vote` kind can still come with M5 if it needs something `buttons` can't do.
+- [x] **Face Off** (`FaceOffGame`): players paired in a circle; with an odd count one player answers two prompts (rotates between rounds). 75 s to answer, then each pair's answers go up side by side as A/B (orange/teal, same on the phones), everyone else votes (20 s). 100 per vote, +250 for a clean sweep (2+ voters), last round doubles. A missing answer can't get votes and the other wins the pair; a pair with no answers is skipped. Setup: 1–3 rounds (default 2).
+- [x] **Same Brain** (`SameBrainGame`): everyone answers (30 s), `AnswerGrouper` groups matches (case, spacing, "a/the", plurals, one typo in 5+ letters), 100 per other player who matched you, +100 for the one biggest group. Setup: 5/8/12 prompts (default 8).
+- [x] **Who's Most Likely** (`MostLikelyGame`): secret vote for any player, yourself included (20 s), TV reveals bars and crowns the pick; 100 for voting with the most-voted player (ties all count), nothing for being picked. Setup: 5/10/15 prompts (default 10).
+- [x] Raise the room to 12 players: shipped in build 13.
+- [x] Bots answer (random words) and vote, so 6–12 player games can be tested alone.
+- [ ] Not yet: Kids crowd versions (the three games are Family and After Dark only for now), read-aloud of prompts.
 
 Exit: a full round of each game with 3+ phones, in both content modes.
 
