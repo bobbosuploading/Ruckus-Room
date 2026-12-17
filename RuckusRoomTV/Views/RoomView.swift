@@ -570,6 +570,8 @@ struct MinigameScreen<Stage: View>: View {
 private struct MinigameIntro: View {
     let info: GameInfo
     let howTo: String
+    /// An extra rule worth calling out, like who gets how many lives.
+    var note: String? = nil
     let seconds: Int
 
     var body: some View {
@@ -579,6 +581,14 @@ private struct MinigameIntro: View {
                 .font(.ruckus(40, weight: .semibold))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(RuckusTheme.current.inkSecondary)
+            if let note {
+                Text(note)
+                    .font(.ruckus(34, weight: .bold))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 36)
+                    .padding(.vertical, 18)
+                    .ruckusCard()
+            }
             CountdownNumber(seconds: seconds)
         }
         .padding(.horizontal, 140)
@@ -664,7 +674,7 @@ struct EchoStage: View {
     var body: some View {
         switch game.phase {
         case .notStarted, .intro:
-            MinigameIntro(info: EchoGame.info, howTo: "Watch the colors light up here,\nthen tap them back in the same order on your phone!", seconds: Int(game.timeLeft.rounded(.up)))
+            MinigameIntro(info: EchoGame.info, howTo: "Watch the colors light up here,\nthen tap them back in the same order on your phone!", note: game.livesRule, seconds: Int(game.timeLeft.rounded(.up)))
         default:
             HStack(spacing: 80) {
                 pads
@@ -690,6 +700,11 @@ struct EchoStage: View {
                             }
                             .opacity(game.isOut(player.id) && game.progress[player.id] == nil ? 0.4 : 1)
                         }
+                    }
+                    if game.hasMixedLives {
+                        Text("❤️ Kids start with extra lives. The younger, the more!")
+                            .font(.ruckus(compact ? 22 : 26, weight: .semibold))
+                            .foregroundStyle(RuckusTheme.current.inkSecondary)
                     }
                 }
                 .frame(width: 760, alignment: .leading)

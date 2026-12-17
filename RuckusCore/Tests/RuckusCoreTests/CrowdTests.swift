@@ -212,6 +212,28 @@ struct AgeBandGameTests {
         #expect(game.lives[context.id("Cy")] == 2)
     }
 
+    @Test func echoExplainsWhyLivesDiffer() {
+        context.setBand("Bo", .fourToSix)
+        context.setBand("Cy", .tenToTwelve)
+        let game = EchoGame(settings: .init(lives: 1, kidLives: 3), context: context, rng: SeededGenerator(seed: 1))
+        game.start(now: 1000)
+        #expect(game.hasMixedLives)
+        #expect(game.livesRule == "❤️ Grown-ups get 1 life. Kids get extra: 2 for ages 10–12 and 4 for ages 4–6.")
+        func intro(_ name: String) -> String? {
+            guard case .waiting(let w)? = context.layouts[context.id(name)]?.content else { return nil }
+            return w.message
+        }
+        #expect(intro("Ada")?.hasSuffix("You start with 1 life ❤️. Younger players get extra.") == true)
+        #expect(intro("Bo")?.hasSuffix("You start with 4 lives ❤️. Bonus lives for ages 4–6!") == true)
+    }
+
+    @Test func echoLivesRuleWhenEveryoneMatches() {
+        let game = EchoGame(settings: .init(lives: 1, kidLives: 3), context: context, rng: SeededGenerator(seed: 1))
+        game.start(now: 1000)
+        #expect(!game.hasMixedLives)
+        #expect(game.livesRule == "❤️ Everyone gets 1 life. One slip and you're out!")
+    }
+
     @Test func tapFrenzyBonusDependsOnAge() {
         context.setBand("Bo", .fourToSix)
         context.setBand("Cy", .tenToTwelve)

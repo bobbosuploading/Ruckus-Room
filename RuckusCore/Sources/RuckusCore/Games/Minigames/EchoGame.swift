@@ -231,13 +231,61 @@ public final class EchoGame: PausableGame {
     }
 
     /// Grown-ups get `lives`, 7–9 year-olds `kidLives`, 4–6 one more, 10–12 one fewer.
-    private func startingLives(for player: Player) -> Int {
-        switch player.band {
+    public func startingLives(for player: Player) -> Int { startingLives(for: player.band) }
+
+    public func startingLives(for band: AgeBand) -> Int {
+        switch band {
         case .grownUp: settings.lives
         case .tenToTwelve: max(settings.lives, settings.kidLives - 1)
         case .sevenToNine: settings.kidLives
         case .fourToSix: settings.kidLives + 1
         }
+    }
+
+    // MARK: Explaining lives
+
+    /// Age bands in this game, oldest first.
+    private var bandsPlaying: [AgeBand] {
+        let present = Set(players.map(\.band))
+        return AgeBand.allCases.filter(present.contains)
+    }
+
+    /// True when not everyone starts with the same number of lives (kids get extra).
+    public var hasMixedLives: Bool {
+        Set(bandsPlaying.map { startingLives(for: $0) }).count > 1
+    }
+
+    private static func livesWord(_ count: Int) -> String {
+        count == 1 ? "1 life" : "\(count) lives"
+    }
+
+    /// One line for the TV's intro that says who starts with how many lives, so a grown-up
+    /// with 1 heart next to a kid with 4 knows why. Only names the age groups playing.
+    public var livesRule: String {
+        let bands = bandsPlaying
+        guard hasMixedLives else {
+            let count = startingLives(for: bands.first ?? .grownUp)
+            return count == 1
+                ? "❤️ Everyone gets 1 life. One slip and you're out!"
+                : "❤️ Everyone starts with \(count) lives."
+        }
+        let kidParts = bands.filter(\.isKid).map { "\(startingLives(for: $0)) for ages \($0.shortName)" }
+        let kids = kidParts.count < 2 ? kidParts.joined() : kidParts.dropLast().joined(separator: ", ") + " and " + kidParts[kidParts.count - 1]
+        if bands.contains(.grownUp) {
+            return "❤️ Grown-ups get \(Self.livesWord(settings.lives)). Kids get extra: \(kids)."
+        }
+        return "❤️ Younger kids get extra lives: \(kids)."
+    }
+
+    /// The same idea on one player's phone during the intro.
+    private func phoneLivesNote(for player: Player) -> String {
+        let count = startingLives(for: player)
+        let mine = "You start with \(Self.livesWord(count)) ❤️"
+        guard hasMixedLives else { return mine + "." }
+        if player.kid, count > settings.lives {
+            return mine + ". Bonus lives for ages \(player.band.shortName)!"
+        }
+        return mine + ". Younger players get extra."
     }
 
     private func beginRound(at t: TimeInterval) {
@@ -322,7 +370,10 @@ public final class EchoGame: PausableGame {
         let playing = entrants.contains(player.id)
         switch phase {
         case .notStarted, .intro:
-            return waiting("echo-intro", "Watch the colors on the TV, then tap them back in the same order!")
+            guard playing else {
+                return waiting("echo-intro", "Watch the colors on the TV, then tap them back in the same order!")
+            }
+            return waiting("echo-intro", "Watch the colors on the TV, then tap them back in the same order!\n\n\(phoneLivesNote(for: player))")
         case .showing:
             guard playing else { return waiting("echo-r\(round)-watch-new", "Watch the TV!\nYou'll join in next round.") }
             guard !isOut(player.id) else { return waiting("echo-r\(round)-watch-out", "Watch the TV!") }
