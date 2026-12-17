@@ -765,6 +765,9 @@ struct GameCardLabel: View {
         case FaceOffGame.info.id: "person.2.fill"
         case SameBrainGame.info.id: "brain.head.profile"
         case MostLikelyGame.info.id: "hand.point.up.left.fill"
+        case BluffGame.info.id: "theatermasks.fill"
+        case ScribbleChainGame.info.id: "scribble.variable"
+        case OddOneOutGame.info.id: "eye.slash.fill"
         default: "sparkles"
         }
     }

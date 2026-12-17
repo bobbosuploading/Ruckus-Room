@@ -37,7 +37,7 @@ final class RoomDirector {
         let isSelected: Bool
     }
 
-    static let games = [TriviaGame.info, TriviaGame.buzzInfo, DrawingGame.info, FaceOffGame.info, SameBrainGame.info, MostLikelyGame.info, TapFrenzyGame.info, EchoGame.info, HotPotatoGame.info, PachisiGame.info]
+    static let games = [TriviaGame.info, TriviaGame.buzzInfo, DrawingGame.info, FaceOffGame.info, SameBrainGame.info, MostLikelyGame.info, BluffGame.info, ScribbleChainGame.info, OddOneOutGame.info, TapFrenzyGame.info, EchoGame.info, HotPotatoGame.info, PachisiGame.info]
     /// Quick games with no setup choices and no content to load.
     static let minigameIDs: Set<String> = [TapFrenzyGame.info.id, EchoGame.info.id, HotPotatoGame.info.id]
     /// The party-prompt games and the content they play.
@@ -245,6 +245,20 @@ final class RoomDirector {
         didSet { UserDefaults.standard.set(mostLikelyCount, forKey: "mostLikelyCount") }
     }
     static let sameBrainCounts = [5, 8, 12]
+    /// Questions in a Bluff Stuff game.
+    var bluffCount = UserDefaults.standard.object(forKey: "bluffCount") as? Int ?? 7 {
+        didSet { UserDefaults.standard.set(bluffCount, forKey: "bluffCount") }
+    }
+    static let bluffCounts = [5, 7, 10]
+    /// Odd One Out rounds, and minutes of questions per round.
+    var oddRounds = UserDefaults.standard.object(forKey: "oddRounds") as? Int ?? 3 {
+        didSet { UserDefaults.standard.set(oddRounds, forKey: "oddRounds") }
+    }
+    static let oddRoundChoices = [2, 3, 5]
+    var oddMinutes = UserDefaults.standard.object(forKey: "oddMinutes") as? Int ?? 3 {
+        didSet { UserDefaults.standard.set(oddMinutes, forKey: "oddMinutes") }
+    }
+    static let oddMinuteChoices = [2, 3, 4, 5]
     static let mostLikelyCounts = [5, 10, 15]
 
     let session: HostSession
@@ -260,6 +274,12 @@ final class RoomDirector {
     @ObservationIgnored private let packs: [TriviaPack]
     @ObservationIgnored private let wordPacks: [WordPack]
     @ObservationIgnored private let promptPacks: [PromptPack]
+    @ObservationIgnored private let bluffPacks: [BluffPack]
+    @ObservationIgnored private let placePacks: [PlacePack]
+    /// Bluff Stuff questions asked recently, kept across launches.
+    @ObservationIgnored private var recentBluffs = Set(UserDefaults.standard.stringArray(forKey: "recentBluffs") ?? []) {
+        didSet { UserDefaults.standard.set(Array(recentBluffs), forKey: "recentBluffs") }
+    }
     /// Party prompts used recently, kept across launches so the next session doesn't repeat them.
     @ObservationIgnored private var recentPrompts = Set(UserDefaults.standard.stringArray(forKey: "recentPrompts") ?? []) {
         didSet { UserDefaults.standard.set(Array(recentPrompts), forKey: "recentPrompts") }
@@ -290,6 +310,8 @@ final class RoomDirector {
 
         let promptsFolder = Bundle.main.resourceURL?.appendingPathComponent("Content/prompts")
         promptPacks = promptsFolder.map(PromptPack.loadAll(from:)) ?? []
+        bluffPacks = Bundle.main.resourceURL.map { BluffPack.loadAll(from: $0.appendingPathComponent("Content/bluff")) } ?? []
+        placePacks = Bundle.main.resourceURL.map { PlacePack.loadAll(from: $0.appendingPathComponent("Content/places")) } ?? []
 
         // Forget a saved topic whose pack is gone (needs every stored property set first).
         if let saved = topic, !topics.contains(saved) { topic = nil }
@@ -358,6 +380,16 @@ final class RoomDirector {
         case MostLikelyGame.info.id:
             return [.init(id: "cycleMostLikelyCount", label: "\(mostLikelyCount) prompts", color: .orange,
                           menu: Self.mostLikelyCounts.map { Self.item("setMostLikelyCount", "\($0)", "\($0) prompts", $0 == mostLikelyCount) })]
+        case BluffGame.info.id:
+            return [.init(id: "cycleBluffCount", label: "\(bluffCount) questions", color: .orange,
+                          menu: Self.bluffCounts.map { Self.item("setBluffCount", "\($0)", "\($0) questions", $0 == bluffCount) })]
+        case OddOneOutGame.info.id:
+            return [
+                .init(id: "cycleOddRounds", label: "\(oddRounds) rounds", color: .orange,
+                      menu: Self.oddRoundChoices.map { Self.item("setOddRounds", "\($0)", "\($0) rounds", $0 == oddRounds) }),
+                .init(id: "cycleOddMinutes", label: "\(oddMinutes) min of questions", color: .blue,
+                      menu: Self.oddMinuteChoices.map { Self.item("setOddMinutes", "\($0)", "\($0) min of questions", $0 == oddMinutes) }),
+            ]
         default:
             break
         }
@@ -495,6 +527,12 @@ final class RoomDirector {
             if let picked = Int(value).flatMap(TriviaDifficulty.init(rawValue:)) { wordDifficulty = picked }
         case "setRounds":
             if let picked = Int(value), (1...3).contains(picked) { drawRounds = picked }
+        case "setBluffCount":
+            if let picked = Int(value), Self.bluffCounts.contains(picked) { bluffCount = picked }
+        case "setOddRounds":
+            if let picked = Int(value), Self.oddRoundChoices.contains(picked) { oddRounds = picked }
+        case "setOddMinutes":
+            if let picked = Int(value), Self.oddMinuteChoices.contains(picked) { oddMinutes = picked }
         case "setFaceOffRounds":
             if let picked = Int(value), (1...3).contains(picked) { faceOffRounds = picked }
         case "setSameBrainCount":
@@ -534,6 +572,9 @@ final class RoomDirector {
         case "cycleWordTopic": wordTopic = Self.next(after: wordTopic, in: wordTopics)
         case "cycleWordDifficulty": wordDifficulty = Self.next(after: wordDifficulty)
         case "cycleRounds": drawRounds = drawRounds % 3 + 1
+        case "cycleBluffCount": bluffCount = Self.next(after: bluffCount, in: Self.bluffCounts)
+        case "cycleOddRounds": oddRounds = Self.next(after: oddRounds, in: Self.oddRoundChoices)
+        case "cycleOddMinutes": oddMinutes = Self.next(after: oddMinutes, in: Self.oddMinuteChoices)
         case "cycleFaceOffRounds": faceOffRounds = faceOffRounds % 3 + 1
         case "cycleSameBrainCount": sameBrainCount = Self.next(after: sameBrainCount, in: Self.sameBrainCounts)
         case "cycleMostLikelyCount": mostLikelyCount = Self.next(after: mostLikelyCount, in: Self.mostLikelyCounts)
@@ -589,6 +630,17 @@ final class RoomDirector {
             let crowd = self.crowd == .kids ? Crowd.family : self.crowd
             let found = promptPacks.contains { $0.game == kind && crowd.allows($0.rating) && $0.rating != .kids }
             return found ? nil : "No \(info.name) prompts found in the app."
+        }
+        let playCrowd = crowd == .kids ? Crowd.family : crowd
+        switch info.id {
+        case BluffGame.info.id:
+            return bluffPacks.contains { playCrowd.allows($0.rating) } ? nil : "No Bluff Stuff questions found in the app."
+        case OddOneOutGame.info.id:
+            return PlacePack.pools(in: placePacks, crowd: playCrowd).tame.isEmpty ? "No Odd One Out places found in the app." : nil
+        case ScribbleChainGame.info.id:
+            return wordsProblem
+        default:
+            break
         }
         switch info.id {
         case DrawingGame.info.id: return wordsProblem
@@ -763,6 +815,10 @@ final class RoomDirector {
             startPromptGame(info, kind: kind)
             return
         }
+        if [BluffGame.info.id, ScribbleChainGame.info.id, OddOneOutGame.info.id].contains(info.id) {
+            startWave3Game(info)
+            return
+        }
         if Self.minigameIDs.contains(info.id) {
             let game: any PausableGame = switch info.id {
             case TapFrenzyGame.info.id: TapFrenzyGame(context: self)
@@ -895,6 +951,45 @@ final class RoomDirector {
             SameBrainGame(settings: .init(promptCount: sameBrainCount, subtitle: subtitle), prompts: prompts, context: self)
         case .mostLikely:
             MostLikelyGame(settings: .init(promptCount: mostLikelyCount, subtitle: subtitle), prompts: prompts, context: self)
+        }
+        session.clearReady()
+        screen = .playing(info, game)
+        game.start(now: MonotonicClock.now())
+        startTicking(game)
+    }
+
+    /// Bluff Stuff, Scribble Chain and Odd One Out.
+    private func startWave3Game(_ info: GameInfo) {
+        var rng = SeededGenerator()
+        let playCrowd = crowd == .kids ? Crowd.family : crowd
+        let subtitle = playCrowd == .afterDark ? Crowd.afterDark.name : nil
+        let game: any PausableGame
+        switch info.id {
+        case BluffGame.info.id:
+            let allKeys = Set(bluffPacks.filter { playCrowd.allows($0.rating) }.flatMap { pack in pack.questions.indices.map { "\(pack.id)/\($0)" } })
+            if allKeys.subtracting(recentBluffs).count < bluffCount { recentBluffs.subtract(allKeys) }
+            let questions = PreparedBluff.pick(from: bluffPacks, count: bluffCount, crowd: playCrowd, avoiding: recentBluffs, using: &rng)
+            guard !questions.isEmpty else { return }
+            recentBluffs.formUnion(questions.map(\.key))
+            game = BluffGame(settings: .init(questionCount: bluffCount, subtitle: subtitle), questions: questions, context: self, rng: rng)
+        case ScribbleChainGame.info.id:
+            let topicPacks = wordPacks.filter { $0.isPlayed(for: nil, crowd: playCrowd) }
+            let allKeys = Set(topicPacks.flatMap { pack in pack.words.map { "\(pack.id)/\($0.word)" } })
+            if allKeys.subtracting(recentWords).count < connectedCount { recentWords.subtract(allKeys) }
+            let words = PreparedWord.pick(from: wordPacks, count: max(connectedCount, 1), crowd: playCrowd, avoiding: recentWords, using: &rng)
+            guard !words.isEmpty else { return }
+            recentWords.formUnion(words.map(\.key))
+            game = ScribbleChainGame(settings: .init(subtitle: subtitle), words: words, context: self)
+        default:
+            let pools = PlacePack.pools(in: placePacks, crowd: playCrowd)
+            guard !pools.tame.isEmpty else { return }
+            game = OddOneOutGame(
+                settings: .init(rounds: oddRounds, questionTime: TimeInterval(oddMinutes * 60), subtitle: subtitle),
+                spicyPlaces: pools.spicy,
+                places: pools.tame,
+                context: self,
+                rng: rng
+            )
         }
         session.clearReady()
         screen = .playing(info, game)

@@ -34,6 +34,12 @@ struct RoomView: View {
                 MinigameScreen(director: director, game: game) { SameBrainStage(game: game) }
             case .playing(_, let game as MostLikelyGame):
                 MinigameScreen(director: director, game: game) { MostLikelyStage(game: game) }
+            case .playing(_, let game as BluffGame):
+                MinigameScreen(director: director, game: game) { BluffStage(game: game) }
+            case .playing(_, let game as ScribbleChainGame):
+                MinigameScreen(director: director, game: game) { ScribbleChainStage(game: game) }
+            case .playing(_, let game as OddOneOutGame):
+                MinigameScreen(director: director, game: game) { OddOneOutStage(game: game) }
             case .playing(let info, _):
                 Text("\(info.name) isn't on this TV yet.")
             }
@@ -1373,6 +1379,426 @@ private struct MostLikelyTally: View {
                 }
                 .frame(width: compact ? 110 : 150)
             }
+        }
+    }
+}
+
+// MARK: - Wave 3 (Bluff Stuff, Scribble Chain, Odd One Out)
+
+struct BluffStage: View {
+    let game: BluffGame
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        switch game.phase {
+        case .notStarted, .intro:
+            PromptIntro(
+                info: BluffGame.info,
+                howTo: "Every question is weird but TRUE. Write a fake answer that sounds real.\nThen find the truth among the fakes. Score for the truth, and for everyone you fool!",
+                subtitle: game.settings.subtitle,
+                seconds: Int(game.timeLeft.rounded(.up))
+            )
+        case .writing, .picking, .reveal, .finished:
+            let isReveal = game.phase == .reveal || game.phase == .finished
+            VStack(spacing: 28) {
+                PromptHeader(
+                    title: "Question \(game.questionIndex + 1) of \(game.questions.count)",
+                    timeLeft: game.phase == .writing || game.phase == .picking ? game.timeLeft : nil,
+                    duration: game.phase == .writing ? game.settings.writeTime : game.settings.pickTime
+                )
+                PromptText(text: game.current?.prompt ?? "", size: game.phase == .writing ? 64 : 50)
+                if game.phase == .writing {
+                    Spacer(minLength: 0)
+                    Text("Write a fake answer on your phone!")
+                        .font(.ruckus(40, weight: .bold))
+                        .foregroundStyle(theme.inkSecondary)
+                        .pulse(amount: 0.04, period: 1.2)
+                    Spacer(minLength: 0)
+                    PromptPlayerStrip(players: game.players, done: Set(game.fakes.keys), scores: game.scores)
+                } else {
+                    BluffChoices(game: game, isReveal: isReveal)
+                        .frame(maxHeight: .infinity)
+                    if game.phase == .picking {
+                        PromptPlayerStrip(players: game.players, done: Set(game.picks.keys), scores: game.scores)
+                    } else {
+                        PromptPlayerStrip(players: game.players, done: [], scores: game.scores, gained: game.roundPoints)
+                    }
+                }
+            }
+            .padding(.horizontal, 100)
+            .padding(.vertical, 50)
+        }
+    }
+}
+
+/// The ballot: every answer in its color. At the reveal the truth lights up, fakes show who
+/// wrote them, and everyone's avatar sits on the answer they picked.
+private struct BluffChoices: View {
+    let game: BluffGame
+    let isReveal: Bool
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        let choices = game.choices
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 24), count: choices.count > 6 ? 3 : 2)
+        LazyVGrid(columns: columns, spacing: 18) {
+            ForEach(choices) { choice in
+                let pickers = game.pickers(of: choice).compactMap { id in game.players.first { $0.id == id } }
+                let authors = choice.authors.compactMap { id in game.players.first { $0.id == id } }
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 14) {
+                        if isReveal, choice.isTruth {
+                            Image(systemName: "checkmark.seal.fill").font(.system(size: 40))
+                        }
+                        Text(choice.text)
+                            .font(.ruckus(choices.count > 6 ? 32 : 40, weight: .heavy))
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.6)
+                        Spacer(minLength: 0)
+                    }
+                    if isReveal {
+                        HStack(spacing: 10) {
+                            Text(choice.isTruth ? "TRUE!" : "Fake by \(authors.map(\.name).joined(separator: " & "))")
+                                .font(.ruckus(24, weight: .black))
+                                .foregroundStyle(choice.isTruth ? theme.highlight : .white.opacity(0.85))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                            Spacer(minLength: 0)
+                            HStack(spacing: -8) {
+                                ForEach(pickers) { PlayerAvatar(player: $0, size: 40) }
+                            }
+                        }
+                        .popIn(delay: 0.15)
+                    }
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 16)
+                .frame(minHeight: 96)
+                .ruckusTile(BluffGame.choiceColor(choice.id).color, cornerRadius: 26, highlighted: isReveal && choice.isTruth)
+                .opacity(isReveal && !choice.isTruth && pickers.isEmpty ? 0.45 : 1)
+                .scaleEffect(isReveal && choice.isTruth ? 1.04 : 1)
+                .animation(.spring(response: 0.4, dampingFraction: 0.6), value: isReveal)
+            }
+        }
+    }
+}
+
+struct ScribbleChainStage: View {
+    let game: ScribbleChainGame
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        switch game.phase {
+        case .notStarted, .intro:
+            PromptIntro(
+                info: ScribbleChainGame.info,
+                howTo: "Draw your secret word. Then guess a friend's drawing, then draw a friend's guess…\nAt the end, watch every chain drift into nonsense!",
+                subtitle: game.settings.subtitle,
+                seconds: Int(game.timeLeft.rounded(.up))
+            )
+        case .drawing:
+            VStack(spacing: 40) {
+                PromptHeader(title: "Step \(game.step + 1) of \(game.stepCount) · Draw!", timeLeft: game.timeLeft, duration: game.settings.drawTime)
+                Spacer(minLength: 0)
+                RuckusTitle(game.step == 0 ? "Draw your secret word!" : "Draw what you're given!", size: 100)
+                Text("No letters or numbers. Tap Done when you're finished.")
+                    .font(.ruckus(36, weight: .semibold))
+                    .foregroundStyle(theme.inkSecondary)
+                Spacer(minLength: 0)
+                PromptPlayerStrip(players: game.players, done: game.done, scores: game.scores)
+            }
+            .padding(.horizontal, 100)
+            .padding(.vertical, 60)
+        case .guessing:
+            VStack(spacing: 24) {
+                PromptHeader(title: "Step \(game.step + 1) of \(game.stepCount) · Find your name and guess!", timeLeft: game.timeLeft, duration: game.settings.guessTime)
+                ScribbleGuessGrid(game: game)
+                    .frame(maxHeight: .infinity)
+            }
+            .padding(.horizontal, 80)
+            .padding(.vertical, 50)
+        case .reveal, .finished:
+            ScribblePlayback(game: game)
+                .padding(.horizontal, 80)
+                .padding(.vertical, 50)
+        }
+    }
+}
+
+/// White drawing card with the strokes on it.
+private struct DrawingCard: View {
+    let strokes: [Stroke]
+    var cornerRadius: CGFloat = 22
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: cornerRadius).fill(.white)
+            Canvas { context, size in
+                StrokeRenderer.draw(strokes, in: context, size: size)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+            if strokes.isEmpty {
+                Text("🤷").font(.system(size: 60))
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+    }
+}
+
+/// Every drawing being guessed, each with its guesser's name underneath.
+private struct ScribbleGuessGrid: View {
+    let game: ScribbleChainGame
+
+    var body: some View {
+        let count = game.chains.count
+        let perRow = count <= 4 ? count : (count <= 8 ? 4 : 6)
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 22), count: max(perRow, 1))
+        LazyVGrid(columns: columns, spacing: 16) {
+            ForEach(game.chains) { chain in
+                let guesser = game.handler(of: chain.id, at: game.step).flatMap { id in game.players.first { $0.id == id } }
+                VStack(spacing: 8) {
+                    DrawingCard(strokes: game.drawingToGuess(in: chain.id))
+                    if let guesser {
+                        HStack(spacing: 10) {
+                            PlayerAvatar(player: guesser, size: 40)
+                            Text(guesser.name).font(.ruckus(count > 8 ? 24 : 30, weight: .black)).lineLimit(1).minimumScaleFactor(0.6)
+                            if game.done.contains(guesser.id) {
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, RuckusTheme.current.success)
+                            }
+                        }
+                    }
+                }
+                .padding(10)
+                .ruckusTile((guesser?.color ?? .blue).color, cornerRadius: 24)
+            }
+        }
+    }
+}
+
+/// Plays a chain back: the word, then each drawing and guess in turn.
+private struct ScribblePlayback: View {
+    let game: ScribbleChainGame
+
+    static func endsOnGuess(_ chain: ScribbleChainGame.Chain) -> Bool {
+        if case .guess? = chain.entries.last { return true }
+        return false
+    }
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        if game.chains.indices.contains(game.revealChain) {
+            let chain = game.chains[game.revealChain]
+            let owner = game.players.first { $0.id == chain.owner }
+            let shown = Array(chain.entries.prefix(game.revealShown).enumerated())
+            VStack(spacing: 26) {
+                HStack {
+                    if let owner { PlayerAvatar(player: owner, size: 70) }
+                    Text("\(owner?.name ?? "")'s chain")
+                        .font(.ruckus(54, weight: .black))
+                    Spacer()
+                    Text("Chain \(game.revealChain + 1) of \(game.chains.count)")
+                        .font(.ruckus(30, weight: .bold))
+                        .foregroundStyle(theme.inkSecondary)
+                }
+                HStack(alignment: .center, spacing: 18) {
+                    VStack(spacing: 8) {
+                        Text("The word").font(.ruckus(24, weight: .bold)).foregroundStyle(theme.inkSecondary)
+                        Text(chain.word.word.uppercased())
+                            .font(.ruckus(44, weight: .black))
+                            .foregroundStyle(theme.highlight)
+                            .minimumScaleFactor(0.5)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(width: 200)
+                    ForEach(shown, id: \.offset) { _, entry in
+                        Image(systemName: "arrow.right").font(.system(size: 30, weight: .black)).foregroundStyle(theme.inkSecondary)
+                        ScribbleEntryView(entry: entry, players: game.players, size: chain.entries.count > 4 ? 190 : 240)
+                            .popIn()
+                    }
+                    Spacer(minLength: 0)
+                }
+                .frame(maxHeight: .infinity)
+                if game.revealShown == chain.entries.count, Self.endsOnGuess(chain) {
+                    Text(game.finalGuessMatches(chain) ? "It survived the whole chain!" : "From \(chain.word.word.uppercased()) to \(chain.textToDraw.uppercased())!")
+                        .font(.ruckus(50, weight: .black))
+                        .foregroundStyle(theme.highlight)
+                        .shadow(color: theme.highlight.opacity(0.5), radius: 20)
+                        .popIn()
+                }
+            }
+        }
+    }
+}
+
+private struct ScribbleEntryView: View {
+    let entry: ScribbleChainGame.Entry
+    let players: [Player]
+    /// Width of a drawing (guesses are a bit narrower).
+    var size: CGFloat = 230
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        switch entry {
+        case .drawing(let by, let strokes):
+            VStack(spacing: 6) {
+                DrawingCard(strokes: strokes, cornerRadius: 16)
+                    .frame(width: size, height: size)
+                Text(players.first { $0.id == by }?.name ?? "").font(.ruckus(22, weight: .heavy)).lineLimit(1)
+            }
+        case .guess(let by, let text, let isMatch):
+            VStack(spacing: 6) {
+                Text(text.map { "“\($0)”" } ?? "🤷")
+                    .font(.ruckus(34, weight: .black))
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(3)
+                    .frame(width: size - 40, height: size * 0.6)
+                    .padding(10)
+                    .ruckusCard(cornerRadius: 18, highlighted: isMatch)
+                HStack(spacing: 6) {
+                    Text(players.first { $0.id == by }?.name ?? "").font(.ruckus(22, weight: .heavy)).lineLimit(1)
+                    if isMatch { Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, theme.success) }
+                }
+            }
+        }
+    }
+}
+
+struct OddOneOutStage: View {
+    let game: OddOneOutGame
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        switch game.phase {
+        case .notStarted, .intro:
+            PromptIntro(
+                info: OddOneOutGame.info,
+                howTo: "Keep your phone hidden! Everyone gets the same secret place, except the Odd One Out.\nTake turns asking each other questions out loud. Then vote: who doesn't know where we are?",
+                subtitle: game.settings.subtitle,
+                seconds: Int(game.timeLeft.rounded(.up))
+            )
+        case .questions:
+            VStack(spacing: 26) {
+                PromptHeader(title: "Round \(game.round) of \(game.settings.rounds) · Ask questions!", timeLeft: game.timeLeft, duration: game.settings.questionTime)
+                if let asker = game.players.first(where: { $0.id == game.firstAsker }) {
+                    HStack(spacing: 18) {
+                        PlayerAvatar(player: asker, size: 70, glowing: true)
+                        Text("\(asker.name) asks first. Ask anyone a question about the place!")
+                            .font(.ruckus(40, weight: .black))
+                    }
+                    .popIn()
+                }
+                Text("Could it be…")
+                    .font(.ruckus(28, weight: .bold))
+                    .foregroundStyle(theme.inkSecondary)
+                OddPlaceGrid(places: game.candidates, highlight: nil)
+                    .frame(maxHeight: .infinity)
+                Text("Tap \"Ready to vote\" on your phone when you've heard enough.")
+                    .font(.ruckus(28, weight: .semibold))
+                    .foregroundStyle(theme.inkSecondary)
+                PromptPlayerStrip(players: game.inRound, done: game.ready, scores: game.scores)
+            }
+            .padding(.horizontal, 90)
+            .padding(.vertical, 50)
+        case .voting:
+            VStack(spacing: 30) {
+                PromptHeader(title: "Round \(game.round) of \(game.settings.rounds) · Vote!", timeLeft: game.timeLeft, duration: game.settings.voteTime)
+                Spacer(minLength: 0)
+                RuckusTitle("Who's the Odd One Out?", size: 100)
+                Text("Vote on your phone.")
+                    .font(.ruckus(40, weight: .bold))
+                    .foregroundStyle(theme.inkSecondary)
+                    .pulse(amount: 0.04, period: 1.2)
+                Spacer(minLength: 0)
+                PromptPlayerStrip(players: game.inRound, done: Set(game.votes.keys), scores: game.scores)
+            }
+            .padding(.horizontal, 100)
+            .padding(.vertical, 60)
+        case .lastGuess, .reveal, .finished:
+            OddReveal(game: game)
+                .padding(.horizontal, 90)
+                .padding(.vertical, 50)
+        }
+    }
+}
+
+private struct OddPlaceGrid: View {
+    let places: [String]
+    let highlight: String?
+
+    var body: some View {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 18), count: 4)
+        LazyVGrid(columns: columns, spacing: 14) {
+            ForEach(places, id: \.self) { place in
+                Text(place)
+                    .font(.ruckus(28, weight: .heavy))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity, minHeight: 64)
+                    .padding(.horizontal, 12)
+                    .ruckusCard(cornerRadius: 18, highlighted: place == highlight)
+                    .opacity(highlight == nil || place == highlight ? 1 : 0.4)
+                    .scaleEffect(place == highlight ? 1.08 : 1)
+            }
+        }
+    }
+}
+
+/// The vote tally, then the odd one out's last guess and the result.
+private struct OddReveal: View {
+    let game: OddOneOutGame
+
+    var body: some View {
+        let theme = RuckusTheme.current
+        let odd = game.players.first { $0.id == game.oddOne }
+        VStack(spacing: 26) {
+            HStack(alignment: .bottom, spacing: game.inRound.count > 8 ? 10 : 26) {
+                ForEach(game.inRound) { player in
+                    let votes = game.voteCount(for: player.id)
+                    VStack(spacing: 8) {
+                        Text("\(votes)").font(.ruckus(34, weight: .black).monospacedDigit())
+                            .foregroundStyle(player.id == game.accused ? theme.highlight : theme.inkSecondary)
+                        PlayerAvatar(player: player, size: game.inRound.count > 8 ? 60 : 80, glowing: player.id == game.oddOne)
+                            .overlay(alignment: .top) {
+                                if player.id == game.oddOne {
+                                    Text("🕵️").font(.system(size: 40)).offset(y: -38).popIn()
+                                }
+                            }
+                        Text(player.name).font(.ruckus(24, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
+                        if let plus = game.roundPoints[player.id] {
+                            Text("+\(plus)").font(.ruckus(24, weight: .black)).foregroundStyle(theme.success).popIn()
+                        }
+                    }
+                    .frame(width: game.inRound.count > 8 ? 110 : 140)
+                }
+            }
+            Text(headline(odd: odd?.name ?? "?"))
+                .font(.ruckus(52, weight: .black))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(theme.highlight)
+                .shadow(color: theme.highlight.opacity(0.5), radius: 20)
+                .popIn()
+                .id(headline(odd: odd?.name ?? "?"))
+            if game.phase == .lastGuess {
+                HStack {
+                    Text("Last chance to name the place…").font(.ruckus(34, weight: .bold)).foregroundStyle(theme.inkSecondary)
+                    ThemedTimerRing(fraction: game.timeLeft / game.settings.guessTime, seconds: Int(game.timeLeft.rounded(.up)))
+                }
+            }
+            OddPlaceGrid(places: game.candidates, highlight: game.phase == .lastGuess ? nil : game.place)
+                .frame(maxHeight: .infinity)
+        }
+    }
+
+    private func headline(odd: String) -> String {
+        switch game.outcome {
+        case nil: return "Busted! \(odd) was the Odd One Out!"
+        case .caught?: return "Caught! \(odd) didn't know it was \(game.place)."
+        case .caughtButGuessed?: return "Caught… but \(odd) named the place! It's \(game.place)."
+        case .guessedEarly?: return "\(odd) worked it out early: \(game.place)!"
+        case .guessedWrong?: return "\(odd) guessed \(game.guess ?? "wrong") and blew their cover! It was \(game.place)."
+        case .escaped?: return "\(odd) got away with it! The place was \(game.place)."
         }
     }
 }

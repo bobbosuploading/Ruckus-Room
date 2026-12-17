@@ -51,9 +51,9 @@ Names below are working titles. All games are original designs; describe genres 
 | 11 | **Hot Potato** | Flick your phone to pass the bomb; whoever holds it when it pops loses. | 2 (M3) |
 | 12 | **Head Count** | Animals stream across the TV; count only the kind asked for. | 2 (M3) |
 | 13 | **Party Board** | Roll on your phone, move around a board, random minigame (6–12) after each round. | 2 (M4) |
-| 14 | **Scribble Chain** | Draw a prompt, the next player guesses it, the next draws that guess; watch it drift. Reuses the drawing pad. | 3 (M5) |
-| 15 | **Bluff Stuff** | Everyone writes a fake answer to an obscure question, then picks the real one; score when others fall for your fake. | 3 (M5) |
-| 16 | **Odd One Out** | Everyone sees the same secret place except one player; find them before they work out where you are. | 3 (M5) |
+| 14 | **Scribble Chain** | Draw a prompt, the next player guesses it, the next draws that guess; watch it drift. Reuses the drawing pad. | Built (M5) |
+| 15 | **Bluff Stuff** | Everyone writes a fake answer to an obscure question, then picks the real one; score when others fall for your fake. | Built (M5) |
+| 16 | **Odd One Out** | Everyone sees the same secret place except one player; find them before they work out where you are. | Built (M5) |
 | 17 | **Murder Mystery** | Secret roles, private clues, discussion, final vote. | 3 (M5) |
 | 18 | **Charades** | The actor's phone shows a secret word; act it out while the room guesses out loud; the actor taps who got it. Teams or free-for-all. | 3 (M5) |
 | 19 | **Wolves & Villagers** (working title) | Classic hidden-role game: secret roles on phones, wolves pick a target at night, everyone discusses and votes by day. TV narrates. | 3 (M5) |
@@ -403,7 +403,9 @@ Exit: minigames feel instant on the target devices; reaction winner is correct w
 
 ### M5: Party games, wave 3 + murder mystery
 - [ ] **Charades** (`secretCard` for the actor, "Got it" picks the guesser) and **Wolves & Villagers** (`secretCard` + night-action `vote` + day `vote`, TV narrates). Both reuse the murder-mystery layouts.
-- [ ] **Scribble Chain** (drawing pad + `textInput`, chained per player), **Bluff Stuff** (`textInput` + `vote`, needs an obscure-facts content pack), **Odd One Out** (`secretCard` + `vote`, places pack).
+- [x] **Bluff Stuff** (`BluffGame`, Trivia & Words row): weird-but-true question with a blank; everyone writes a fake (typing the real answer is refused), then picks the truth from the shuffled fakes (not their own). 200 for the truth, 100 per player your fake fools; matching fakes merge and share. Packs in `Content/bluff/` (true facts only: check them). Setup: 5/7/10 questions.
+- [x] **Scribble Chain** (`ScribbleChainGame`, Draw & Act row): every player starts a chain with a word from the drawing packs; steps alternate draw (60 s, Done button) and guess (30 s), seats shift by one per step, one step per player up to 6 so nobody sees their own chain twice. Guessers find their name under a drawing on the TV (no new phone layout). 100 to guesser and artist for each right guess. Then the TV plays each chain back link by link.
+- [x] **Odd One Out** (`OddOneOutGame`, Secret Roles row): secret place on every phone but one; the TV names who asks first and lists 16 possible places. "Ready to vote" when everyone's ready (or the timer), vote (not yourself), a unique top vote on the odd one out gets them one last guess. Everyone else 200 for a catch or a wrong early guess; the odd one out 300 for escaping (ties escape) or naming the place (any time, one try). Places in `Content/places/`. Setup: 2/3/5 rounds, 2–5 minutes of questions. Phones use `buttons` (no `secretCard` yet, since the iPhone app doesn't render it).
 - [ ] `secretCard` + `vote` layouts, scenario JSON schema (roles, clues per round, solution), discussion timer, final accusation and reveal.
 
 ### M5b: Classic games (public domain)
