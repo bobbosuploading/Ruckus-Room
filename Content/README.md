@@ -71,5 +71,23 @@ breakfast food": everyone tries to say what most people will say) or `mostLikely
 third turn. Who's Most Likely prompts are about the people in the room, so keep After Dark ones
 about the players themselves, never about other partners. `make test-core` validates every pack.
 
+## bluff/*.json (Bluff Stuff)
+```json
+{ "id": "bluff-family-1", "title": "Bluff Stuff", "rating": "family",
+  "questions": [ { "prompt": "A group of crows is called a ____.", "answer": "murder", "alternates": ["a murder"] } ] }
+```
+Every question must be TRUE (players are told so) and a bit obscure, with `____` where the
+answer goes. `answer` reads in the blank, 40 characters max. `alternates` are other ways of
+writing the truth: a player who types one is told to write a fake instead.
+
+## places/*.json (Odd One Out)
+```json
+{ "id": "places-family-1", "title": "Places", "rating": "family", "places": ["Beach", "Hospital"] }
+```
+Places everyone can picture and ask questions about, 28 characters max. After Dark games use a
+spicy place two rounds in three, and list places from both packs.
+
+Scribble Chain uses the drawing game's word packs.
+
 ## mysteries/*.json (Milestone 5)
 Schema to be designed in M5. Each scenario will define roles, clues per round, and the solution.

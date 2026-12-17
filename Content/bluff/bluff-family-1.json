@@ -1,0 +1,333 @@
+{
+  "id": "bluff-family-1",
+  "title": "Bluff Stuff",
+  "rating": "family",
+  "questions": [
+    {
+      "prompt": "A 'gongoozler' is a person who loves watching activity on ____.",
+      "answer": "canals",
+      "alternates": [
+        "a canal",
+        "canal boats"
+      ]
+    },
+    {
+      "prompt": "A group of crows is called a ____.",
+      "answer": "murder"
+    },
+    {
+      "prompt": "A group of flamingos is called a ____.",
+      "answer": "flamboyance"
+    },
+    {
+      "prompt": "A group of owls is called a ____.",
+      "answer": "parliament"
+    },
+    {
+      "prompt": "A group of porcupines is called a ____.",
+      "answer": "prickle"
+    },
+    {
+      "prompt": "A group of jellyfish is called a ____.",
+      "answer": "smack"
+    },
+    {
+      "prompt": "A baby puffin is called a ____.",
+      "answer": "puffling"
+    },
+    {
+      "prompt": "The dot over a lowercase 'i' is called a ____.",
+      "answer": "tittle"
+    },
+    {
+      "prompt": "The plastic tip on the end of a shoelace is called an ____.",
+      "answer": "aglet"
+    },
+    {
+      "prompt": "The groove between your nose and your upper lip is called the ____.",
+      "answer": "philtrum"
+    },
+    {
+      "prompt": "The earthy smell of rain on dry ground is called ____.",
+      "answer": "petrichor"
+    },
+    {
+      "prompt": "Wombats are famous for pooping ____.",
+      "answer": "cubes",
+      "alternates": [
+        "cube shaped poop",
+        "cube-shaped poop"
+      ]
+    },
+    {
+      "prompt": "An octopus has ____ hearts.",
+      "answer": "three",
+      "alternates": [
+        "3"
+      ]
+    },
+    {
+      "prompt": "The national animal of Scotland is the ____.",
+      "answer": "unicorn"
+    },
+    {
+      "prompt": "Botanically speaking, a banana is a ____.",
+      "answer": "berry"
+    },
+    {
+      "prompt": "A shrimp's heart is in its ____.",
+      "answer": "head"
+    },
+    {
+      "prompt": "The longest common English word you can type with only your left hand is ____.",
+      "answer": "stewardesses"
+    },
+    {
+      "prompt": "In 1932 the Australian army fought a 'war' against ____, and lost.",
+      "answer": "emus"
+    },
+    {
+      "prompt": "In 1923 jockey Frank Hayes won a horse race despite being ____.",
+      "answer": "dead"
+    },
+    {
+      "prompt": "In the 1830s, ketchup was sold as a ____.",
+      "answer": "medicine",
+      "alternates": [
+        "cure"
+      ]
+    },
+    {
+      "prompt": "A huge swirling flock of starlings is called a ____.",
+      "answer": "murmuration"
+    },
+    {
+      "prompt": "'Lethologica' is being unable to remember a ____.",
+      "answer": "word",
+      "alternates": [
+        "the right word"
+      ]
+    },
+    {
+      "prompt": "The tiny extra pocket on jeans was first made to hold a ____.",
+      "answer": "pocket watch",
+      "alternates": [
+        "watch"
+      ]
+    },
+    {
+      "prompt": "Ancient Romans used ____ as mouthwash.",
+      "answer": "urine",
+      "alternates": [
+        "pee"
+      ]
+    },
+    {
+      "prompt": "The Mona Lisa has no ____.",
+      "answer": "eyebrows"
+    },
+    {
+      "prompt": "Cleopatra lived closer in time to the Moon landing than to the building of the ____.",
+      "answer": "Great Pyramid",
+      "alternates": [
+        "pyramids",
+        "great pyramid of giza"
+      ]
+    },
+    {
+      "prompt": "Oxford University is older than the ____ Empire.",
+      "answer": "Aztec"
+    },
+    {
+      "prompt": "A koala's ____ are so like a human's they could confuse a crime scene.",
+      "answer": "fingerprints"
+    },
+    {
+      "prompt": "Sea otters hold ____ while they sleep so they don't drift apart.",
+      "answer": "hands"
+    },
+    {
+      "prompt": "On Venus, a day is longer than a ____.",
+      "answer": "year"
+    },
+    {
+      "prompt": "The Eiffel Tower grows about 15 centimeters taller every ____.",
+      "answer": "summer"
+    },
+    {
+      "prompt": "Peanuts aren't actually nuts. They're ____.",
+      "answer": "legumes",
+      "alternates": [
+        "beans"
+      ]
+    },
+    {
+      "prompt": "'Hippopotomonstrosesquippedaliophobia' is the fear of ____.",
+      "answer": "long words"
+    },
+    {
+      "prompt": "'Arachibutyrophobia' is the fear of peanut butter sticking to ____.",
+      "answer": "the roof of your mouth",
+      "alternates": [
+        "roof of your mouth",
+        "roof of mouth"
+      ]
+    },
+    {
+      "prompt": "'Omphalophobia' is the fear of ____.",
+      "answer": "belly buttons",
+      "alternates": [
+        "navels"
+      ]
+    },
+    {
+      "prompt": "The word 'nerd' first appeared in print in a book by ____.",
+      "answer": "Dr. Seuss",
+      "alternates": [
+        "Doctor Seuss"
+      ]
+    },
+    {
+      "prompt": "The first product ever scanned with a barcode was a pack of ____.",
+      "answer": "chewing gum",
+      "alternates": [
+        "gum"
+      ]
+    },
+    {
+      "prompt": "Abraham Lincoln is in the National ____ Hall of Fame.",
+      "answer": "Wrestling"
+    },
+    {
+      "prompt": "In Switzerland it's illegal to own just one ____.",
+      "answer": "guinea pig"
+    },
+    {
+      "prompt": "A 'quidnunc' is a person who loves ____.",
+      "answer": "gossip"
+    },
+    {
+      "prompt": "'Defenestration' means throwing someone out of a ____.",
+      "answer": "window"
+    },
+    {
+      "prompt": "'Borborygmus' is the rumbling sound of your ____.",
+      "answer": "stomach",
+      "alternates": [
+        "belly",
+        "tummy",
+        "guts"
+      ]
+    },
+    {
+      "prompt": "A 'mondegreen' is a misheard ____.",
+      "answer": "song lyric",
+      "alternates": [
+        "lyric",
+        "lyrics"
+      ]
+    },
+    {
+      "prompt": "A 'brontide' is the low rumble of distant ____.",
+      "answer": "thunder"
+    },
+    {
+      "prompt": "Sharks have been around longer than ____.",
+      "answer": "trees"
+    },
+    {
+      "prompt": "Cats can't taste ____.",
+      "answer": "sweet things",
+      "alternates": [
+        "sweetness",
+        "sugar",
+        "sweet"
+      ]
+    },
+    {
+      "prompt": "A 'googol' is a 1 followed by ____ zeros.",
+      "answer": "100",
+      "alternates": [
+        "one hundred",
+        "a hundred"
+      ]
+    },
+    {
+      "prompt": "Butterflies taste with their ____.",
+      "answer": "feet"
+    },
+    {
+      "prompt": "Under all that white fur, a polar bear's skin is ____.",
+      "answer": "black"
+    },
+    {
+      "prompt": "A blue whale's tongue can weigh as much as an ____.",
+      "answer": "elephant"
+    },
+    {
+      "prompt": "'Pogonotrophy' is the act of growing a ____.",
+      "answer": "beard"
+    },
+    {
+      "prompt": "An 'ailurophile' is a lover of ____.",
+      "answer": "cats"
+    },
+    {
+      "prompt": "There are more possible games of chess than ____ in the observable universe.",
+      "answer": "atoms"
+    },
+    {
+      "prompt": "Bubble wrap was first invented to be sold as ____.",
+      "answer": "wallpaper"
+    },
+    {
+      "prompt": "The longest recorded flight of a chicken lasted ____ seconds.",
+      "answer": "13",
+      "alternates": [
+        "thirteen"
+      ]
+    },
+    {
+      "prompt": "'Tsundoku' is the Japanese word for buying ____ and never reading them.",
+      "answer": "books"
+    },
+    {
+      "prompt": "Napoleon was once attacked by a swarm of ____.",
+      "answer": "rabbits",
+      "alternates": [
+        "bunnies"
+      ]
+    },
+    {
+      "prompt": "A pineapple plant takes about ____ years to grow one pineapple.",
+      "answer": "two",
+      "alternates": [
+        "2"
+      ]
+    },
+    {
+      "prompt": "The Statue of Liberty's full name is 'Liberty ____ the World'.",
+      "answer": "Enlightening"
+    },
+    {
+      "prompt": "The inventor of the flying disc toy had his ashes made into ____.",
+      "answer": "flying discs",
+      "alternates": [
+        "discs",
+        "frisbees"
+      ]
+    },
+    {
+      "prompt": "A 'jiffy' was defined by a scientist as the time light takes to travel one ____.",
+      "answer": "centimeter",
+      "alternates": [
+        "centimetre",
+        "cm"
+      ]
+    },
+    {
+      "prompt": "The fear of the number 13 is called ____.",
+      "answer": "triskaidekaphobia"
+    }
+  ]
+}
